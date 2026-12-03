@@ -1,0 +1,1047 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#232D1E" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Olive Tree" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <link rel="icon" type="image/png" href="./icon-192.png" />
+  <title>Olive Tree Interiors | Builder Console</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif']
+          },
+          colors: {
+            slate: {
+              50: '#F7F3EB',
+              100: '#EFE9DC',
+              200: '#DFD7C5',
+              300: '#C7BFA9',
+              400: '#8E9583',
+              500: '#656E5B',
+              600: '#4F5946',
+              700: '#3D4735',
+              800: '#2D3727',
+              900: '#232D1E',
+              950: '#192115'
+            },
+            amber: {
+              50: '#F5F2E6',
+              100: '#EAE4CD',
+              200: '#DACCA4',
+              300: '#D1BA7D',
+              400: '#C6A15B',
+              500: '#B68D40',
+              600: '#5C6B50',
+              700: '#4A593E',
+              800: '#3B4831',
+              900: '#2C3624'
+            }
+          }
+        }
+      }
+    };
+    (function () {
+      try {
+        var savedTheme = window.localStorage.getItem('whb_theme_v1');
+        var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+        if (savedTheme === 'dark' || (!savedTheme && prefersDark)) {
+          document.documentElement.classList.add('dark');
+        }
+      } catch (err) {}
+    })();
+  </script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js"></script>
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    }
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #EFE9DC;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #C7BFA9;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #8E9583;
+    }
+
+    /* Dark Mode Overrides (Deep Olive Night + Botanical Gold) */
+    html.dark body {
+      background-color: #11170F !important;
+      color: #E2DDD0 !important;
+    }
+    html.dark ::-webkit-scrollbar-track {
+      background: #1A2217;
+    }
+    html.dark ::-webkit-scrollbar-thumb {
+      background: #3B4935;
+    }
+    html.dark header,
+    html.dark footer,
+    html.dark .bg-white {
+      background-color: #1A2217 !important;
+      color: #F5F2EA !important;
+    }
+    html.dark .bg-slate-50,
+    html.dark .bg-slate-50\/70,
+    html.dark .bg-slate-50\/80 {
+      background-color: #222C1E !important;
+    }
+    html.dark .bg-slate-100 {
+      background-color: #222C1E !important;
+      color: #E2DDD0 !important;
+    }
+    html.dark .bg-amber-50\/75,
+    html.dark .bg-amber-50\/50 {
+      background-color: rgba(92, 107, 80, 0.22) !important;
+      border-color: rgba(198, 161, 91, 0.35) !important;
+    }
+    html.dark .bg-white\/90,
+    html.dark .bg-white\/95 {
+      background-color: rgba(26, 34, 23, 0.94) !important;
+    }
+    html.dark .text-slate-900 {
+      color: #F5F2EA !important;
+    }
+    html.dark .text-slate-800 {
+      color: #E2DDD0 !important;
+    }
+    html.dark .text-slate-700 {
+      color: #D2CCB8 !important;
+    }
+    html.dark .text-slate-600 {
+      color: #B5B1A3 !important;
+    }
+    html.dark .text-slate-500 {
+      color: #A29E90 !important;
+    }
+    html.dark .border-slate-200,
+    html.dark .border-slate-200\/90,
+    html.dark .border-slate-200\/80,
+    html.dark .border-slate-200\/70,
+    html.dark .border-slate-100,
+    html.dark .border-slate-300 {
+      border-color: #34422E !important;
+    }
+    html.dark .divide-slate-100 > :not([hidden]) ~ :not([hidden]) {
+      border-color: #263122 !important;
+    }
+    html.dark input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+    html.dark select,
+    html.dark textarea {
+      background-color: #151C12 !important;
+      color: #F5F2EA !important;
+      border-color: #3B4935 !important;
+    }
+    html.dark #sign-canvas {
+      background-color: #ffffff !important;
+    }
+    html.dark #mobile-bottom-nav {
+      background-color: rgba(26, 34, 23, 0.96) !important;
+      border-color: #34422E !important;
+    }
+
+    @media print {
+      body * {
+        visibility: hidden;
+      }
+      #doc-modal-sheet, #doc-modal-sheet * {
+        visibility: visible;
+      }
+      #doc-modal-sheet {
+        position: fixed;
+        inset: 0;
+        background: white;
+        padding: 24px;
+      }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased min-h-screen flex flex-col">
+
+  <!-- TOP DEMO CONTROL BAR -->
+  <div class="bg-slate-950 text-white border-b border-slate-800 sticky top-0 z-40 shadow-md">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-2 flex flex-col lg:flex-row lg:items-center justify-between gap-2">
+      <!-- Primary Compact Row (Mobile & Desktop) -->
+      <div class="flex items-center justify-between gap-2 w-full lg:w-auto min-w-0">
+        <div class="flex items-center gap-2 min-w-0 flex-1">
+          <button id="db-status-pill" type="button" data-action="open-firebase-modal" title="Configure Firebase Firestore connection" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-500/20 text-amber-400 border border-amber-500/30 hover:bg-amber-500/30 tracking-wider uppercase transition-colors cursor-pointer shrink-0">
+            <span id="db-status-dot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+            <span id="db-status-text" class="hidden sm:inline">Local Demo</span>
+          </button>
+
+          <div class="flex items-center gap-2 min-w-0 flex-1 sm:flex-initial">
+            <label for="project-selector" class="text-xs text-slate-400 hidden sm:inline font-medium">Project:</label>
+            <select id="project-selector" class="w-full sm:w-auto max-w-[180px] sm:max-w-none truncate bg-slate-900 text-white text-xs sm:text-sm font-medium rounded-xl px-2.5 py-1.5 border border-slate-700 focus:outline-none focus:border-amber-500 cursor-pointer">
+              <option value="proj-1">14 Station Road, NR27 9DS — Rear Kitchen Extension</option>
+              <option value="proj-2">8 Coastguard Cottages, NR27 9BU — Loft Conversion &amp; Dormer</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Mobile Quick Actions: Theme + Alerts + Menu Toggle -->
+        <div class="flex items-center gap-1.5 shrink-0 lg:hidden">
+          <button id="btn-theme-toggle-mobile" type="button" data-action="toggle-theme" title="Toggle Light / Dark mode" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-700 transition-colors">
+            <span class="theme-icon-label">🌙</span>
+          </button>
+          <button id="btn-enable-notifications-mobile" type="button" data-action="enable-notifications" title="Enable phone alerts" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-700 transition-colors">
+            🔔
+          </button>
+          <button id="btn-mobile-menu" type="button" data-action="toggle-mobile-controls" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-700 transition-colors">
+            Menu &#9662;
+          </button>
+        </div>
+      </div>
+
+      <!-- Collapsible Drawer on Mobile, Inline on Desktop -->
+      <div id="top-controls-drawer" class="hidden lg:flex flex-wrap items-center gap-2 w-full lg:w-auto justify-center lg:justify-end pt-1 lg:pt-0 border-t border-slate-800/80 lg:border-t-0">
+        <nav id="page-nav-group" aria-label="Portal sections" class="flex items-center gap-1 bg-slate-900 p-1 rounded-xl border border-slate-800 w-full sm:w-auto">
+          <a id="nav-link-client" href="./index.html" class="flex-1 sm:flex-initial text-center px-3 py-1.5 rounded-lg text-xs font-semibold transition-all text-slate-300 hover:text-white">
+            Client
+          </a>
+          <a id="nav-link-builder" href="./builder.html" class="flex-1 sm:flex-initial text-center px-3 py-1.5 rounded-lg text-xs font-semibold transition-all bg-amber-700 text-white shadow-sm">
+            Builder
+          </a>
+          <a id="nav-link-owner" href="./owner.html" class="flex-1 sm:flex-initial text-center px-3 py-1.5 rounded-lg text-xs font-semibold transition-all text-slate-300 hover:text-amber-300">
+            Owner (Chris)
+          </a>
+        </nav>
+
+        <button id="btn-theme-toggle" type="button" data-action="toggle-theme" title="Toggle Light / Dark mode" class="hidden lg:inline-flex px-3 py-2 rounded-xl text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-amber-400 border border-slate-700 transition-colors shrink-0 items-center gap-1.5">
+          <span class="theme-icon-label">🌙</span>
+          <span id="theme-btn-text">Dark</span>
+        </button>
+
+        <button id="btn-enable-notifications" type="button" data-action="enable-notifications" class="hidden lg:inline-flex px-3 py-2 rounded-xl text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-amber-400 border border-slate-700 transition-colors shrink-0 items-center gap-1.5">
+          <span>🔔</span>
+          <span id="notif-btn-label">Alerts</span>
+        </button>
+
+        <button id="btn-firebase-setup" type="button" data-action="open-firebase-modal" class="px-3 py-1.5 lg:py-2 rounded-xl text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-emerald-400 border border-slate-700 transition-colors shrink-0">
+          Firebase
+        </button>
+
+        <div id="auth-user-area" class="flex items-center gap-1.5 shrink-0">
+          <button id="btn-auth-open" type="button" data-action="open-auth-modal" class="px-3 py-1.5 lg:py-2 rounded-xl text-xs font-semibold bg-amber-700 hover:bg-amber-800 text-white transition-colors shrink-0">
+            Sign In
+          </button>
+        </div>
+
+        <button id="btn-reset-demo" type="button" data-action="reset-demo" class="px-3 py-1.5 lg:py-2 rounded-xl text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-amber-400 border border-slate-700 transition-colors shrink-0">
+          Reset Demo
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- COMPANY BRAND HEADER -->
+  <header class="bg-white border-b border-slate-200 shadow-xs">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div class="flex items-center gap-3.5">
+        <!-- Refined Olive Tree Interiors Brand Emblem -->
+        <img src="./logo.png" alt="Olive Tree Interiors Logo" class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl object-cover border-2 border-amber-500/70 shadow-sm shrink-0" />
+        <div>
+          <div class="flex flex-wrap items-center gap-2">
+            <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-slate-900">OLIVE TREE INTERIORS</h1>
+            <span class="hidden md:inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-slate-100 text-slate-600 border border-slate-200">
+              FMB &amp; TrustMark Registered
+            </span>
+          </div>
+          <p class="text-xs text-slate-500 mt-0.5">
+            Registered in England &amp; Wales • VAT Reg No: <span class="font-mono font-medium text-slate-700">GB 418 7291 04</span> • North Norfolk, UK
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between sm:justify-end gap-3 bg-slate-50 sm:bg-transparent px-3.5 py-2 sm:p-0 rounded-xl border sm:border-0 border-slate-200">
+        <div class="text-left sm:text-right">
+          <p id="header-context-label" class="text-xs font-bold text-slate-900">Builder / Site Console</p>
+          <p id="header-site-lead" class="text-[11px] text-slate-500">On Site Today: <strong class="text-slate-700">On-Site Lead</strong></p>
+        </div>
+        <div id="header-site-lead-initials" class="w-10 h-10 rounded-full bg-amber-700 text-white font-bold text-xs flex items-center justify-center shadow-xs shrink-0">
+          SL
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- TOAST NOTIFICATION CONTAINER -->
+  <div id="toast-container" class="fixed bottom-20 lg:bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none max-w-sm w-full px-4 sm:px-0"></div>
+
+  <!-- MAIN WORKSPACE -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 pb-24 lg:pb-8">
+
+    <!-- ===================================================================
+         BUILDER VIEW (ON-SITE LEAD ADMIN)
+         =================================================================== -->
+    <div id="builder-access-denied" class="hidden bg-white rounded-2xl border border-amber-300 shadow-xs p-6 text-center space-y-3">
+      <div class="w-12 h-12 rounded-2xl bg-amber-100 text-amber-700 font-bold text-xl flex items-center justify-center mx-auto">🔒</div>
+      <h2 class="text-lg font-extrabold text-slate-900">Builder Console Restricted</h2>
+      <p class="text-sm text-slate-600 max-w-md mx-auto">You are currently signed in with a Client account. Sign in with a Builder or Owner account, or return to your Client Portal.</p>
+      <div class="flex items-center justify-center gap-2 pt-2">
+        <a href="./index.html" class="px-4 py-2 rounded-xl bg-amber-700 hover:bg-amber-800 text-white text-xs font-bold transition-colors">Go to Client Portal</a>
+        <button type="button" data-action="open-auth-modal" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition-colors">Switch Account</button>
+      </div>
+    </div>
+
+    <div id="builder-view" class="space-y-6">
+
+      <!-- Admin Context Banner -->
+      <div class="bg-amber-50 border border-amber-200 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div id="admin-banner-initials" class="w-10 h-10 rounded-xl bg-slate-900 text-amber-400 font-bold flex items-center justify-center shrink-0">
+            SL
+          </div>
+          <div>
+            <h3 id="admin-banner-title" class="font-bold text-sm sm:text-base text-slate-900">On-Site Lead Console</h3>
+            <p id="admin-banner-subtitle" class="text-xs text-slate-600">Managing project • Changes sync immediately to Client View.</p>
+          </div>
+        </div>
+        <button type="button" data-action="switch-role" data-role="client" class="text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-white px-4 py-2 rounded-xl transition-colors self-start sm:self-center shrink-0">
+          Preview Client View &rarr;
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+        <!-- LEFT 7 COLUMNS: 5 SITE ADMIN TOOLS -->
+        <div class="lg:col-span-7 space-y-6">
+
+          <!-- 1. Project Progress % Slider, Phase & Daily Site Diary -->
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-xs space-y-4">
+            <h3 class="font-bold text-base text-slate-900">1. Project Progress &amp; Daily Site Diary Update</h3>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label for="admin-stage-select" class="block text-xs font-semibold text-slate-700 mb-1.5">Current Build Phase</label>
+                <select id="admin-stage-select" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm font-medium text-slate-900 focus:outline-none focus:border-amber-500">
+                  <option value="1">1. Groundworks &amp; Foundations</option>
+                  <option value="2">2. Brickwork &amp; RSJ Steels</option>
+                  <option value="3">3. Roof &amp; Weatherproofing</option>
+                  <option value="4">4. First Fix Electrics &amp; Plumbing</option>
+                  <option value="5">5. Plastering &amp; Second Fix</option>
+                  <option value="6">6. Snagging &amp; Handover</option>
+                </select>
+              </div>
+
+              <div>
+                <div class="flex items-center justify-between mb-1.5">
+                  <label for="admin-progress-slider" class="text-xs font-semibold text-slate-700">Overall Completion %</label>
+                  <span id="admin-progress-display" class="text-sm font-extrabold text-amber-700 bg-amber-50 px-2.5 py-0.5 rounded-lg border border-amber-200">65%</span>
+                </div>
+                <input id="admin-progress-slider" type="range" min="0" max="100" value="65" class="w-full accent-amber-600 cursor-pointer h-2 bg-slate-200 rounded-lg mt-2.5" />
+              </div>
+            </div>
+
+            <div>
+              <label for="admin-site-lead-input" class="block text-xs font-semibold text-slate-700 mb-1.5">Person in Charge On Site Today</label>
+              <input id="admin-site-lead-input" list="admin-site-lead-options" type="text" placeholder="Select or type person in charge today..." class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2 text-sm font-medium text-slate-900 focus:outline-none focus:border-amber-500" />
+              <datalist id="admin-site-lead-options"></datalist>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label for="admin-weather-input" class="block text-xs font-semibold text-slate-700 mb-1.5">North Norfolk Coastal Conditions</label>
+                <input id="admin-weather-input" type="text" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2 text-sm text-slate-800 focus:outline-none focus:border-amber-500" />
+              </div>
+              <div>
+                <label for="admin-trades-input" class="block text-xs font-semibold text-slate-700 mb-1.5">Trades On Site Today</label>
+                <input id="admin-trades-input" type="text" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2 text-sm text-slate-800 focus:outline-none focus:border-amber-500" />
+              </div>
+            </div>
+
+            <div>
+              <label for="admin-diary-input" class="block text-xs font-semibold text-slate-700 mb-1.5">Daily Site Diary Entry</label>
+              <textarea id="admin-diary-input" rows="3" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm text-slate-800 focus:outline-none focus:border-amber-500"></textarea>
+            </div>
+
+            <button type="button" data-action="save-progress" class="bg-slate-900 hover:bg-slate-800 text-white font-semibold px-4 py-2.5 rounded-xl text-sm transition-colors shadow-xs">
+              Publish Progress &amp; Site Diary
+            </button>
+          </div>
+
+          <!-- 2. Quick Site Photo Uploader + 1-Tap Presets -->
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-xs space-y-4">
+            <div>
+              <h3 class="font-bold text-base text-slate-900">2. Quick Site Photo Uploader</h3>
+              <p class="text-xs text-slate-500">Tap a 1-tap Site Photo Preset below or select an image file from your device.</p>
+            </div>
+
+            <div>
+              <span class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">1-Tap Site Photo Presets:</span>
+              <div id="admin-photo-presets-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5"></div>
+            </div>
+
+            <form id="admin-photo-form" class="space-y-3.5">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <div>
+                  <label for="admin-photo-file" class="block text-xs font-semibold text-slate-700 mb-1">Or Choose Device Image</label>
+                  <input id="admin-photo-file" type="file" accept="image/*" class="block w-full text-xs text-slate-500 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-amber-50 file:text-amber-700 hover:file:bg-amber-100 border border-slate-200 rounded-xl p-1" />
+                </div>
+                <div>
+                  <label for="admin-photo-phase" class="block text-xs font-semibold text-slate-700 mb-1">Gallery Phase Filter</label>
+                  <select id="admin-photo-phase" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm">
+                    <option value="Groundworks">Groundworks</option>
+                    <option value="Brickwork & Steels">Brickwork &amp; Steels</option>
+                    <option value="Roofing">Roofing</option>
+                    <option value="First Fix" selected>First Fix</option>
+                  </select>
+                </div>
+              </div>
+
+              <div id="admin-staged-preview" class="hidden items-center gap-3 p-2.5 bg-slate-50 rounded-xl border border-slate-200">
+                <img id="admin-staged-img" src="" alt="Preview" class="w-16 h-12 object-cover rounded-lg border border-slate-300" />
+                <div class="text-xs">
+                  <p class="font-bold text-slate-800">Photo staged and ready</p>
+                  <p class="text-slate-500">Click "Publish Photo to Client Gallery" below</p>
+                </div>
+              </div>
+
+              <div>
+                <label for="admin-photo-caption" class="block text-xs font-semibold text-slate-700 mb-1">Site Photo Caption</label>
+                <input id="admin-photo-caption" type="text" placeholder="e.g. 203x203x46 UC RSJ steel beam bolted onto Class B engineering brick padstones" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:border-amber-500" required />
+              </div>
+
+              <button type="submit" class="bg-amber-600 hover:bg-amber-700 text-white font-semibold px-4 py-2.5 rounded-xl text-sm transition-colors shadow-xs">
+                Publish Photo to Client Gallery
+              </button>
+            </form>
+          </div>
+
+          <!-- 3. Raise a New Priced Variation (Auto-calculates 20% UK VAT) -->
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-xs space-y-4">
+            <div>
+              <h3 class="font-bold text-base text-slate-900">3. Raise a New Priced Variation (20% UK VAT Auto-Calc)</h3>
+              <p class="text-xs text-slate-500">Sends a formal scope variation to the homeowner for digital signature &amp; logs a chat notification.</p>
+            </div>
+
+            <form id="admin-variation-form" class="space-y-3.5">
+              <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
+                <div class="sm:col-span-8">
+                  <label for="admin-var-title" class="block text-xs font-semibold text-slate-700 mb-1">Variation Title</label>
+                  <input id="admin-var-title" type="text" placeholder="e.g. Upgrade to Quartz Kitchen Island Waterfall Worktop" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:border-amber-500" required />
+                </div>
+                <div class="sm:col-span-4">
+                  <label for="admin-var-net" class="block text-xs font-semibold text-slate-700 mb-1">Net Amount (£ ex. VAT)</label>
+                  <input id="admin-var-net" type="number" min="50" step="10" placeholder="950" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:border-amber-500" required />
+                </div>
+              </div>
+
+              <div class="bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2 flex items-center justify-between text-xs">
+                <span class="text-slate-500">Live UK VAT Calculation (20%):</span>
+                <span id="admin-var-vat-preview" class="font-bold text-slate-900">Net £0 + VAT £0 = £0 inc. VAT</span>
+              </div>
+
+              <div>
+                <label for="admin-var-desc" class="block text-xs font-semibold text-slate-700 mb-1">Scope Description &amp; Programme Impact</label>
+                <input id="admin-var-desc" type="text" placeholder="e.g. Template, supply and fit 30mm Carrara quartz waterfall ends. Zero programme delay." class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:border-amber-500" required />
+              </div>
+
+              <button type="submit" class="bg-slate-900 hover:bg-slate-800 text-white font-semibold px-4 py-2.5 rounded-xl text-sm transition-colors">
+                Send Variation for Client Sign-Off
+              </button>
+            </form>
+          </div>
+
+          <!-- 4. Publish Document / Certificate to Client Vault -->
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-xs space-y-4">
+            <div>
+              <h3 class="font-bold text-base text-slate-900">4. Publish Document / Certificate to Client Vault</h3>
+              <p class="text-xs text-slate-500">Issue Building Control sign-off notices, NICEIC/Gas Safe certificates, or interim valuations.</p>
+            </div>
+
+            <form id="admin-doc-form" class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
+              <div class="sm:col-span-7">
+                <label for="admin-doc-title" class="block text-xs font-semibold text-slate-700 mb-1">Document Filename (.pdf)</label>
+                <input id="admin-doc-title" type="text" placeholder="e.g. NNDC_Pre_Plaster_Inspection_Certificate.pdf" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:border-amber-500" required />
+              </div>
+              <div class="sm:col-span-5">
+                <label for="admin-doc-category" class="block text-xs font-semibold text-slate-700 mb-1">Vault Category</label>
+                <select id="admin-doc-category" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm">
+                  <option value="Contracts">Contracts</option>
+                  <option value="Building Control">Building Control</option>
+                  <option value="Structural">Structural</option>
+                  <option value="Valuations & Invoices">Valuations &amp; Invoices</option>
+                  <option value="Certificates" selected>Certificates</option>
+                </select>
+              </div>
+              <div class="sm:col-span-12">
+                <button type="submit" class="bg-slate-900 hover:bg-slate-800 text-white font-semibold px-4 py-2.5 rounded-xl text-sm transition-colors">
+                  Publish PDF to Client Vault
+                </button>
+              </div>
+            </form>
+          </div>
+
+        </div>
+
+        <!-- RIGHT 5 COLUMNS: ON-SITE LEAD LIVE CHAT REPLY CONSOLE -->
+        <div class="lg:col-span-5 lg:sticky lg:top-20">
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden flex flex-col h-[680px]">
+            <div class="bg-slate-900 text-white px-5 py-3.5 flex items-center justify-between">
+              <div>
+                <h4 id="admin-chat-title" class="font-bold text-sm">Live Project Chat</h4>
+                <p id="admin-chat-subtitle" class="text-xs text-slate-300">Replying to Client</p>
+              </div>
+              <span class="text-[11px] bg-emerald-500/20 text-emerald-300 px-2.5 py-0.5 rounded-full border border-emerald-500/30">Synced</span>
+            </div>
+
+            <div id="builder-chat-feed" class="flex-1 p-4 overflow-y-auto space-y-3.5 bg-slate-50"></div>
+
+            <form id="builder-chat-form" class="p-3 bg-white border-t border-slate-200 flex items-center gap-2">
+              <label title="Attach site photo" class="cursor-pointer px-2.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-colors shrink-0">
+                + Photo
+                <input id="builder-chat-photo-input" type="file" accept="image/*" class="hidden" />
+              </label>
+              <input id="builder-chat-input" type="text" placeholder="Reply to client..." class="flex-1 bg-slate-100 border border-slate-200 rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:bg-white focus:border-amber-500" required />
+              <button type="submit" class="bg-amber-700 hover:bg-amber-800 text-white font-semibold px-4 py-2 rounded-xl text-sm transition-colors shrink-0">
+                Send
+              </button>
+            </form>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+  </main>
+  <!-- MOBILE PWA INSTALL PROMPT (APPEARS EVERY VISIT ON MOBILE WHEN NOT INSTALLED) -->
+  <div id="pwa-install-prompt" class="hidden lg:hidden fixed bottom-16 inset-x-3 z-40 bg-slate-900 text-white rounded-2xl border border-amber-500/50 shadow-2xl p-4 space-y-3">
+    <div class="flex items-start justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <img src="./icon-192.png" alt="Olive Tree Interiors" class="w-11 h-11 rounded-xl border border-amber-500/60 shrink-0" />
+        <div class="min-w-0">
+          <h4 class="font-bold text-sm text-white leading-tight">Install Olive Tree Interiors App</h4>
+          <p id="pwa-install-subtitle" class="text-xs text-slate-300 mt-0.5 leading-snug">
+            Add to your Home Screen for instant access &amp; phone alerts.
+          </p>
+        </div>
+      </div>
+      <button type="button" data-action="dismiss-pwa-install" aria-label="Dismiss install prompt" class="text-slate-400 hover:text-white text-base font-bold px-1.5 py-0.5 shrink-0">
+        &times;
+      </button>
+    </div>
+
+    <div id="pwa-ios-hint" class="hidden bg-slate-800/90 border border-slate-700 rounded-xl px-3 py-2 text-[11px] text-amber-200 leading-relaxed">
+      On iPhone/iPad: tap the <strong>Share</strong> button (&#8593; in Safari toolbar), then tap <strong>Add to Home Screen</strong>.
+    </div>
+
+    <div class="flex items-center justify-end gap-2">
+      <button type="button" data-action="dismiss-pwa-install" class="px-3 py-1.5 rounded-xl border border-slate-700 text-xs font-semibold text-slate-300 hover:text-white">
+        Not Now
+      </button>
+      <button id="btn-pwa-install-action" type="button" data-action="trigger-pwa-install" class="px-4 py-1.5 rounded-xl bg-amber-700 hover:bg-amber-800 text-white text-xs font-bold shadow-xs transition-colors">
+        Install App
+      </button>
+    </div>
+  </div>
+
+  <!-- FOOTER -->
+  <footer class="bg-white border-t border-slate-200 mt-10">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+      <span>&copy; 2026 Olive Tree Interiors • Registered in England &amp; Wales • VAT Reg No: GB 418 7291 04</span>
+      <span>North Norfolk Residential Construction Portal</span>
+    </div>
+  </footer>
+
+  <!-- =====================================================================
+       MODAL 4: FIREBASE FIRESTORE SETUP & CONNECTION
+       ===================================================================== -->
+  <div id="firebase-modal" class="fixed inset-0 z-50 hidden bg-slate-950/85 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-xl w-full overflow-hidden shadow-2xl">
+      <div class="bg-slate-900 text-white px-5 py-4 flex items-center justify-between">
+        <div>
+          <h4 class="font-bold text-sm sm:text-base">Firebase Cloud Firestore Connection</h4>
+          <p class="text-xs text-slate-400">Real-time database sync for Olive Tree Interiors Portal</p>
+        </div>
+        <button type="button" data-action="close-firebase-modal" class="text-slate-300 hover:text-white text-sm font-bold px-2 py-1">
+          &times;
+        </button>
+      </div>
+
+      <form id="firebase-config-form" class="p-5 sm:p-6 space-y-4">
+        <div id="firebase-modal-status-banner" class="rounded-xl p-3.5 border text-xs font-medium bg-amber-50 border-amber-200 text-amber-900">
+          Currently running in <strong>Local Demo Mode</strong> (browser localStorage). Paste your Firebase web app config below to enable live Cloud Firestore sync &amp; Authentication.
+        </div>
+
+        <div>
+          <label for="firebase-config-input" class="block text-xs font-semibold text-slate-700 mb-1.5">
+            Paste your <code class="bg-slate-100 px-1 py-0.5 rounded">firebaseConfig</code> (JSON or JS snippet from Firebase Console):
+          </label>
+          <textarea id="firebase-config-input" rows="7" placeholder='{
+  "apiKey": "AIzaSy...",
+  "authDomain": "your-project.firebaseapp.com",
+  "projectId": "your-project",
+  "storageBucket": "your-project.appspot.com",
+  "messagingSenderId": "123456789",
+  "appId": "1:123456789:web:abcdef"
+}' class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-xs font-mono text-slate-900 focus:outline-none focus:border-amber-500"></textarea>
+          <p class="text-[11px] text-slate-500 mt-1.5">
+            Saved in your browser for instant testing. For production hosting, you can also paste this into <code class="bg-slate-100 px-1 rounded">DEFAULT_FIREBASE_CONFIG</code> in <code class="bg-slate-100 px-1 rounded">index.html</code>.
+          </p>
+        </div>
+
+        <div>
+          <label for="firebase-vapid-input" class="block text-xs font-semibold text-slate-700 mb-1">
+            Web Push VAPID Key <span class="text-slate-400 font-normal">(optional, for phone push notifications)</span>:
+          </label>
+          <input id="firebase-vapid-input" type="text" placeholder="BKagOny0KF_2pCJQ3m..." class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2 text-xs font-mono text-slate-900 focus:outline-none focus:border-amber-500" />
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
+          <div class="flex items-center gap-2">
+            <button type="button" data-action="seed-firestore" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-800 transition-colors">
+              Seed Demo Projects
+            </button>
+            <button type="button" data-action="clear-firebase-config" class="px-3 py-2 rounded-xl border border-rose-200 text-xs font-semibold text-rose-700 hover:bg-rose-50 transition-colors">
+              Disconnect
+            </button>
+          </div>
+          <div class="flex items-center gap-2">
+            <button type="button" data-action="close-firebase-modal" class="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50">
+              Close
+            </button>
+            <button type="submit" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold shadow-xs">
+              Save &amp; Connect
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       MODAL 5: FIREBASE AUTHENTICATION (CLIENT & BUILDER SIGN-IN)
+       ===================================================================== -->
+  <div id="auth-modal" class="fixed inset-0 z-50 hidden bg-slate-950/85 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full overflow-hidden shadow-2xl">
+      <div class="bg-slate-900 text-white px-5 py-4 flex items-center justify-between">
+        <div>
+          <h4 class="font-bold text-sm sm:text-base">Portal Sign In</h4>
+          <p class="text-xs text-slate-400">Olive Tree Interiors • Client &amp; Site Admin Access</p>
+        </div>
+        <button type="button" data-action="close-auth-modal" class="text-slate-300 hover:text-white text-sm font-bold px-2 py-1">
+          &times;
+        </button>
+      </div>
+
+      <div class="p-5 sm:p-6 space-y-4">
+        <div id="auth-not-configured-notice" class="hidden rounded-xl p-3.5 bg-amber-50 border border-amber-200 text-xs text-amber-900 space-y-2">
+          <p><strong>Firebase is not connected yet.</strong> Connect your Firebase project first to enable Email/Password and Google Sign-In.</p>
+          <button type="button" data-action="open-firebase-from-auth" class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-semibold text-xs">
+            Open Firebase Setup
+          </button>
+        </div>
+
+        <div id="auth-form-container" class="space-y-4">
+          <div class="grid grid-cols-2 gap-1 bg-slate-100 p-1 rounded-xl">
+            <button id="auth-tab-signin" type="button" data-action="switch-auth-mode" data-mode="signin" class="py-1.5 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-xs">
+              Sign In
+            </button>
+            <button id="auth-tab-signup" type="button" data-action="switch-auth-mode" data-mode="signup" class="py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900">
+              Create Account
+            </button>
+          </div>
+
+          <form id="auth-email-form" class="space-y-3">
+            <div>
+              <label for="auth-email-input" class="block text-xs font-semibold text-slate-700 mb-1">Email Address</label>
+              <input id="auth-email-input" type="email" placeholder="name@example.com" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2 text-sm text-slate-900 focus:outline-none focus:border-amber-500" required />
+            </div>
+            <div>
+              <label for="auth-password-input" class="block text-xs font-semibold text-slate-700 mb-1">Password</label>
+              <input id="auth-password-input" type="password" placeholder="••••••••" minlength="6" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2 text-sm text-slate-900 focus:outline-none focus:border-amber-500" required />
+            </div>
+
+            <div id="auth-role-wrapper" class="hidden space-y-1.5">
+              <label for="auth-role-select" class="block text-xs font-semibold text-slate-700">Account Role</label>
+              <select id="auth-role-select" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2 text-sm text-slate-900 focus:outline-none focus:border-amber-500">
+                <option value="client">Client (Homeowner — View, Sign Variations, Chat)</option>
+                <option value="builder">Builder (Site Admin — Full Project Management)</option>
+              </select>
+            </div>
+
+            <p id="auth-error-msg" class="hidden text-xs font-medium text-rose-600 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2"></p>
+
+            <button id="auth-submit-btn" type="submit" class="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-semibold transition-colors">
+              Sign In with Email
+            </button>
+          </form>
+
+          <div class="relative flex items-center py-1">
+            <div class="grow border-t border-slate-200"></div>
+            <span class="shrink mx-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400">Or</span>
+            <div class="grow border-t border-slate-200"></div>
+          </div>
+
+          <button id="auth-google-btn" type="button" data-action="google-signin" class="w-full py-2.5 px-4 rounded-xl border border-slate-300 hover:bg-slate-50 text-slate-800 text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 transition-colors">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" aria-hidden="true">
+              <path fill="#EA4335" d="M12 10.2v3.9h5.4c-.2 1.3-1.5 3.8-5.4 3.8-3.3 0-6-2.7-6-6s2.7-6 6-6c1.9 0 3.1.8 3.8 1.5l2.6-2.5C16.7 3.3 14.6 2.4 12 2.4 6.7 2.4 2.4 6.7 2.4 12s4.3 9.6 9.6 9.6c5.5 0 9.2-3.9 9.2-9.4 0-.6-.1-1.1-.2-1.6H12z"/>
+            </svg>
+            Continue with Google
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+
+  <script src="./app-core.js"></script>
+  <script>
+  (function () {
+    'use strict';
+    window.OTI_PAGE = 'builder';
+
+    var appState = OTI.appState;
+    var firebaseState = OTI.firebaseState;
+    var BUILD_STAGES = OTI.BUILD_STAGES;
+    var PHOTO_PRESETS = OTI.PHOTO_PRESETS;
+    var SITE_LEAD_AUTO_REPLIES = OTI.SITE_LEAD_AUTO_REPLIES;
+    var OWNER_DEMO_PIN = OTI.OWNER_DEMO_PIN;
+    var getCurrentProject = OTI.getCurrentProject;
+    var getSiteLead = OTI.getSiteLead;
+    var getContractTotals = OTI.getContractTotals;
+    var formatGBP = OTI.formatGBP;
+    var getNowTime24 = OTI.getNowTime24;
+    var escapeHtml = OTI.escapeHtml;
+    var showToast = OTI.showToast;
+    var compressImageFile = OTI.compressImageFile;
+    var savePersistedState = OTI.savePersistedState;
+    var savePersistedProfiles = OTI.savePersistedProfiles;
+    var refreshProjectSelector = OTI.refreshProjectSelector;
+    var provisionFirebaseAuthUser = OTI.provisionFirebaseAuthUser;
+    var queueNotification = OTI.queueNotification;
+    var attachImageFallbacks = OTI.attachImageFallbacks;
+    var renderAll = OTI.renderAll;
+
+
+    function applyBuilderGuard(role) {
+      var isBlocked = !!(firebaseState.user && role === 'client');
+      var deniedEl = document.getElementById('builder-access-denied');
+      var viewEl = document.getElementById('builder-view');
+      if (deniedEl) deniedEl.classList.toggle('hidden', !isBlocked);
+      if (viewEl) viewEl.classList.toggle('hidden', isBlocked);
+    }
+
+    function renderBuilderConsole() {
+      var proj = getCurrentProject();
+      var profiles = OTI.getProfiles();
+      var siteLead = getSiteLead(proj);
+
+      var headerContext = document.getElementById('header-context-label');
+      if (headerContext) {
+        headerContext.textContent = 'Site Admin Console • ' + proj.address + ', ' + proj.postcode;
+      }
+      var headerSiteLead = document.getElementById('header-site-lead');
+      if (headerSiteLead) {
+        headerSiteLead.innerHTML = 'On Site Today: <strong class="text-slate-700">' + escapeHtml(siteLead.name) + '</strong> (' + escapeHtml(siteLead.title) + ')';
+      }
+      var headerInitials = document.getElementById('header-site-lead-initials');
+      if (headerInitials) headerInitials.textContent = siteLead.initials;
+
+      var adminInitialsEl = document.getElementById('admin-banner-initials');
+      if (adminInitialsEl) adminInitialsEl.textContent = siteLead.initials;
+      var adminTitleEl = document.getElementById('admin-banner-title');
+      if (adminTitleEl) adminTitleEl.textContent = siteLead.name + ' — Site Console (On-Site Lead)';
+      var adminLeadInput = document.getElementById('admin-site-lead-input');
+      if (adminLeadInput) adminLeadInput.value = siteLead.name;
+      var adminLeadDatalist = document.getElementById('admin-site-lead-options');
+      if (adminLeadDatalist) {
+        adminLeadDatalist.innerHTML = profiles.builders.map(function (b) {
+          return '<option value="' + escapeHtml(b.name) + '"></option>';
+        }).join('');
+      }
+      var adminChatTitleEl = document.getElementById('admin-chat-title');
+      if (adminChatTitleEl) adminChatTitleEl.textContent = 'Live Project Chat (' + siteLead.name + ')';
+      var builderChatInputEl = document.getElementById('builder-chat-input');
+      if (builderChatInputEl) builderChatInputEl.placeholder = 'Reply directly as ' + siteLead.name + '...';
+
+      document.getElementById('admin-banner-subtitle').textContent =
+        'Managing ' + proj.address + ', ' + proj.postcode + ' (' + proj.clientName + ')';
+      document.getElementById('admin-stage-select').value = String(proj.activeStage);
+      document.getElementById('admin-progress-slider').value = String(proj.progress);
+      document.getElementById('admin-progress-display').textContent = proj.progress + '%';
+      document.getElementById('admin-weather-input').value = proj.weather;
+      document.getElementById('admin-trades-input').value = proj.tradesOnSite;
+      document.getElementById('admin-diary-input').value = proj.diaryNote;
+      document.getElementById('admin-chat-subtitle').textContent = 'Replying to ' + proj.clientName;
+
+      renderBuilderChat(proj);
+      renderAdminPhotoPresets();
+    }
+
+    function renderBuilderChat(proj) {
+      var builderFeed = document.getElementById('builder-chat-feed');
+      if (!builderFeed) return;
+      builderFeed.innerHTML = proj.messages.map(function (m) {
+        var isBuilder = m.sender === 'builder';
+        var imgHtml = m.imageUrl
+          ? '<img src="' + escapeHtml(m.imageUrl) + '" alt="Attachment" class="site-photo-img mt-2 rounded-xl max-h-40 w-full object-cover border border-white/20" />'
+          : '';
+        return (
+          '<div class="flex flex-col ' + (isBuilder ? 'items-end' : 'items-start') + '">' +
+            '<span class="text-[11px] text-slate-400 mb-1 px-1">' + escapeHtml(m.senderName) + ' • ' + escapeHtml(m.time) + '</span>' +
+            '<div class="max-w-[85%] rounded-2xl px-3.5 py-2.5 text-xs sm:text-sm leading-relaxed shadow-xs ' +
+              (isBuilder ? 'bg-amber-600 text-white rounded-br-sm' : 'bg-white text-slate-800 border border-slate-200 rounded-bl-sm') + '">' +
+              escapeHtml(m.text) +
+              imgHtml +
+            '</div>' +
+          '</div>'
+        );
+      }).join('');
+      attachImageFallbacks();
+      builderFeed.scrollTop = builderFeed.scrollHeight;
+    }
+
+      function renderAdminPhotoPresets() {
+        var grid = document.getElementById('admin-photo-presets-grid');
+        if (!grid) return;
+        grid.innerHTML = PHOTO_PRESETS.map(function (preset, idx) {
+          return (
+            '<button type="button" data-action="apply-photo-preset" data-preset-index="' + idx + '" class="group text-left p-2 rounded-xl border border-slate-200 hover:border-amber-500 bg-slate-50 transition-all">' +
+              '<img src="' + escapeHtml(preset.url) + '" alt="' + escapeHtml(preset.label) + '" class="site-photo-img w-full h-12 object-cover rounded-lg mb-1.5" />' +
+              '<span class="block text-[11px] font-bold text-slate-800 group-hover:text-amber-700 truncate">' + escapeHtml(preset.label) + '</span>' +
+            '</button>'
+          );
+        }).join('');
+        attachImageFallbacks();
+      }
+
+    function sendBuilderChatMessage(text, imageUrl) {
+      var proj = getCurrentProject();
+      var siteLead = getSiteLead(proj);
+      proj.messages.push({
+        id: 'm-' + Date.now(),
+        sender: 'builder',
+        senderName: siteLead.name,
+        text: text,
+        imageUrl: imageUrl || '',
+        time: getNowTime24()
+      });
+      savePersistedState();
+      renderAll();
+      queueNotification('chat', 'client', 'Message from ' + siteLead.name, text || 'Sent a photo');
+      showToast('Reply sent to ' + proj.clientName, 'success');
+    }
+
+          document.getElementById('admin-progress-slider').addEventListener('input', function (e) {
+            document.getElementById('admin-progress-display').textContent = e.target.value + '%';
+          });
+
+          // Admin Variation Net Amount Live 20% VAT Preview
+          document.getElementById('admin-var-net').addEventListener('input', function (e) {
+            var net = parseFloat(e.target.value) || 0;
+            var vat = Math.round(net * 0.2);
+            var gross = Math.round(net + vat);
+            document.getElementById('admin-var-vat-preview').textContent =
+              'Net ' + formatGBP(net) + ' + VAT ' + formatGBP(vat) + ' = ' + formatGBP(gross) + ' inc. VAT';
+          });
+
+          // Client Chat Form Submit
+
+    document.getElementById('builder-chat-form').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var input = document.getElementById('builder-chat-input');
+      var text = input.value.trim();
+      if (!text) return;
+      input.value = '';
+      sendBuilderChatMessage(text, '');
+    });
+
+    document.getElementById('builder-chat-photo-input').addEventListener('change', function (e) {
+      var file = e.target.files[0];
+      if (!file) return;
+      compressImageFile(file, 900, 0.78, function (dataUrl) {
+        sendBuilderChatMessage('Site progress snapshot:', dataUrl);
+      });
+      e.target.value = '';
+    });
+
+          document.getElementById('admin-photo-file').addEventListener('change', function (e) {
+            var file = e.target.files[0];
+            if (!file) return;
+            compressImageFile(file, 1200, 0.78, function (dataUrl) {
+              appState.stagedPhotoUrl = dataUrl;
+              var previewBox = document.getElementById('admin-staged-preview');
+              document.getElementById('admin-staged-img').src = dataUrl;
+              previewBox.classList.remove('hidden');
+              previewBox.classList.add('flex');
+            });
+          });
+
+          // Admin Photo Publish Form
+          document.getElementById('admin-photo-form').addEventListener('submit', function (e) {
+            e.preventDefault();
+            var proj = getCurrentProject();
+            var phase = document.getElementById('admin-photo-phase').value;
+            var caption = document.getElementById('admin-photo-caption').value.trim();
+            if (!caption) return;
+
+            proj.photos.unshift({
+              id: 'p-' + Date.now(),
+              phase: phase,
+              caption: caption,
+              date: '24 Nov 2026, ' + getNowTime24(),
+              url: appState.stagedPhotoUrl || VERIFIED_PHOTOS.firstFixElectrics
+            });
+
+            document.getElementById('admin-photo-caption').value = '';
+            document.getElementById('admin-photo-file').value = '';
+            appState.stagedPhotoUrl = null;
+            var previewBox = document.getElementById('admin-staged-preview');
+            previewBox.classList.add('hidden');
+            previewBox.classList.remove('flex');
+
+            savePersistedState();
+            renderAll();
+            queueNotification('photo', 'client', 'New Site Photo — ' + proj.address, phase + ': ' + caption);
+            showToast('Site photo published to Client Gallery', 'success');
+          });
+
+          // Admin Raise Variation Form
+          document.getElementById('admin-variation-form').addEventListener('submit', function (e) {
+            e.preventDefault();
+            var proj = getCurrentProject();
+            var title = document.getElementById('admin-var-title').value.trim();
+            var netAmount = parseFloat(document.getElementById('admin-var-net').value);
+            var desc = document.getElementById('admin-var-desc').value.trim();
+            if (!title || isNaN(netAmount)) return;
+
+            var vatAmount = Math.round(netAmount * 0.2);
+            var grossAmount = Math.round(netAmount + vatAmount);
+            var code = 'VAR-0' + (proj.variations.length + 1);
+
+            proj.variations.unshift({
+              id: 'var-' + Date.now(),
+              code: code,
+              title: title,
+              description: desc,
+              netAmount: netAmount,
+              vatAmount: vatAmount,
+              grossAmount: grossAmount,
+              raisedDate: '24 Nov 2026',
+              status: 'Pending Client Approval',
+              signedBy: '',
+              signedAt: ''
+            });
+
+            var leadName = getSiteLead(proj).name;
+            proj.messages.push({
+              id: 'm-' + Date.now(),
+              sender: 'builder',
+              senderName: leadName,
+              text: 'New priced variation issued (' + code + '): "' + title + '" (+' + formatGBP(grossAmount) + ' inc. VAT). Please review and sign in your Variations tab.',
+              time: getNowTime24()
+            });
+
+            document.getElementById('admin-var-title').value = '';
+            document.getElementById('admin-var-net').value = '';
+            document.getElementById('admin-var-desc').value = '';
+            document.getElementById('admin-var-vat-preview').textContent = 'Net £0 + VAT £0 = £0 inc. VAT';
+
+            savePersistedState();
+            renderAll();
+            queueNotification('variation', 'client', 'New Variation ' + code + ' — ' + proj.address, title + ' (+' + formatGBP(grossAmount) + ' inc. VAT)');
+            showToast(code + ' issued to ' + proj.clientName + ' for digital sign-off', 'success');
+          });
+
+          // Admin Publish Document Form
+          document.getElementById('admin-doc-form').addEventListener('submit', function (e) {
+            e.preventDefault();
+            var proj = getCurrentProject();
+            var titleInput = document.getElementById('admin-doc-title');
+            var category = document.getElementById('admin-doc-category').value;
+            var rawTitle = titleInput.value.trim();
+            if (!rawTitle) return;
+            if (!rawTitle.toLowerCase().endsWith('.pdf')) {
+              rawTitle += '.pdf';
+            }
+
+            var leadInfo = getSiteLead(proj);
+            proj.documents.unshift({
+              id: 'd-' + Date.now(),
+              title: rawTitle,
+              category: category,
+              date: '24 Nov 2026',
+              size: '840 KB',
+              status: 'Verified Today',
+              ref: 'WHB-CERT-' + Math.floor(1000 + Math.random() * 9000),
+              summary: 'Published by ' + leadInfo.name + ' (' + leadInfo.title + ', Olive Tree Interiors) for ' + proj.address + ', ' + proj.postcode + '.',
+              financials: 'Contract Ref: ' + proj.ref + ' • NNDC Building Control Compliant • VAT Reg No: GB 418 7291 04'
+            });
+
+            titleInput.value = '';
+            savePersistedState();
+            renderAll();
+            queueNotification('document', 'client', 'New Document — ' + proj.address, leadInfo.name + ' published "' + rawTitle + '" (' + category + ')');
+            showToast('Published "' + rawTitle + '" to Client Vault', 'success');
+          });
+
+          // Firebase Config Form Submit
+
+    document.addEventListener('click', function (e) {
+      var trigger = e.target.closest('[data-action]');
+      if (!trigger) return;
+      var action = trigger.dataset.action;
+      if (action === 'save-progress') {
+        var projSave = getCurrentProject();
+        projSave.activeStage = parseInt(document.getElementById('admin-stage-select').value, 10) || 1;
+        projSave.progress = parseInt(document.getElementById('admin-progress-slider').value, 10) || 0;
+        var leadVal = document.getElementById('admin-site-lead-input').value.trim();
+        var wVal = document.getElementById('admin-weather-input').value.trim();
+        var tVal = document.getElementById('admin-trades-input').value.trim();
+        var dVal = document.getElementById('admin-diary-input').value.trim();
+        if (leadVal) projSave.siteLeadName = leadVal;
+        if (wVal) projSave.weather = wVal;
+        if (tVal) projSave.tradesOnSite = tVal;
+        if (dVal) projSave.diaryNote = dVal;
+        projSave.lastUpdated = 'Today, ' + getNowTime24();
+        savePersistedState();
+        renderAll();
+        queueNotification('diary', 'client', 'Site Diary Updated — ' + projSave.address, projSave.diaryNote);
+        showToast('Site progress & diary published to Client Portal', 'success');
+      } else if (action === 'apply-photo-preset') {
+        var idx = parseInt(trigger.dataset.presetIndex, 10);
+        var preset = PHOTO_PRESETS[idx];
+        if (preset) {
+          appState.stagedPhotoDataUrl = preset.url;
+          document.getElementById('admin-photo-phase').value = preset.phase;
+          document.getElementById('admin-photo-caption').value = preset.caption;
+          var previewBox = document.getElementById('admin-staged-preview');
+          document.getElementById('admin-staged-img').src = preset.url;
+          previewBox.classList.remove('hidden');
+          showToast('Preset "' + preset.label + '" staged — click Publish Photo', 'info');
+        }
+      }
+    });
+
+    window.onOtiRoleGuard = applyBuilderGuard;
+    window.onOtiRender = renderBuilderConsole;
+    OTI.initSharedUI();
+    applyBuilderGuard(firebaseState.userRole);
+    OTI.renderAll();
+  })();
+  </script>
+</body>
+</html>

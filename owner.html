@@ -1,0 +1,1715 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#232D1E" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Olive Tree" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <link rel="icon" type="image/png" href="./icon-192.png" />
+  <title>Olive Tree Interiors | Owner Console</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif']
+          },
+          colors: {
+            slate: {
+              50: '#F7F3EB',
+              100: '#EFE9DC',
+              200: '#DFD7C5',
+              300: '#C7BFA9',
+              400: '#8E9583',
+              500: '#656E5B',
+              600: '#4F5946',
+              700: '#3D4735',
+              800: '#2D3727',
+              900: '#232D1E',
+              950: '#192115'
+            },
+            amber: {
+              50: '#F5F2E6',
+              100: '#EAE4CD',
+              200: '#DACCA4',
+              300: '#D1BA7D',
+              400: '#C6A15B',
+              500: '#B68D40',
+              600: '#5C6B50',
+              700: '#4A593E',
+              800: '#3B4831',
+              900: '#2C3624'
+            }
+          }
+        }
+      }
+    };
+    (function () {
+      try {
+        var savedTheme = window.localStorage.getItem('whb_theme_v1');
+        var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+        if (savedTheme === 'dark' || (!savedTheme && prefersDark)) {
+          document.documentElement.classList.add('dark');
+        }
+      } catch (err) {}
+    })();
+  </script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js"></script>
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    }
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #EFE9DC;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #C7BFA9;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #8E9583;
+    }
+
+    /* Dark Mode Overrides (Deep Olive Night + Botanical Gold) */
+    html.dark body {
+      background-color: #11170F !important;
+      color: #E2DDD0 !important;
+    }
+    html.dark ::-webkit-scrollbar-track {
+      background: #1A2217;
+    }
+    html.dark ::-webkit-scrollbar-thumb {
+      background: #3B4935;
+    }
+    html.dark header,
+    html.dark footer,
+    html.dark .bg-white {
+      background-color: #1A2217 !important;
+      color: #F5F2EA !important;
+    }
+    html.dark .bg-slate-50,
+    html.dark .bg-slate-50\/70,
+    html.dark .bg-slate-50\/80 {
+      background-color: #222C1E !important;
+    }
+    html.dark .bg-slate-100 {
+      background-color: #222C1E !important;
+      color: #E2DDD0 !important;
+    }
+    html.dark .bg-amber-50\/75,
+    html.dark .bg-amber-50\/50 {
+      background-color: rgba(92, 107, 80, 0.22) !important;
+      border-color: rgba(198, 161, 91, 0.35) !important;
+    }
+    html.dark .bg-white\/90,
+    html.dark .bg-white\/95 {
+      background-color: rgba(26, 34, 23, 0.94) !important;
+    }
+    html.dark .text-slate-900 {
+      color: #F5F2EA !important;
+    }
+    html.dark .text-slate-800 {
+      color: #E2DDD0 !important;
+    }
+    html.dark .text-slate-700 {
+      color: #D2CCB8 !important;
+    }
+    html.dark .text-slate-600 {
+      color: #B5B1A3 !important;
+    }
+    html.dark .text-slate-500 {
+      color: #A29E90 !important;
+    }
+    html.dark .border-slate-200,
+    html.dark .border-slate-200\/90,
+    html.dark .border-slate-200\/80,
+    html.dark .border-slate-200\/70,
+    html.dark .border-slate-100,
+    html.dark .border-slate-300 {
+      border-color: #34422E !important;
+    }
+    html.dark .divide-slate-100 > :not([hidden]) ~ :not([hidden]) {
+      border-color: #263122 !important;
+    }
+    html.dark input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+    html.dark select,
+    html.dark textarea {
+      background-color: #151C12 !important;
+      color: #F5F2EA !important;
+      border-color: #3B4935 !important;
+    }
+    html.dark #sign-canvas {
+      background-color: #ffffff !important;
+    }
+    html.dark #mobile-bottom-nav {
+      background-color: rgba(26, 34, 23, 0.96) !important;
+      border-color: #34422E !important;
+    }
+
+    @media print {
+      body * {
+        visibility: hidden;
+      }
+      #doc-modal-sheet, #doc-modal-sheet * {
+        visibility: visible;
+      }
+      #doc-modal-sheet {
+        position: fixed;
+        inset: 0;
+        background: white;
+        padding: 24px;
+      }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased min-h-screen flex flex-col">
+
+  <!-- TOP DEMO CONTROL BAR -->
+  <div class="bg-slate-950 text-white border-b border-slate-800 sticky top-0 z-40 shadow-md">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-2 flex flex-col lg:flex-row lg:items-center justify-between gap-2">
+      <!-- Primary Compact Row (Mobile & Desktop) -->
+      <div class="flex items-center justify-between gap-2 w-full lg:w-auto min-w-0">
+        <div class="flex items-center gap-2 min-w-0 flex-1">
+          <button id="db-status-pill" type="button" data-action="open-firebase-modal" title="Configure Firebase Firestore connection" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-500/20 text-amber-400 border border-amber-500/30 hover:bg-amber-500/30 tracking-wider uppercase transition-colors cursor-pointer shrink-0">
+            <span id="db-status-dot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+            <span id="db-status-text" class="hidden sm:inline">Local Demo</span>
+          </button>
+
+          <div class="flex items-center gap-2 min-w-0 flex-1 sm:flex-initial">
+            <label for="project-selector" class="text-xs text-slate-400 hidden sm:inline font-medium">Project:</label>
+            <select id="project-selector" class="w-full sm:w-auto max-w-[180px] sm:max-w-none truncate bg-slate-900 text-white text-xs sm:text-sm font-medium rounded-xl px-2.5 py-1.5 border border-slate-700 focus:outline-none focus:border-amber-500 cursor-pointer">
+              <option value="proj-1">14 Station Road, NR27 9DS — Rear Kitchen Extension</option>
+              <option value="proj-2">8 Coastguard Cottages, NR27 9BU — Loft Conversion &amp; Dormer</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Mobile Quick Actions: Theme + Alerts + Menu Toggle -->
+        <div class="flex items-center gap-1.5 shrink-0 lg:hidden">
+          <button id="btn-theme-toggle-mobile" type="button" data-action="toggle-theme" title="Toggle Light / Dark mode" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-700 transition-colors">
+            <span class="theme-icon-label">🌙</span>
+          </button>
+          <button id="btn-enable-notifications-mobile" type="button" data-action="enable-notifications" title="Enable phone alerts" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-700 transition-colors">
+            🔔
+          </button>
+          <button id="btn-mobile-menu" type="button" data-action="toggle-mobile-controls" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-700 transition-colors">
+            Menu &#9662;
+          </button>
+        </div>
+      </div>
+
+      <!-- Collapsible Drawer on Mobile, Inline on Desktop -->
+      <div id="top-controls-drawer" class="hidden lg:flex flex-wrap items-center gap-2 w-full lg:w-auto justify-center lg:justify-end pt-1 lg:pt-0 border-t border-slate-800/80 lg:border-t-0">
+        <nav id="page-nav-group" aria-label="Portal sections" class="flex items-center gap-1 bg-slate-900 p-1 rounded-xl border border-slate-800 w-full sm:w-auto">
+          <a id="nav-link-client" href="./index.html" class="flex-1 sm:flex-initial text-center px-3 py-1.5 rounded-lg text-xs font-semibold transition-all text-slate-300 hover:text-white">
+            Client
+          </a>
+          <a id="nav-link-builder" href="./builder.html" class="flex-1 sm:flex-initial text-center px-3 py-1.5 rounded-lg text-xs font-semibold transition-all text-slate-300 hover:text-white">
+            Builder
+          </a>
+          <a id="nav-link-owner" href="./owner.html" class="flex-1 sm:flex-initial text-center px-3 py-1.5 rounded-lg text-xs font-semibold transition-all bg-amber-700 text-white shadow-sm">
+            Owner (Chris)
+          </a>
+        </nav>
+
+        <button id="btn-theme-toggle" type="button" data-action="toggle-theme" title="Toggle Light / Dark mode" class="hidden lg:inline-flex px-3 py-2 rounded-xl text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-amber-400 border border-slate-700 transition-colors shrink-0 items-center gap-1.5">
+          <span class="theme-icon-label">🌙</span>
+          <span id="theme-btn-text">Dark</span>
+        </button>
+
+        <button id="btn-enable-notifications" type="button" data-action="enable-notifications" class="hidden lg:inline-flex px-3 py-2 rounded-xl text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-amber-400 border border-slate-700 transition-colors shrink-0 items-center gap-1.5">
+          <span>🔔</span>
+          <span id="notif-btn-label">Alerts</span>
+        </button>
+
+        <button id="btn-firebase-setup" type="button" data-action="open-firebase-modal" class="px-3 py-1.5 lg:py-2 rounded-xl text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-emerald-400 border border-slate-700 transition-colors shrink-0">
+          Firebase
+        </button>
+
+        <div id="auth-user-area" class="flex items-center gap-1.5 shrink-0">
+          <button id="btn-auth-open" type="button" data-action="open-auth-modal" class="px-3 py-1.5 lg:py-2 rounded-xl text-xs font-semibold bg-amber-700 hover:bg-amber-800 text-white transition-colors shrink-0">
+            Sign In
+          </button>
+        </div>
+
+        <button id="btn-reset-demo" type="button" data-action="reset-demo" class="px-3 py-1.5 lg:py-2 rounded-xl text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-amber-400 border border-slate-700 transition-colors shrink-0">
+          Reset Demo
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- COMPANY BRAND HEADER -->
+  <header class="bg-white border-b border-slate-200 shadow-xs">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div class="flex items-center gap-3.5">
+        <!-- Refined Olive Tree Interiors Brand Emblem -->
+        <img src="./logo.png" alt="Olive Tree Interiors Logo" class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl object-cover border-2 border-amber-500/70 shadow-sm shrink-0" />
+        <div>
+          <div class="flex flex-wrap items-center gap-2">
+            <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-slate-900">OLIVE TREE INTERIORS</h1>
+            <span class="hidden md:inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-slate-100 text-slate-600 border border-slate-200">
+              FMB &amp; TrustMark Registered
+            </span>
+          </div>
+          <p class="text-xs text-slate-500 mt-0.5">
+            Registered in England &amp; Wales • VAT Reg No: <span class="font-mono font-medium text-slate-700">GB 418 7291 04</span> • North Norfolk, UK
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between sm:justify-end gap-3 bg-slate-50 sm:bg-transparent px-3.5 py-2 sm:p-0 rounded-xl border sm:border-0 border-slate-200">
+        <div class="text-left sm:text-right">
+          <p id="header-context-label" class="text-xs font-bold text-slate-900">Chris's Owner Console</p>
+          <p id="header-site-lead" class="text-[11px] text-slate-500">On Site Today: <strong class="text-slate-700">On-Site Lead</strong></p>
+        </div>
+        <div id="header-site-lead-initials" class="w-10 h-10 rounded-full bg-amber-700 text-white font-bold text-xs flex items-center justify-center shadow-xs shrink-0">
+          SL
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- TOAST NOTIFICATION CONTAINER -->
+  <div id="toast-container" class="fixed bottom-20 lg:bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none max-w-sm w-full px-4 sm:px-0"></div>
+
+  <!-- MAIN WORKSPACE -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 pb-24 lg:pb-8">
+
+
+    <div id="owner-access-gate" class="bg-white rounded-2xl border border-slate-200 shadow-xs p-6 sm:p-8 text-center space-y-4">
+      <div class="w-12 h-12 rounded-2xl bg-amber-100 text-amber-700 font-bold text-xl flex items-center justify-center mx-auto">🔐</div>
+      <div class="space-y-1">
+        <h2 class="text-lg font-extrabold text-slate-900">Owner Console — Chris Only</h2>
+        <p id="owner-gate-desc" class="text-sm text-slate-600 max-w-md mx-auto">
+          Enter Chris's Owner PIN to manage builders, clients, project assignments, and user permissions.
+        </p>
+      </div>
+      <div class="flex flex-wrap items-center justify-center gap-2 pt-1">
+        <button id="owner-gate-unlock-btn" type="button" data-action="open-owner-pin-modal" class="px-4 py-2 rounded-xl bg-amber-700 hover:bg-amber-800 text-white text-xs font-bold transition-colors">
+          Unlock with Owner PIN
+        </button>
+        <a href="./index.html" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition-colors">
+          Return to Client Portal
+        </a>
+      </div>
+    </div>
+
+    <!-- =====================================================================
+         OWNER CONSOLE VIEW (CHRIS ONLY — BUILDER & CLIENT PROFILES)
+         ===================================================================== -->
+    <div id="owner-view" class="hidden space-y-6">
+      <!-- Owner Banner -->
+      <div class="bg-slate-900 border border-amber-500/40 rounded-2xl p-5 sm:p-6 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-md">
+        <div>
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30 uppercase tracking-wider mb-2">
+            Restricted • Owner Access Only
+          </span>
+          <h2 class="text-xl sm:text-2xl font-extrabold tracking-tight">Chris's Owner Console — Profiles &amp; Projects</h2>
+          <p class="text-xs sm:text-sm text-slate-300 mt-1">
+            Create and manage Builder &amp; Client profiles, assign projects, and control portal access.
+          </p>
+        </div>
+        <div class="flex flex-wrap items-center gap-3 shrink-0">
+          <div class="bg-slate-800/80 border border-slate-700 rounded-xl px-3.5 py-2 text-center">
+            <p id="owner-stat-builders" class="text-lg font-extrabold text-amber-400">0</p>
+            <p class="text-[11px] text-slate-400 font-medium">Builders</p>
+          </div>
+          <div class="bg-slate-800/80 border border-slate-700 rounded-xl px-3.5 py-2 text-center">
+            <p id="owner-stat-clients" class="text-lg font-extrabold text-emerald-400">0</p>
+            <p class="text-[11px] text-slate-400 font-medium">Clients</p>
+          </div>
+          <div class="bg-slate-800/80 border border-slate-700 rounded-xl px-3.5 py-2 text-center">
+            <p id="owner-stat-projects" class="text-lg font-extrabold text-sky-400">0</p>
+            <p class="text-[11px] text-slate-400 font-medium">Projects</p>
+          </div>
+          <button type="button" data-action="switch-role" data-role="client" class="text-xs font-semibold bg-white hover:bg-slate-100 text-slate-900 px-4 py-2.5 rounded-xl transition-colors">
+            Exit Owner Console
+          </button>
+        </div>
+      </div>
+
+      <!-- Two-Column Profile Management: Builders & Clients -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- BUILDER PROFILES -->
+        <section class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden flex flex-col">
+          <div class="bg-slate-900 text-white px-5 py-4 flex items-center justify-between">
+            <div>
+              <h3 class="font-bold text-sm sm:text-base">Builder Profiles</h3>
+              <p class="text-xs text-slate-400">Site managers, trades &amp; Olive Tree Interiors staff</p>
+            </div>
+            <button type="button" data-action="reset-builder-form" class="text-xs font-semibold text-amber-400 hover:text-amber-300">
+              + New Builder
+            </button>
+          </div>
+
+          <form id="owner-builder-form" class="p-5 border-b border-slate-100 bg-slate-50/70 space-y-3">
+            <input id="owner-builder-id" type="hidden" value="" />
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label for="owner-builder-name" class="block text-xs font-semibold text-slate-700 mb-1">Full Name</label>
+                <input id="owner-builder-name" type="text" placeholder="e.g. Sam Reed" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-sm text-slate-900 focus:outline-none focus:border-amber-500" required />
+              </div>
+              <div>
+                <label for="owner-builder-title" class="block text-xs font-semibold text-slate-700 mb-1">Role / Title</label>
+                <input id="owner-builder-title" type="text" placeholder="e.g. Site Manager" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-sm text-slate-900 focus:outline-none focus:border-amber-500" required />
+              </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label for="owner-builder-email" class="block text-xs font-semibold text-slate-700 mb-1">Email</label>
+                <input id="owner-builder-email" type="email" placeholder="builder@olivetreeinteriors.co.uk" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-sm text-slate-900 focus:outline-none focus:border-amber-500" required />
+              </div>
+              <div>
+                <label for="owner-builder-phone" class="block text-xs font-semibold text-slate-700 mb-1">Mobile / Phone</label>
+                <input id="owner-builder-phone" type="tel" placeholder="07700 900123" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-sm text-slate-900 focus:outline-none focus:border-amber-500" />
+              </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label for="owner-builder-trade" class="block text-xs font-semibold text-slate-700 mb-1">Trade / Specialism</label>
+                <input id="owner-builder-trade" type="text" placeholder="e.g. Brickwork &amp; Structural" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-sm text-slate-900 focus:outline-none focus:border-amber-500" />
+              </div>
+              <div>
+                <label for="owner-builder-status" class="block text-xs font-semibold text-slate-700 mb-1">Status</label>
+                <select id="owner-builder-status" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-sm text-slate-900 focus:outline-none focus:border-amber-500">
+                  <option value="Active">Active</option>
+                  <option value="On Leave">On Leave</option>
+                  <option value="Inactive">Inactive</option>
+                </select>
+              </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1 border-t border-slate-200/70">
+              <div>
+                <label for="owner-builder-password" class="block text-xs font-semibold text-slate-700 mb-1">
+                  First-Time Login Password <span class="text-slate-400 font-normal">(min 6 chars)</span>
+                </label>
+                <input id="owner-builder-password" type="password" minlength="6" placeholder="Set initial password for Firebase login" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-sm text-slate-900 focus:outline-none focus:border-amber-500" />
+              </div>
+              <div class="flex items-end pb-2">
+                <label class="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
+                  <input id="owner-builder-create-auth" type="checkbox" checked class="rounded border-slate-300 text-amber-700 focus:ring-amber-500" />
+                  <span>Write login account to Firebase Auth</span>
+                </label>
+              </div>
+            </div>
+            <div class="flex items-center justify-end gap-2 pt-1">
+              <button id="owner-builder-submit-btn" type="submit" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-semibold transition-colors">
+                Save Builder Profile
+              </button>
+            </div>
+          </form>
+
+          <div id="owner-builders-list" class="p-5 space-y-3 divide-y divide-slate-100"></div>
+        </section>
+
+        <!-- CLIENT PROFILES -->
+        <section class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden flex flex-col">
+          <div class="bg-slate-900 text-white px-5 py-4 flex items-center justify-between">
+            <div>
+              <h3 class="font-bold text-sm sm:text-base">Client Profiles</h3>
+              <p class="text-xs text-slate-400">Homeowners &amp; assigned property projects</p>
+            </div>
+            <button type="button" data-action="reset-client-form" class="text-xs font-semibold text-amber-400 hover:text-amber-300">
+              + New Client
+            </button>
+          </div>
+
+          <form id="owner-client-form" class="p-5 border-b border-slate-100 bg-slate-50/70 space-y-3">
+            <input id="owner-client-id" type="hidden" value="" />
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label for="owner-client-name" class="block text-xs font-semibold text-slate-700 mb-1">Client Name(s)</label>
+                <input id="owner-client-name" type="text" placeholder="e.g. Sarah &amp; Tom Jenkins" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-sm text-slate-900 focus:outline-none focus:border-amber-500" required />
+              </div>
+              <div>
+                <label for="owner-client-email" class="block text-xs font-semibold text-slate-700 mb-1">Email</label>
+                <input id="owner-client-email" type="email" placeholder="client@example.co.uk" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-sm text-slate-900 focus:outline-none focus:border-amber-500" required />
+              </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label for="owner-client-phone" class="block text-xs font-semibold text-slate-700 mb-1">Mobile / Phone</label>
+                <input id="owner-client-phone" type="tel" placeholder="07700 900456" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-sm text-slate-900 focus:outline-none focus:border-amber-500" />
+              </div>
+              <div>
+                <label for="owner-client-project" class="block text-xs font-semibold text-slate-700 mb-1">Assigned Project</label>
+                <select id="owner-client-project" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-sm text-slate-900 focus:outline-none focus:border-amber-500"></select>
+              </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label for="owner-client-address" class="block text-xs font-semibold text-slate-700 mb-1">Property Address &amp; Postcode</label>
+                <input id="owner-client-address" type="text" placeholder="14 Station Road, NR27 9DS" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-sm text-slate-900 focus:outline-none focus:border-amber-500" />
+              </div>
+              <div>
+                <label for="owner-client-status" class="block text-xs font-semibold text-slate-700 mb-1">Status</label>
+                <select id="owner-client-status" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-sm text-slate-900 focus:outline-none focus:border-amber-500">
+                  <option value="Active">Active</option>
+                  <option value="Pending">Pending Start</option>
+                  <option value="Completed">Handover Complete</option>
+                </select>
+              </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1 border-t border-slate-200/70">
+              <div>
+                <label for="owner-client-password" class="block text-xs font-semibold text-slate-700 mb-1">
+                  First-Time Login Password <span class="text-slate-400 font-normal">(min 6 chars)</span>
+                </label>
+                <input id="owner-client-password" type="password" minlength="6" placeholder="Set initial password for Firebase login" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-sm text-slate-900 focus:outline-none focus:border-amber-500" />
+              </div>
+              <div class="flex items-end pb-2">
+                <label class="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
+                  <input id="owner-client-create-auth" type="checkbox" checked class="rounded border-slate-300 text-amber-700 focus:ring-amber-500" />
+                  <span>Write login account to Firebase Auth</span>
+                </label>
+              </div>
+            </div>
+            <div class="flex items-center justify-end gap-2 pt-1">
+              <button id="owner-client-submit-btn" type="submit" class="px-4 py-2 rounded-xl bg-amber-700 hover:bg-amber-800 text-white text-xs sm:text-sm font-semibold transition-colors">
+                Save Client Profile
+              </button>
+            </div>
+          </form>
+
+          <div id="owner-clients-list" class="p-5 space-y-3 divide-y divide-slate-100"></div>
+        </section>
+      </div>
+
+      <!-- PROJECT TEAM & BUILDER ASSIGNMENTS (STAGE & AVAILABILITY) -->
+      <section id="owner-assignments-section" class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+        <div class="bg-slate-900 text-white px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h3 class="font-bold text-sm sm:text-base">Project Team &amp; Builder Assignments</h3>
+            <p class="text-xs text-slate-400">Assign or remove builders per project based on current build stage &amp; availability</p>
+          </div>
+          <span class="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30 self-start sm:self-center">
+            Stage-Based Allocation
+          </span>
+        </div>
+        <div id="owner-project-assignments-list" class="p-5 grid grid-cols-1 lg:grid-cols-2 gap-4"></div>
+      </section>
+
+      <!-- CREATE NEW PROJECT (DETAILED TILE BUILDER) -->
+      <section class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+        <div class="bg-slate-900 text-white px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h3 class="font-bold text-sm sm:text-base">Build New Project (Customisable Tiles)</h3>
+            <p class="text-xs text-slate-400">Configure every portal tile — Hero, Roadmap, Assigned Team, Site Diary, Payment Schedule &amp; Starter Vault</p>
+          </div>
+          <button type="button" data-action="reset-project-builder" class="text-xs font-semibold text-amber-400 hover:text-amber-300 self-start sm:self-center">
+            Reset Builder
+          </button>
+        </div>
+
+        <form id="owner-project-form" class="p-5 space-y-5">
+          <!-- TILE 1: HERO & CLIENT DETAILS -->
+          <div class="border border-slate-200 rounded-2xl p-4 bg-slate-50/70 space-y-3">
+            <div class="flex items-center justify-between border-b border-slate-200/80 pb-2">
+              <span class="text-xs font-bold uppercase tracking-wider text-slate-700">1. Hero Card &amp; Contract Basics</span>
+              <span id="owner-proj-gross-preview" class="text-xs font-bold text-amber-800 bg-amber-50 border border-amber-200 px-2.5 py-0.5 rounded-full">Gross: £78,000 inc. VAT</span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+              <div class="sm:col-span-2 lg:col-span-2">
+                <label for="owner-proj-title" class="block text-xs font-semibold text-slate-700 mb-1">Project Title</label>
+                <input id="owner-proj-title" type="text" placeholder="e.g. Two-Storey Side Extension &amp; Garden Room" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-sm text-slate-900 focus:outline-none focus:border-amber-500" required />
+              </div>
+              <div>
+                <label for="owner-proj-ref" class="block text-xs font-semibold text-slate-700 mb-1">Contract Ref <span class="text-slate-400 font-normal">(optional)</span></label>
+                <input id="owner-proj-ref" type="text" placeholder="Auto: WHB-2026-XXX" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-sm font-mono text-slate-900 focus:outline-none focus:border-amber-500" />
+              </div>
+              <div>
+                <label for="owner-proj-address" class="block text-xs font-semibold text-slate-700 mb-1">Site Address</label>
+                <input id="owner-proj-address" type="text" placeholder="e.g. 22 Cliff Road, Sheringham" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-sm text-slate-900 focus:outline-none focus:border-amber-500" required />
+              </div>
+              <div>
+                <label for="owner-proj-postcode" class="block text-xs font-semibold text-slate-700 mb-1">Postcode</label>
+                <input id="owner-proj-postcode" type="text" placeholder="e.g. NR26 8BJ" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-sm text-slate-900 focus:outline-none focus:border-amber-500" required />
+              </div>
+              <div>
+                <label for="owner-proj-handover" class="block text-xs font-semibold text-slate-700 mb-1">Target Handover</label>
+                <input id="owner-proj-handover" type="text" placeholder="e.g. 15 Mar 2027" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-sm text-slate-900 focus:outline-none focus:border-amber-500" required />
+              </div>
+              <div>
+                <label for="owner-proj-client-select" class="block text-xs font-semibold text-slate-700 mb-1">Link Client Profile</label>
+                <select id="owner-proj-client-select" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-sm text-slate-900 focus:outline-none focus:border-amber-500">
+                  <option value="">— Custom Client Name Below —</option>
+                </select>
+              </div>
+              <div>
+                <label for="owner-proj-client-name" class="block text-xs font-semibold text-slate-700 mb-1">Client Display Name</label>
+                <input id="owner-proj-client-name" type="text" placeholder="e.g. Mr &amp; Mrs Davies" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-sm text-slate-900 focus:outline-none focus:border-amber-500" required />
+              </div>
+              <div>
+                <label for="owner-proj-net" class="block text-xs font-semibold text-slate-700 mb-1">Base Contract Net (£ ex. VAT)</label>
+                <input id="owner-proj-net" type="number" min="1000" step="100" value="65000" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-sm text-slate-900 focus:outline-none focus:border-amber-500" required />
+              </div>
+            </div>
+          </div>
+
+          <!-- TILE 2: BUILD ROADMAP & ASSIGNED TEAM -->
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <div class="border border-slate-200 rounded-2xl p-4 bg-slate-50/70 space-y-3">
+              <span class="text-xs font-bold uppercase tracking-wider text-slate-700 block border-b border-slate-200/80 pb-2">2. Build Roadmap &amp; Initial Progress</span>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label for="owner-proj-stage" class="block text-xs font-semibold text-slate-700 mb-1">Starting Build Stage</label>
+                  <select id="owner-proj-stage" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-sm text-slate-900 focus:outline-none focus:border-amber-500">
+                    <option value="1">Stage 1: Site Setup &amp; Foundations</option>
+                    <option value="2">Stage 2: Masonry &amp; Structural Steels</option>
+                    <option value="3">Stage 3: Roof Structure &amp; Weathering</option>
+                    <option value="4">Stage 4: First Fix Electrics &amp; Plumbing</option>
+                    <option value="5">Stage 5: Plastering &amp; Second Fix</option>
+                    <option value="6">Stage 6: Snagging &amp; Practical Completion</option>
+                  </select>
+                </div>
+                <div>
+                  <div class="flex items-center justify-between mb-1">
+                    <label for="owner-proj-progress" class="text-xs font-semibold text-slate-700">Initial Progress</label>
+                    <span id="owner-proj-progress-display" class="text-xs font-extrabold text-amber-800">10%</span>
+                  </div>
+                  <input id="owner-proj-progress" type="range" min="0" max="100" step="5" value="10" class="w-full accent-amber-700 mt-2" />
+                </div>
+              </div>
+              <div>
+                <span class="block text-xs font-semibold text-slate-700 mb-1.5">Assign Builders to Project</span>
+                <div id="owner-proj-builders-checkboxes" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
+              </div>
+            </div>
+
+            <!-- TILE 3: DAILY SITE DIARY & CONDITIONS -->
+            <div class="border border-slate-200 rounded-2xl p-4 bg-amber-50/50 space-y-3">
+              <span class="text-xs font-bold uppercase tracking-wider text-slate-700 block border-b border-amber-200/80 pb-2">3. Daily Site Diary Tile</span>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label for="owner-proj-weather" class="block text-xs font-semibold text-slate-700 mb-1">Site Weather / Conditions</label>
+                  <input id="owner-proj-weather" type="text" value="8°C • Crisp &amp; Dry, Light Coastal Breeze" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs sm:text-sm text-slate-900 focus:outline-none focus:border-amber-500" />
+                </div>
+                <div>
+                  <label for="owner-proj-trades" class="block text-xs font-semibold text-slate-700 mb-1">Trades On Site</label>
+                  <input id="owner-proj-trades" type="text" value="Site Setup &amp; Setting Out Team" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs sm:text-sm text-slate-900 focus:outline-none focus:border-amber-500" />
+                </div>
+              </div>
+              <div>
+                <label for="owner-proj-diary" class="block text-xs font-semibold text-slate-700 mb-1">Opening Site Diary Note</label>
+                <textarea id="owner-proj-diary" rows="3" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs sm:text-sm text-slate-900 focus:outline-none focus:border-amber-500">Site welfare and perimeter fencing established. Setting out complete and materials scheduled for delivery.</textarea>
+              </div>
+            </div>
+          </div>
+
+          <!-- TILE 4: CUSTOMISABLE JCT STAGE PAYMENT SCHEDULE -->
+          <div class="border border-slate-200 rounded-2xl p-4 bg-slate-50/70 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200/80 pb-2">
+              <div>
+                <span class="text-xs font-bold uppercase tracking-wider text-slate-700">4. Stage Payment Schedule Tile</span>
+                <p class="text-[11px] text-slate-500">Customise milestones, due dates &amp; net amounts (20% UK VAT calculated automatically)</p>
+              </div>
+              <div class="flex items-center gap-2">
+                <button type="button" data-action="recalc-builder-payments" class="px-2.5 py-1 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 text-[11px] font-semibold text-slate-700">
+                  Auto-Split 20/30/30/20
+                </button>
+                <button type="button" data-action="add-builder-payment" class="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-semibold">
+                  + Add Stage
+                </button>
+              </div>
+            </div>
+            <div id="owner-proj-payments-builder" class="space-y-2"></div>
+          </div>
+
+          <!-- TILE 5: STARTER PHOTOS, DOCUMENTS & WELCOME MESSAGE -->
+          <div class="border border-slate-200 rounded-2xl p-4 bg-slate-50/70 space-y-3">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-700 block border-b border-slate-200/80 pb-2">5. Starter Vault &amp; Welcome Message</span>
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              <div class="space-y-2">
+                <span class="block text-xs font-semibold text-slate-700">Include Starter Documents &amp; Photos</span>
+                <label class="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
+                  <input id="owner-proj-inc-docs" type="checkbox" checked class="rounded border-slate-300 text-amber-700 focus:ring-amber-500" />
+                  <span>Include standard JCT Contract, NNDC Notice &amp; Insurance Certificates</span>
+                </label>
+                <label class="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
+                  <input id="owner-proj-inc-photos" type="checkbox" checked class="rounded border-slate-300 text-amber-700 focus:ring-amber-500" />
+                  <span>Include starter site setup progress photo</span>
+                </label>
+              </div>
+              <div>
+                <label for="owner-proj-welcome" class="block text-xs font-semibold text-slate-700 mb-1">Welcome Message in Live Chat</label>
+                <input id="owner-proj-welcome" type="text" placeholder="Welcome to your Olive Tree Interiors portal! Feel free to message us anytime." class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs sm:text-sm text-slate-900 focus:outline-none focus:border-amber-500" />
+              </div>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-end gap-2 pt-1">
+            <button type="submit" class="px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold shadow-xs transition-colors">
+              Create &amp; Publish Full Project
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <!-- REGISTERED FIREBASE USER ACCOUNTS (WHEN CONNECTED TO FIRESTORE) -->
+      <section id="owner-users-section" class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+        <div class="bg-slate-900 text-white px-5 py-4 flex items-center justify-between">
+          <div>
+            <h3 class="font-bold text-sm sm:text-base">Portal Login Accounts (Firebase Users)</h3>
+            <p class="text-xs text-slate-400">Assign Client, Builder, or Owner permissions to signed-up accounts</p>
+          </div>
+          <button type="button" data-action="refresh-owner-users" class="text-xs font-semibold text-amber-400 hover:text-amber-300">
+            Refresh
+          </button>
+        </div>
+        <div id="owner-users-list" class="p-5 text-xs text-slate-500">
+          Connect Firebase &amp; sign in as Chris (Owner) to manage registered Firebase user roles.
+        </div>
+      </section>
+    </div>
+
+  </main>
+  <!-- MOBILE PWA INSTALL PROMPT (APPEARS EVERY VISIT ON MOBILE WHEN NOT INSTALLED) -->
+  <div id="pwa-install-prompt" class="hidden lg:hidden fixed bottom-16 inset-x-3 z-40 bg-slate-900 text-white rounded-2xl border border-amber-500/50 shadow-2xl p-4 space-y-3">
+    <div class="flex items-start justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <img src="./icon-192.png" alt="Olive Tree Interiors" class="w-11 h-11 rounded-xl border border-amber-500/60 shrink-0" />
+        <div class="min-w-0">
+          <h4 class="font-bold text-sm text-white leading-tight">Install Olive Tree Interiors App</h4>
+          <p id="pwa-install-subtitle" class="text-xs text-slate-300 mt-0.5 leading-snug">
+            Add to your Home Screen for instant access &amp; phone alerts.
+          </p>
+        </div>
+      </div>
+      <button type="button" data-action="dismiss-pwa-install" aria-label="Dismiss install prompt" class="text-slate-400 hover:text-white text-base font-bold px-1.5 py-0.5 shrink-0">
+        &times;
+      </button>
+    </div>
+
+    <div id="pwa-ios-hint" class="hidden bg-slate-800/90 border border-slate-700 rounded-xl px-3 py-2 text-[11px] text-amber-200 leading-relaxed">
+      On iPhone/iPad: tap the <strong>Share</strong> button (&#8593; in Safari toolbar), then tap <strong>Add to Home Screen</strong>.
+    </div>
+
+    <div class="flex items-center justify-end gap-2">
+      <button type="button" data-action="dismiss-pwa-install" class="px-3 py-1.5 rounded-xl border border-slate-700 text-xs font-semibold text-slate-300 hover:text-white">
+        Not Now
+      </button>
+      <button id="btn-pwa-install-action" type="button" data-action="trigger-pwa-install" class="px-4 py-1.5 rounded-xl bg-amber-700 hover:bg-amber-800 text-white text-xs font-bold shadow-xs transition-colors">
+        Install App
+      </button>
+    </div>
+  </div>
+
+  <!-- FOOTER -->
+  <footer class="bg-white border-t border-slate-200 mt-10">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+      <span>&copy; 2026 Olive Tree Interiors • Registered in England &amp; Wales • VAT Reg No: GB 418 7291 04</span>
+      <span>North Norfolk Residential Construction Portal</span>
+    </div>
+  </footer>
+
+  <!-- =====================================================================
+       MODAL 4: FIREBASE FIRESTORE SETUP & CONNECTION
+       ===================================================================== -->
+  <div id="firebase-modal" class="fixed inset-0 z-50 hidden bg-slate-950/85 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-xl w-full overflow-hidden shadow-2xl">
+      <div class="bg-slate-900 text-white px-5 py-4 flex items-center justify-between">
+        <div>
+          <h4 class="font-bold text-sm sm:text-base">Firebase Cloud Firestore Connection</h4>
+          <p class="text-xs text-slate-400">Real-time database sync for Olive Tree Interiors Portal</p>
+        </div>
+        <button type="button" data-action="close-firebase-modal" class="text-slate-300 hover:text-white text-sm font-bold px-2 py-1">
+          &times;
+        </button>
+      </div>
+
+      <form id="firebase-config-form" class="p-5 sm:p-6 space-y-4">
+        <div id="firebase-modal-status-banner" class="rounded-xl p-3.5 border text-xs font-medium bg-amber-50 border-amber-200 text-amber-900">
+          Currently running in <strong>Local Demo Mode</strong> (browser localStorage). Paste your Firebase web app config below to enable live Cloud Firestore sync &amp; Authentication.
+        </div>
+
+        <div>
+          <label for="firebase-config-input" class="block text-xs font-semibold text-slate-700 mb-1.5">
+            Paste your <code class="bg-slate-100 px-1 py-0.5 rounded">firebaseConfig</code> (JSON or JS snippet from Firebase Console):
+          </label>
+          <textarea id="firebase-config-input" rows="7" placeholder='{
+  "apiKey": "AIzaSy...",
+  "authDomain": "your-project.firebaseapp.com",
+  "projectId": "your-project",
+  "storageBucket": "your-project.appspot.com",
+  "messagingSenderId": "123456789",
+  "appId": "1:123456789:web:abcdef"
+}' class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-xs font-mono text-slate-900 focus:outline-none focus:border-amber-500"></textarea>
+          <p class="text-[11px] text-slate-500 mt-1.5">
+            Saved in your browser for instant testing. For production hosting, you can also paste this into <code class="bg-slate-100 px-1 rounded">DEFAULT_FIREBASE_CONFIG</code> in <code class="bg-slate-100 px-1 rounded">index.html</code>.
+          </p>
+        </div>
+
+        <div>
+          <label for="firebase-vapid-input" class="block text-xs font-semibold text-slate-700 mb-1">
+            Web Push VAPID Key <span class="text-slate-400 font-normal">(optional, for phone push notifications)</span>:
+          </label>
+          <input id="firebase-vapid-input" type="text" placeholder="BKagOny0KF_2pCJQ3m..." class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2 text-xs font-mono text-slate-900 focus:outline-none focus:border-amber-500" />
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
+          <div class="flex items-center gap-2">
+            <button type="button" data-action="seed-firestore" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-800 transition-colors">
+              Seed Demo Projects
+            </button>
+            <button type="button" data-action="clear-firebase-config" class="px-3 py-2 rounded-xl border border-rose-200 text-xs font-semibold text-rose-700 hover:bg-rose-50 transition-colors">
+              Disconnect
+            </button>
+          </div>
+          <div class="flex items-center gap-2">
+            <button type="button" data-action="close-firebase-modal" class="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50">
+              Close
+            </button>
+            <button type="submit" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold shadow-xs">
+              Save &amp; Connect
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       MODAL 5: FIREBASE AUTHENTICATION (CLIENT & BUILDER SIGN-IN)
+       ===================================================================== -->
+  <div id="auth-modal" class="fixed inset-0 z-50 hidden bg-slate-950/85 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full overflow-hidden shadow-2xl">
+      <div class="bg-slate-900 text-white px-5 py-4 flex items-center justify-between">
+        <div>
+          <h4 class="font-bold text-sm sm:text-base">Portal Sign In</h4>
+          <p class="text-xs text-slate-400">Olive Tree Interiors • Client &amp; Site Admin Access</p>
+        </div>
+        <button type="button" data-action="close-auth-modal" class="text-slate-300 hover:text-white text-sm font-bold px-2 py-1">
+          &times;
+        </button>
+      </div>
+
+      <div class="p-5 sm:p-6 space-y-4">
+        <div id="auth-not-configured-notice" class="hidden rounded-xl p-3.5 bg-amber-50 border border-amber-200 text-xs text-amber-900 space-y-2">
+          <p><strong>Firebase is not connected yet.</strong> Connect your Firebase project first to enable Email/Password and Google Sign-In.</p>
+          <button type="button" data-action="open-firebase-from-auth" class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-semibold text-xs">
+            Open Firebase Setup
+          </button>
+        </div>
+
+        <div id="auth-form-container" class="space-y-4">
+          <div class="grid grid-cols-2 gap-1 bg-slate-100 p-1 rounded-xl">
+            <button id="auth-tab-signin" type="button" data-action="switch-auth-mode" data-mode="signin" class="py-1.5 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-xs">
+              Sign In
+            </button>
+            <button id="auth-tab-signup" type="button" data-action="switch-auth-mode" data-mode="signup" class="py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900">
+              Create Account
+            </button>
+          </div>
+
+          <form id="auth-email-form" class="space-y-3">
+            <div>
+              <label for="auth-email-input" class="block text-xs font-semibold text-slate-700 mb-1">Email Address</label>
+              <input id="auth-email-input" type="email" placeholder="name@example.com" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2 text-sm text-slate-900 focus:outline-none focus:border-amber-500" required />
+            </div>
+            <div>
+              <label for="auth-password-input" class="block text-xs font-semibold text-slate-700 mb-1">Password</label>
+              <input id="auth-password-input" type="password" placeholder="••••••••" minlength="6" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2 text-sm text-slate-900 focus:outline-none focus:border-amber-500" required />
+            </div>
+
+            <div id="auth-role-wrapper" class="hidden space-y-1.5">
+              <label for="auth-role-select" class="block text-xs font-semibold text-slate-700">Account Role</label>
+              <select id="auth-role-select" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2 text-sm text-slate-900 focus:outline-none focus:border-amber-500">
+                <option value="client">Client (Homeowner — View, Sign Variations, Chat)</option>
+                <option value="builder">Builder (Site Admin — Full Project Management)</option>
+              </select>
+            </div>
+
+            <p id="auth-error-msg" class="hidden text-xs font-medium text-rose-600 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2"></p>
+
+            <button id="auth-submit-btn" type="submit" class="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-semibold transition-colors">
+              Sign In with Email
+            </button>
+          </form>
+
+          <div class="relative flex items-center py-1">
+            <div class="grow border-t border-slate-200"></div>
+            <span class="shrink mx-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400">Or</span>
+            <div class="grow border-t border-slate-200"></div>
+          </div>
+
+          <button id="auth-google-btn" type="button" data-action="google-signin" class="w-full py-2.5 px-4 rounded-xl border border-slate-300 hover:bg-slate-50 text-slate-800 text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 transition-colors">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" aria-hidden="true">
+              <path fill="#EA4335" d="M12 10.2v3.9h5.4c-.2 1.3-1.5 3.8-5.4 3.8-3.3 0-6-2.7-6-6s2.7-6 6-6c1.9 0 3.1.8 3.8 1.5l2.6-2.5C16.7 3.3 14.6 2.4 12 2.4 6.7 2.4 2.4 6.7 2.4 12s4.3 9.6 9.6 9.6c5.5 0 9.2-3.9 9.2-9.4 0-.6-.1-1.1-.2-1.6H12z"/>
+            </svg>
+            Continue with Google
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       MODAL 6: CHRIS (OWNER) PASSCODE GATE (DEMO MODE)
+       ===================================================================== -->
+  <div id="owner-pin-modal" class="fixed inset-0 z-50 hidden bg-slate-950/85 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full overflow-hidden shadow-2xl">
+      <div class="bg-slate-900 text-white px-5 py-4 flex items-center justify-between">
+        <div>
+          <h4 class="font-bold text-sm sm:text-base">Owner Access — Chris Only</h4>
+          <p class="text-xs text-slate-400">Olive Tree Interiors • Profile &amp; Project Setup</p>
+        </div>
+        <button type="button" data-action="close-owner-pin-modal" class="text-slate-300 hover:text-white text-sm font-bold px-2 py-1">
+          &times;
+        </button>
+      </div>
+
+      <form id="owner-pin-form" class="p-5 space-y-4">
+        <div>
+          <label for="owner-pin-input" class="block text-xs font-semibold text-slate-700 mb-1.5">
+            Enter Owner Passcode:
+          </label>
+          <input id="owner-pin-input" type="password" placeholder="••••" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm font-mono tracking-widest text-slate-900 focus:outline-none focus:border-amber-500" required />
+          <p class="text-[11px] text-slate-500 mt-1.5">
+            Demo passcode: <code class="bg-slate-100 px-1.5 py-0.5 rounded font-bold text-slate-800">2026</code>. When Firebase Auth is enabled, access is controlled by Chris's Owner account role.
+          </p>
+          <p id="owner-pin-error" class="hidden text-xs font-medium text-rose-600 mt-2">Incorrect passcode.</p>
+        </div>
+
+        <div class="flex items-center justify-end gap-2">
+          <button type="button" data-action="close-owner-pin-modal" class="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50">
+            Cancel
+          </button>
+          <button type="submit" class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-semibold">
+            Unlock Owner Console
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+
+  <script src="./app-core.js"></script>
+  <script>
+  (function () {
+    'use strict';
+    window.OTI_PAGE = 'owner';
+
+    var appState = OTI.appState;
+    var firebaseState = OTI.firebaseState;
+    var BUILD_STAGES = OTI.BUILD_STAGES;
+    var PHOTO_PRESETS = OTI.PHOTO_PRESETS;
+    var SITE_LEAD_AUTO_REPLIES = OTI.SITE_LEAD_AUTO_REPLIES;
+    var OWNER_DEMO_PIN = OTI.OWNER_DEMO_PIN;
+    var getCurrentProject = OTI.getCurrentProject;
+    var getSiteLead = OTI.getSiteLead;
+    var getContractTotals = OTI.getContractTotals;
+    var formatGBP = OTI.formatGBP;
+    var getNowTime24 = OTI.getNowTime24;
+    var escapeHtml = OTI.escapeHtml;
+    var showToast = OTI.showToast;
+    var compressImageFile = OTI.compressImageFile;
+    var savePersistedState = OTI.savePersistedState;
+    var savePersistedProfiles = OTI.savePersistedProfiles;
+    var refreshProjectSelector = OTI.refreshProjectSelector;
+    var provisionFirebaseAuthUser = OTI.provisionFirebaseAuthUser;
+    var queueNotification = OTI.queueNotification;
+    var attachImageFallbacks = OTI.attachImageFallbacks;
+    var renderAll = OTI.renderAll;
+
+
+    function applyOwnerGuard(role) {
+      var unlocked = false;
+      var gateEl = document.getElementById('owner-access-gate');
+      var viewEl = document.getElementById('owner-view');
+      var gateDesc = document.getElementById('owner-gate-desc');
+      var unlockBtn = document.getElementById('owner-gate-unlock-btn');
+
+      if (firebaseState.user) {
+        if (role === 'owner') {
+          unlocked = true;
+        } else {
+          if (gateDesc) gateDesc.textContent = 'Owner Console is restricted to Chris (Owner). Sign in with an Owner account to continue.';
+          if (unlockBtn) unlockBtn.classList.add('hidden');
+        }
+      } else {
+        unlocked = !!appState.ownerUnlocked;
+        if (gateDesc) gateDesc.textContent = "Enter Chris's Owner PIN (Demo PIN: 2026) to manage builders, clients, project assignments, and user permissions.";
+        if (unlockBtn) unlockBtn.classList.remove('hidden');
+      }
+
+      if (gateEl) gateEl.classList.toggle('hidden', unlocked);
+      if (viewEl) viewEl.classList.toggle('hidden', !unlocked);
+
+      if (unlocked) {
+        renderOwnerConsole();
+        loadOwnerUsersList();
+      }
+    }
+
+    function renderOwnerHeader() {
+      var proj = getCurrentProject();
+      var siteLead = getSiteLead(proj);
+      var headerContext = document.getElementById('header-context-label');
+      if (headerContext) {
+        headerContext.textContent = "Chris's Owner Console • " + proj.address + ', ' + proj.postcode;
+      }
+      var headerSiteLead = document.getElementById('header-site-lead');
+      if (headerSiteLead) {
+        headerSiteLead.innerHTML = 'On Site Today: <strong class="text-slate-700">' + escapeHtml(siteLead.name) + '</strong> (' + escapeHtml(siteLead.title) + ')';
+      }
+      var headerInitials = document.getElementById('header-site-lead-initials');
+      if (headerInitials) headerInitials.textContent = siteLead.initials;
+    }
+
+    function getProfilesObj() {
+      return OTI.getProfiles();
+    }
+
+    // Wrap renderOwnerConsole & helpers using live projects/profiles getters
+    function renderOwnerConsole() {
+      var projects = OTI.getProjects();
+      var profiles = OTI.getProfiles();
+        var statBuilders = document.getElementById('owner-stat-builders');
+        var statClients = document.getElementById('owner-stat-clients');
+        var statProjects = document.getElementById('owner-stat-projects');
+        if (statBuilders) statBuilders.textContent = String(profiles.builders.length);
+        if (statClients) statClients.textContent = String(profiles.clients.length);
+        if (statProjects) statProjects.textContent = String(Object.keys(projects).length);
+
+        var projSelect = document.getElementById('owner-client-project');
+        if (projSelect) {
+          var currentProjVal = projSelect.value;
+          projSelect.innerHTML = Object.keys(projects).map(function (pid) {
+            var p = projects[pid];
+            return '<option value="' + escapeHtml(pid) + '">' + escapeHtml(p.address + ', ' + p.postcode + ' (' + p.title + ')') + '</option>';
+          }).join('');
+          if (currentProjVal && projects[currentProjVal]) {
+            projSelect.value = currentProjVal;
+          }
+        }
+
+        var buildersList = document.getElementById('owner-builders-list');
+        if (buildersList) {
+          if (!profiles.builders.length) {
+            buildersList.innerHTML = '<p class="text-xs text-slate-500">No builder profiles added yet.</p>';
+          } else {
+            buildersList.innerHTML = profiles.builders.map(function (b) {
+              var badgeCls = b.status === 'Active'
+                ? 'bg-emerald-100 text-emerald-800'
+                : 'bg-slate-100 text-slate-600';
+              var assignedCount = Object.keys(projects).filter(function (pid) {
+                var arr = projects[pid].assignedBuilders || [];
+                return arr.indexOf(b.id) !== -1;
+              }).length;
+              return (
+                '<div class="pt-3 first:pt-0 flex flex-col sm:flex-row sm:items-center justify-between gap-3">' +
+                  '<div class="min-w-0">' +
+                    '<div class="flex items-center gap-2 flex-wrap">' +
+                      '<span class="font-bold text-sm text-slate-900">' + escapeHtml(b.name) + '</span>' +
+                      '<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">' + escapeHtml(b.title) + '</span>' +
+                      '<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full ' + badgeCls + '">' + escapeHtml(b.status || 'Active') + '</span>' +
+                      '<span class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-slate-100 text-slate-700">' + assignedCount + ' project' + (assignedCount === 1 ? '' : 's') + '</span>' +
+                    '</div>' +
+                    '<p class="text-xs text-slate-600 mt-1">' + escapeHtml(b.email) + (b.phone ? ' • ' + escapeHtml(b.phone) : '') + '</p>' +
+                    (b.trade ? '<p class="text-[11px] text-slate-500 mt-0.5">Specialism: ' + escapeHtml(b.trade) + '</p>' : '') +
+                  '</div>' +
+                  '<div class="flex items-center gap-2 shrink-0">' +
+                    '<button type="button" data-action="edit-builder" data-builder-id="' + escapeHtml(b.id) + '" class="px-3 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-700">Edit</button>' +
+                    '<button type="button" data-action="delete-builder" data-builder-id="' + escapeHtml(b.id) + '" class="px-3 py-1.5 rounded-lg border border-rose-200 hover:bg-rose-50 text-xs font-semibold text-rose-700">Remove</button>' +
+                  '</div>' +
+                '</div>'
+              );
+            }).join('');
+          }
+        }
+
+        var clientsList = document.getElementById('owner-clients-list');
+        if (clientsList) {
+          if (!profiles.clients.length) {
+            clientsList.innerHTML = '<p class="text-xs text-slate-500">No client profiles added yet.</p>';
+          } else {
+            clientsList.innerHTML = profiles.clients.map(function (c) {
+              var assignedProj = projects[c.projectId];
+              var projLabel = assignedProj ? (assignedProj.address + ' (' + assignedProj.postcode + ')') : (c.projectId || 'Unassigned');
+              var badgeCls = c.status === 'Active'
+                ? 'bg-emerald-100 text-emerald-800'
+                : (c.status === 'Completed' ? 'bg-sky-100 text-sky-800' : 'bg-amber-100 text-amber-800');
+              return (
+                '<div class="pt-3 first:pt-0 flex flex-col sm:flex-row sm:items-center justify-between gap-3">' +
+                  '<div class="min-w-0">' +
+                    '<div class="flex items-center gap-2 flex-wrap">' +
+                      '<span class="font-bold text-sm text-slate-900">' + escapeHtml(c.name) + '</span>' +
+                      '<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full ' + badgeCls + '">' + escapeHtml(c.status || 'Active') + '</span>' +
+                    '</div>' +
+                    '<p class="text-xs text-slate-600 mt-1">' + escapeHtml(c.email) + (c.phone ? ' • ' + escapeHtml(c.phone) : '') + '</p>' +
+                    '<p class="text-[11px] text-slate-500 mt-0.5">Project: ' + escapeHtml(projLabel) + '</p>' +
+                  '</div>' +
+                  '<div class="flex items-center gap-2 shrink-0">' +
+                    '<button type="button" data-action="edit-client" data-client-id="' + escapeHtml(c.id) + '" class="px-3 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-700">Edit</button>' +
+                    '<button type="button" data-action="delete-client" data-client-id="' + escapeHtml(c.id) + '" class="px-3 py-1.5 rounded-lg border border-rose-200 hover:bg-rose-50 text-xs font-semibold text-rose-700">Remove</button>' +
+                  '</div>' +
+                '</div>'
+              );
+            }).join('');
+          }
+        }
+
+        var assignmentsList = document.getElementById('owner-project-assignments-list');
+        if (assignmentsList) {
+          assignmentsList.innerHTML = Object.keys(projects).map(function (pid) {
+            var p = projects[pid];
+            var stageObj = BUILD_STAGES.find(function (s) { return s.num === p.activeStage; }) || BUILD_STAGES[0];
+            var assignedIds = Array.isArray(p.assignedBuilders) ? p.assignedBuilders : [];
+            var assignedCards = assignedIds.map(function (bid) {
+              var b = profiles.builders.find(function (item) { return item.id === bid; });
+              if (!b) return '';
+              var availCls = b.status === 'Active' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800';
+              return (
+                '<div class="flex items-center justify-between gap-2 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">' +
+                  '<div class="min-w-0">' +
+                    '<div class="flex items-center gap-1.5 flex-wrap">' +
+                      '<span class="text-xs font-bold text-slate-900">' + escapeHtml(b.name) + '</span>' +
+                      '<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded-full ' + availCls + '">' + escapeHtml(b.status || 'Active') + '</span>' +
+                    '</div>' +
+                    '<p class="text-[11px] text-slate-500 truncate">' + escapeHtml(b.title + (b.trade ? ' • ' + b.trade : '')) + '</p>' +
+                  '</div>' +
+                  '<button type="button" data-action="remove-project-builder" data-proj-id="' + escapeHtml(pid) + '" data-builder-id="' + escapeHtml(b.id) + '" class="px-2.5 py-1 rounded-lg border border-rose-200 hover:bg-rose-50 text-[11px] font-semibold text-rose-700 shrink-0">' +
+                    'Remove' +
+                  '</button>' +
+                '</div>'
+              );
+            }).filter(Boolean).join('');
+
+            var unassignedBuilders = profiles.builders.filter(function (b) {
+              return assignedIds.indexOf(b.id) === -1;
+            });
+
+            var assignControls = unassignedBuilders.length
+              ? (
+                '<div class="flex items-center gap-2 pt-2 border-t border-slate-100">' +
+                  '<select id="assign-select-' + escapeHtml(pid) + '" class="flex-1 min-w-0 bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-amber-500">' +
+                    unassignedBuilders.map(function (b) {
+                      var availTag = b.status === 'Active' ? 'Available' : (b.status || 'Unavailable');
+                      return '<option value="' + escapeHtml(b.id) + '">' + escapeHtml(b.name + ' — ' + (b.trade || b.title) + ' (' + availTag + ')') + '</option>';
+                    }).join('') +
+                  '</select>' +
+                  '<button type="button" data-action="assign-project-builder" data-proj-id="' + escapeHtml(pid) + '" class="px-3.5 py-2 rounded-xl bg-amber-700 hover:bg-amber-800 text-white text-xs font-semibold shrink-0 transition-colors">' +
+                    '+ Assign' +
+                  '</button>' +
+                '</div>'
+              )
+              : '<p class="text-[11px] text-slate-400 pt-2 border-t border-slate-100">All builder profiles are currently assigned to this project.</p>';
+
+            return (
+              '<div class="border border-slate-200 rounded-2xl p-4 space-y-3 flex flex-col justify-between">' +
+                '<div class="space-y-2.5">' +
+                  '<div class="flex items-start justify-between gap-2">' +
+                    '<div>' +
+                      '<h4 class="font-bold text-sm text-slate-900">' + escapeHtml(p.address + ', ' + p.postcode) + '</h4>' +
+                      '<p class="text-xs text-slate-500">' + escapeHtml(p.title) + ' • Client: ' + escapeHtml(p.clientName) + '</p>' +
+                    '</div>' +
+                    '<span class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-200 shrink-0">' +
+                      'Stage ' + stageObj.num + ' (' + p.progress + '%)' +
+                    '</span>' +
+                  '</div>' +
+                  '<div class="space-y-2">' +
+                    (assignedCards || '<p class="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2">No builders currently assigned to this stage.</p>') +
+                  '</div>' +
+                '</div>' +
+                assignControls +
+              '</div>'
+            );
+          }).join('');
+        }
+
+        renderProjectBuilderControls();
+      }
+
+      var builderPaymentDrafts = [];
+
+
+      function resetBuilderPayments(baseNet) {
+        var net = Number(baseNet) || 65000;
+        builderPaymentDrafts = [
+          { stage: 'Stage 1: Mobilisation & Deposit (20%)', dueDate: 'On Commencement', netAmount: Math.round(net * 0.2), status: 'Due Now' },
+          { stage: 'Stage 2: Masonry & Roof Structure (30%)', dueDate: 'On Roof Weathering', netAmount: Math.round(net * 0.3), status: 'Scheduled' },
+          { stage: 'Stage 3: First Fix & Plastering (30%)', dueDate: 'On First Fix Sign-Off', netAmount: Math.round(net * 0.3), status: 'Scheduled' },
+          { stage: 'Stage 4: Practical Completion (20%)', dueDate: 'On Final Handover', netAmount: Math.round(net * 0.2), status: 'Scheduled' }
+        ];
+      }
+
+      function renderBuilderPaymentsList() {
+        var container = document.getElementById('owner-proj-payments-builder');
+        if (!container) return;
+        if (!builderPaymentDrafts.length) {
+          var netInput = document.getElementById('owner-proj-net');
+          resetBuilderPayments(netInput ? netInput.value : 65000);
+        }
+        container.innerHTML = builderPaymentDrafts.map(function (row, idx) {
+          var gross = Math.round(Number(row.netAmount || 0) * 1.2);
+          return (
+            '<div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center bg-white border border-slate-200 rounded-xl p-2.5">' +
+              '<div class="sm:col-span-4">' +
+                '<input type="text" data-pay-idx="' + idx + '" data-pay-field="stage" value="' + escapeHtml(row.stage) + '" placeholder="Milestone name" class="w-full bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs text-slate-900 focus:outline-none focus:border-amber-500" />' +
+              '</div>' +
+              '<div class="sm:col-span-3">' +
+                '<input type="text" data-pay-idx="' + idx + '" data-pay-field="dueDate" value="' + escapeHtml(row.dueDate) + '" placeholder="Due trigger" class="w-full bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs text-slate-900 focus:outline-none focus:border-amber-500" />' +
+              '</div>' +
+              '<div class="sm:col-span-2">' +
+                '<input type="number" min="0" step="50" data-pay-idx="' + idx + '" data-pay-field="netAmount" value="' + Number(row.netAmount || 0) + '" class="w-full bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-mono text-slate-900 focus:outline-none focus:border-amber-500" />' +
+              '</div>' +
+              '<div class="sm:col-span-2">' +
+                '<select data-pay-idx="' + idx + '" data-pay-field="status" class="w-full bg-slate-50 border border-slate-200 rounded-lg px-2 py-1.5 text-xs text-slate-900 focus:outline-none focus:border-amber-500">' +
+                  '<option value="Due Now"' + (row.status === 'Due Now' ? ' selected' : '') + '>Due Now</option>' +
+                  '<option value="Scheduled"' + (row.status === 'Scheduled' ? ' selected' : '') + '>Scheduled</option>' +
+                  '<option value="Paid"' + (row.status === 'Paid' ? ' selected' : '') + '>Paid</option>' +
+                '</select>' +
+              '</div>' +
+              '<div class="sm:col-span-1 flex items-center justify-between sm:justify-end gap-1.5">' +
+                '<span class="sm:hidden text-[11px] font-semibold text-slate-500">Inc VAT: ' + formatGBP(gross) + '</span>' +
+                '<button type="button" data-action="remove-builder-payment" data-pay-idx="' + idx + '" title="Remove stage" class="px-2 py-1 rounded-lg border border-rose-200 hover:bg-rose-50 text-xs font-bold text-rose-700">&times;</button>' +
+              '</div>' +
+            '</div>'
+          );
+        }).join('');
+      }
+
+      function renderProjectBuilderControls() {
+      var projects = OTI.getProjects();
+      var profiles = OTI.getProfiles();
+        var clientSel = document.getElementById('owner-proj-client-select');
+        if (clientSel) {
+          var prevVal = clientSel.value;
+          clientSel.innerHTML = '<option value="">— Custom Client Name Below —</option>' +
+            profiles.clients.map(function (c) {
+              return '<option value="' + escapeHtml(c.id) + '">' + escapeHtml(c.name + (c.address ? ' (' + c.address + ')' : '')) + '</option>';
+            }).join('');
+          if (prevVal) clientSel.value = prevVal;
+        }
+
+        var builderBox = document.getElementById('owner-proj-builders-checkboxes');
+        if (builderBox) {
+          if (!profiles.builders.length) {
+            builderBox.innerHTML = '<p class="text-xs text-slate-500 col-span-2">No builder profiles yet.</p>';
+          } else {
+            builderBox.innerHTML = profiles.builders.map(function (b) {
+              var availCls = b.status === 'Active' ? 'text-emerald-700' : 'text-amber-700';
+              return (
+                '<label class="flex items-start gap-2 bg-white border border-slate-200 rounded-xl p-2 cursor-pointer hover:border-amber-400 transition-colors">' +
+                  '<input type="checkbox" name="owner-proj-builder-chk" value="' + escapeHtml(b.id) + '"' + (b.status === 'Active' ? ' checked' : '') + ' class="mt-0.5 rounded border-slate-300 text-amber-700 focus:ring-amber-500" />' +
+                  '<span class="min-w-0">' +
+                    '<span class="block text-xs font-bold text-slate-900 truncate">' + escapeHtml(b.name) + '</span>' +
+                    '<span class="block text-[10px] ' + availCls + ' truncate">' + escapeHtml(b.title + ' • ' + (b.status || 'Active')) + '</span>' +
+                  '</span>' +
+                '</label>'
+              );
+            }).join('');
+          }
+        }
+
+        renderBuilderPaymentsList();
+      }
+
+      function loadOwnerUsersList() {
+        var container = document.getElementById('owner-users-list');
+        if (!container) return;
+        if (!firebaseState.db || !firebaseState.user || firebaseState.userRole !== 'owner') {
+          container.innerHTML = '<p class="text-xs text-slate-500">Connect Firebase &amp; sign in as Chris (Owner) to manage registered Firebase user roles.</p>';
+          return;
+        }
+        container.innerHTML = '<p class="text-xs text-slate-500">Loading Firebase user accounts...</p>';
+        firebaseState.db.collection('users').get().then(function (snapshot) {
+          if (snapshot.empty) {
+            container.innerHTML = '<p class="text-xs text-slate-500">No registered Firebase users yet.</p>';
+            return;
+          }
+          var rows = [];
+          snapshot.forEach(function (doc) {
+            var u = doc.data();
+            var role = u.role || 'client';
+            rows.push(
+              '<div class="py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 last:border-b-0">' +
+                '<div>' +
+                  '<p class="text-xs font-bold text-slate-900">' + escapeHtml(u.displayName || u.email || doc.id) + '</p>' +
+                  '<p class="text-[11px] text-slate-500">' + escapeHtml(u.email || doc.id) + '</p>' +
+                '</div>' +
+                '<div class="flex items-center gap-1.5">' +
+                  '<button type="button" data-action="set-user-role" data-uid="' + escapeHtml(doc.id) + '" data-role="client" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold ' + (role === 'client' ? 'bg-sky-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200') + '">Client</button>' +
+                  '<button type="button" data-action="set-user-role" data-uid="' + escapeHtml(doc.id) + '" data-role="builder" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold ' + (role === 'builder' ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200') + '">Builder</button>' +
+                  '<button type="button" data-action="set-user-role" data-uid="' + escapeHtml(doc.id) + '" data-role="owner" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold ' + (role === 'owner' ? 'bg-amber-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200') + '">Owner</button>' +
+                '</div>' +
+              '</div>'
+            );
+          });
+          container.innerHTML = rows.join('');
+        }).catch(function (err) {
+          container.innerHTML = '<p class="text-xs text-rose-600">Could not load users: ' + escapeHtml(err.message) + '</p>';
+        });
+      }
+
+
+    document.getElementById('owner-pin-form').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var pin = document.getElementById('owner-pin-input').value.trim();
+      var errEl = document.getElementById('owner-pin-error');
+      if (pin === OWNER_DEMO_PIN) {
+        appState.ownerUnlocked = true;
+        errEl.classList.add('hidden');
+        document.getElementById('owner-pin-modal').classList.add('hidden');
+        applyOwnerGuard(firebaseState.userRole);
+        showToast("Welcome back, Chris — Owner Console unlocked", 'success');
+      } else {
+        errEl.classList.remove('hidden');
+      }
+    });
+
+    (function () {
+          document.getElementById('owner-builder-form').addEventListener('submit', function (e) {
+        var projects = OTI.getProjects();
+        var profiles = OTI.getProfiles();
+            e.preventDefault();
+            var idVal = document.getElementById('owner-builder-id').value;
+            var existingB = profiles.builders.find(function (b) { return b.id === idVal; });
+            var bData = {
+              id: idVal || ('bld-' + Date.now()),
+              name: document.getElementById('owner-builder-name').value.trim(),
+              title: document.getElementById('owner-builder-title').value.trim(),
+              email: document.getElementById('owner-builder-email').value.trim(),
+              phone: document.getElementById('owner-builder-phone').value.trim(),
+              trade: document.getElementById('owner-builder-trade').value.trim(),
+              status: document.getElementById('owner-builder-status').value || 'Active',
+              authUid: existingB && existingB.authUid ? existingB.authUid : ''
+            };
+            if (!bData.name || !bData.email) return;
+
+            var bPassword = document.getElementById('owner-builder-password').value;
+            var bCreateAuth = document.getElementById('owner-builder-create-auth').checked;
+
+            var idx = profiles.builders.findIndex(function (b) { return b.id === bData.id; });
+            if (idx >= 0) {
+              profiles.builders[idx] = bData;
+              showToast('Updated builder profile: ' + bData.name, 'success');
+            } else {
+              profiles.builders.unshift(bData);
+              showToast('Added builder profile: ' + bData.name, 'success');
+            }
+            document.getElementById('owner-builder-form').reset();
+            document.getElementById('owner-builder-id').value = '';
+            document.getElementById('owner-builder-create-auth').checked = true;
+            document.getElementById('owner-builder-submit-btn').textContent = 'Save Builder Profile';
+            savePersistedProfiles();
+            renderOwnerConsole();
+
+            if (bCreateAuth && bPassword && bPassword.length >= 6) {
+              provisionFirebaseAuthUser(bData.email, bPassword, bData.name, 'builder', bData.id, '').then(function (res) {
+                if (res.created) {
+                  bData.authUid = res.uid;
+                  savePersistedProfiles();
+                  renderOwnerConsole();
+                  loadOwnerUsersList();
+                  showToast('Firebase login created for ' + bData.email + ' (Builder)', 'success');
+                } else if (res.reason !== 'not-configured') {
+                  showToast('Firebase login note: ' + res.reason, 'info');
+                }
+              });
+            }
+          });
+
+          // Owner Console: Save Client Profile
+          document.getElementById('owner-client-form').addEventListener('submit', function (e) {
+        var projects = OTI.getProjects();
+        var profiles = OTI.getProfiles();
+            e.preventDefault();
+            var idVal = document.getElementById('owner-client-id').value;
+            var existingC = profiles.clients.find(function (c) { return c.id === idVal; });
+            var cData = {
+              id: idVal || ('cli-' + Date.now()),
+              name: document.getElementById('owner-client-name').value.trim(),
+              email: document.getElementById('owner-client-email').value.trim(),
+              phone: document.getElementById('owner-client-phone').value.trim(),
+              projectId: document.getElementById('owner-client-project').value || '',
+              address: document.getElementById('owner-client-address').value.trim(),
+              status: document.getElementById('owner-client-status').value || 'Active',
+              authUid: existingC && existingC.authUid ? existingC.authUid : ''
+            };
+            if (!cData.name || !cData.email) return;
+
+            var cPassword = document.getElementById('owner-client-password').value;
+            var cCreateAuth = document.getElementById('owner-client-create-auth').checked;
+
+            var idx = profiles.clients.findIndex(function (c) { return c.id === cData.id; });
+            if (idx >= 0) {
+              profiles.clients[idx] = cData;
+              showToast('Updated client profile: ' + cData.name, 'success');
+            } else {
+              profiles.clients.unshift(cData);
+              showToast('Added client profile: ' + cData.name, 'success');
+            }
+            document.getElementById('owner-client-form').reset();
+            document.getElementById('owner-client-id').value = '';
+            document.getElementById('owner-client-create-auth').checked = true;
+            document.getElementById('owner-client-submit-btn').textContent = 'Save Client Profile';
+            savePersistedProfiles();
+            renderOwnerConsole();
+
+            if (cCreateAuth && cPassword && cPassword.length >= 6) {
+              provisionFirebaseAuthUser(cData.email, cPassword, cData.name, 'client', cData.id, cData.projectId).then(function (res) {
+                if (res.created) {
+                  cData.authUid = res.uid;
+                  savePersistedProfiles();
+                  renderOwnerConsole();
+                  loadOwnerUsersList();
+                  showToast('Firebase login created for ' + cData.email + ' (Client)', 'success');
+                } else if (res.reason !== 'not-configured') {
+                  showToast('Firebase login note: ' + res.reason, 'info');
+                }
+              });
+            }
+          });
+
+          // Owner Console: Project Builder Live Controls
+          document.getElementById('owner-proj-net').addEventListener('input', function (e) {
+            var net = parseFloat(e.target.value) || 0;
+            var gross = Math.round(net * 1.2);
+            document.getElementById('owner-proj-gross-preview').textContent = 'Gross: ' + formatGBP(gross) + ' inc. VAT';
+          });
+
+          document.getElementById('owner-proj-progress').addEventListener('input', function (e) {
+            document.getElementById('owner-proj-progress-display').textContent = e.target.value + '%';
+          });
+
+          document.getElementById('owner-proj-client-select').addEventListener('change', function (e) {
+        var projects = OTI.getProjects();
+        var profiles = OTI.getProfiles();
+            var cli = profiles.clients.find(function (c) { return c.id === e.target.value; });
+            if (cli) {
+              document.getElementById('owner-proj-client-name').value = cli.name || '';
+              if (cli.address && !document.getElementById('owner-proj-address').value.trim()) {
+                var parts = cli.address.split(',');
+                document.getElementById('owner-proj-address').value = parts[0].trim();
+                if (parts[1]) document.getElementById('owner-proj-postcode').value = parts[1].trim();
+              }
+            }
+          });
+
+          document.getElementById('owner-proj-payments-builder').addEventListener('input', function (e) {
+            var idx = parseInt(e.target.dataset.payIdx, 10);
+            var field = e.target.dataset.payField;
+            if (!isNaN(idx) && field && builderPaymentDrafts[idx]) {
+              builderPaymentDrafts[idx][field] = field === 'netAmount' ? (parseFloat(e.target.value) || 0) : e.target.value;
+            }
+          });
+
+          document.getElementById('owner-proj-payments-builder').addEventListener('change', function (e) {
+            var idx = parseInt(e.target.dataset.payIdx, 10);
+            var field = e.target.dataset.payField;
+            if (!isNaN(idx) && field && builderPaymentDrafts[idx]) {
+              builderPaymentDrafts[idx][field] = field === 'netAmount' ? (parseFloat(e.target.value) || 0) : e.target.value;
+              renderBuilderPaymentsList();
+            }
+          });
+
+          // Owner Console: Create New Project (Full Multi-Tile)
+          document.getElementById('owner-project-form').addEventListener('submit', function (e) {
+        var projects = OTI.getProjects();
+        var profiles = OTI.getProfiles();
+            e.preventDefault();
+            var title = document.getElementById('owner-proj-title').value.trim();
+            var customRef = document.getElementById('owner-proj-ref').value.trim();
+            var address = document.getElementById('owner-proj-address').value.trim();
+            var postcode = document.getElementById('owner-proj-postcode').value.trim().toUpperCase();
+            var linkedClientId = document.getElementById('owner-proj-client-select').value;
+            var clientName = document.getElementById('owner-proj-client-name').value.trim();
+            var baseNet = parseFloat(document.getElementById('owner-proj-net').value) || 50000;
+            var targetHandover = document.getElementById('owner-proj-handover').value.trim();
+            var activeStage = parseInt(document.getElementById('owner-proj-stage').value, 10) || 1;
+            var progress = parseInt(document.getElementById('owner-proj-progress').value, 10) || 10;
+            var weather = document.getElementById('owner-proj-weather').value.trim() || 'Dry, Clear • 10°C';
+            var tradesOnSite = document.getElementById('owner-proj-trades').value.trim() || 'Site Setup & Setting Out';
+            var diaryNote = document.getElementById('owner-proj-diary').value.trim() || 'Project created by Chris (Owner).';
+            var incDocs = document.getElementById('owner-proj-inc-docs').checked;
+            var incPhotos = document.getElementById('owner-proj-inc-photos').checked;
+            var welcomeMsg = document.getElementById('owner-proj-welcome').value.trim();
+            if (!title || !address || !clientName) return;
+
+            var checkedBuilders = [];
+            var chkNodes = document.querySelectorAll('input[name="owner-proj-builder-chk"]:checked');
+            for (var i = 0; i < chkNodes.length; i++) {
+              checkedBuilders.push(chkNodes[i].value);
+            }
+
+            var newId = 'proj-' + Date.now();
+            var newRef = customRef || ('WHB-2026-' + Math.floor(100 + Math.random() * 900));
+
+            var paymentsList = builderPaymentDrafts.map(function (row, idx) {
+              var net = Math.round(Number(row.netAmount || 0));
+              var vat = Math.round(net * 0.2);
+              return {
+                id: 'pay-' + Date.now() + '-' + idx,
+                stage: row.stage || ('Stage ' + (idx + 1)),
+                dueDate: row.dueDate || 'TBC',
+                netAmount: net,
+                vatAmount: vat,
+                grossAmount: net + vat,
+                status: row.status || 'Scheduled',
+                ref: 'INV-' + Math.floor(1000 + Math.random() * 9000)
+              };
+            });
+
+            var starterDocs = incDocs ? [
+              {
+                id: 'd-' + Date.now() + '-1',
+                title: 'JCT Minor Works Building Contract.pdf',
+                category: 'Contracts',
+                date: 'Today',
+                size: '1.2 MB',
+                status: 'Issued',
+                ref: newRef + '-JCT',
+                summary: 'Signed JCT Minor Works Building Contract between ' + clientName + ' and Olive Tree Interiors for ' + address + '.',
+                financials: 'Contract Net: ' + formatGBP(baseNet) + ' • Target Handover: ' + (targetHandover || 'TBC')
+              },
+              {
+                id: 'd-' + Date.now() + '-2',
+                title: 'NNDC Building Control Commencement Notice.pdf',
+                category: 'Building Control',
+                date: 'Today',
+                size: '640 KB',
+                status: 'Active',
+                ref: 'NNDC-' + Math.floor(1000 + Math.random() * 9000),
+                summary: 'North Norfolk District Council Building Control commencement notice registered for ' + address + ', ' + postcode + '.',
+                financials: 'Inspections scheduled per build stage'
+              },
+              {
+                id: 'd-' + Date.now() + '-3',
+                title: 'WHB Public & Employers Liability Insurance.pdf',
+                category: 'Certificates',
+                date: 'Today',
+                size: '510 KB',
+                status: 'Verified',
+                ref: 'WHB-INS-2026',
+                summary: '£5,000,000 Public Liability & £10,000,000 Employers Liability cover for Olive Tree Interiors.',
+                financials: 'Policy Active 2026–2027'
+              }
+            ] : [];
+
+            var starterPhotos = incPhotos ? [
+              {
+                id: 'p-' + Date.now(),
+                phase: 'Groundworks',
+                caption: 'Initial site setup & setting out at ' + address,
+                date: 'Today, ' + getNowTime24(),
+                url: VERIFIED_PHOTOS.concreteFoundations
+              }
+            ] : [];
+
+            projects[newId] = {
+              id: newId,
+              title: title,
+              address: address,
+              postcode: postcode || 'NR27',
+              clientName: clientName,
+              ref: newRef,
+              targetHandover: targetHandover || 'TBC 2027',
+              baseContractNet: baseNet,
+              activeStage: activeStage,
+              assignedBuilders: checkedBuilders,
+              progress: progress,
+              weather: weather,
+              tradesOnSite: tradesOnSite,
+              diaryNote: diaryNote,
+              lastUpdated: 'Today, ' + getNowTime24(),
+              photos: starterPhotos,
+              documents: starterDocs,
+              variations: [],
+              payments: paymentsList,
+              messages: [
+                {
+                  id: 'm-' + Date.now(),
+                  sender: 'builder',
+                  senderName: 'Chris (Owner)',
+                  text: welcomeMsg || ('Welcome to your Olive Tree Interiors portal, ' + clientName + '! Your project "' + title + '" is now live.'),
+                  time: getNowTime24()
+                }
+              ]
+            };
+
+            if (linkedClientId) {
+              var cliProfile = profiles.clients.find(function (c) { return c.id === linkedClientId; });
+              if (cliProfile) {
+                cliProfile.projectId = newId;
+                savePersistedProfiles();
+              }
+            }
+
+            document.getElementById('owner-project-form').reset();
+            document.getElementById('owner-proj-net').value = '65000';
+            document.getElementById('owner-proj-gross-preview').textContent = 'Gross: £78,000 inc. VAT';
+            document.getElementById('owner-proj-progress').value = '10';
+            document.getElementById('owner-proj-progress-display').textContent = '10%';
+            resetBuilderPayments(65000);
+
+            savePersistedState(newId);
+            refreshProjectSelector();
+            renderOwnerConsole();
+            showToast('Published full project: ' + address + ' (' + newRef + ')', 'success');
+          });
+    })();
+
+    document.addEventListener('click', function (e) {
+      var projects = OTI.getProjects();
+      var profiles = OTI.getProfiles();
+      var trigger = e.target.closest('[data-action]');
+      if (!trigger) {
+        if (e.target.id === 'owner-pin-modal') document.getElementById('owner-pin-modal').classList.add('hidden');
+        return;
+      }
+      var action = trigger.dataset.action;
+
+      if (action === 'close-owner-pin-modal') {
+        document.getElementById('owner-pin-modal').classList.add('hidden');
+      } else if (action === 'open-owner-pin-modal') {
+        document.getElementById('owner-pin-input').value = '';
+        document.getElementById('owner-pin-error').classList.add('hidden');
+        document.getElementById('owner-pin-modal').classList.remove('hidden');
+      } else if (action === 'refresh-owner-users') {
+        loadOwnerUsersList();
+      } else if (action === 'reset-builder-form') {
+              document.getElementById('owner-builder-form').reset();
+              document.getElementById('owner-builder-id').value = '';
+              document.getElementById('owner-builder-submit-btn').textContent = 'Save Builder Profile';
+            } else if (action === 'edit-builder') {
+              var bEdit = profiles.builders.find(function (b) { return b.id === trigger.dataset.builderId; });
+              if (bEdit) {
+                document.getElementById('owner-builder-id').value = bEdit.id;
+                document.getElementById('owner-builder-name').value = bEdit.name || '';
+                document.getElementById('owner-builder-title').value = bEdit.title || '';
+                document.getElementById('owner-builder-email').value = bEdit.email || '';
+                document.getElementById('owner-builder-phone').value = bEdit.phone || '';
+                document.getElementById('owner-builder-trade').value = bEdit.trade || '';
+                document.getElementById('owner-builder-status').value = bEdit.status || 'Active';
+                document.getElementById('owner-builder-submit-btn').textContent = 'Update Builder Profile';
+              }
+            } else if (action === 'delete-builder') {
+              profiles.builders = profiles.builders.filter(function (b) { return b.id !== trigger.dataset.builderId; });
+              savePersistedProfiles();
+              renderOwnerConsole();
+              showToast('Builder profile removed', 'info');
+            } else if (action === 'reset-client-form') {
+              document.getElementById('owner-client-form').reset();
+              document.getElementById('owner-client-id').value = '';
+              document.getElementById('owner-client-submit-btn').textContent = 'Save Client Profile';
+            } else if (action === 'edit-client') {
+              var cEdit = profiles.clients.find(function (c) { return c.id === trigger.dataset.clientId; });
+              if (cEdit) {
+                document.getElementById('owner-client-id').value = cEdit.id;
+                document.getElementById('owner-client-name').value = cEdit.name || '';
+                document.getElementById('owner-client-email').value = cEdit.email || '';
+                document.getElementById('owner-client-phone').value = cEdit.phone || '';
+                document.getElementById('owner-client-project').value = cEdit.projectId || '';
+                document.getElementById('owner-client-address').value = cEdit.address || '';
+                document.getElementById('owner-client-status').value = cEdit.status || 'Active';
+                document.getElementById('owner-client-submit-btn').textContent = 'Update Client Profile';
+              }
+            } else if (action === 'delete-client') {
+              profiles.clients = profiles.clients.filter(function (c) { return c.id !== trigger.dataset.clientId; });
+              savePersistedProfiles();
+              renderOwnerConsole();
+              showToast('Client profile removed', 'info');
+            } else if (action === 'refresh-owner-users') {
+              loadOwnerUsersList();
+            } else if (action === 'assign-project-builder') {
+              var assignPid = trigger.dataset.projId;
+              var selEl = document.getElementById('assign-select-' + assignPid);
+              var targetProj = projects[assignPid];
+              if (targetProj && selEl && selEl.value) {
+                if (!Array.isArray(targetProj.assignedBuilders)) targetProj.assignedBuilders = [];
+                if (targetProj.assignedBuilders.indexOf(selEl.value) === -1) {
+                  targetProj.assignedBuilders.push(selEl.value);
+                  var assignedBuilder = profiles.builders.find(function (b) { return b.id === selEl.value; });
+                  savePersistedState(assignPid);
+                  renderOwnerConsole();
+                  renderAll();
+                  if (assignedBuilder) {
+                    queueNotification('team', 'client', 'Team Update — ' + targetProj.address, assignedBuilder.name + ' (' + assignedBuilder.title + ') assigned to your project.');
+                    showToast('Assigned ' + assignedBuilder.name + ' to ' + targetProj.address, 'success');
+                  }
+                }
+              }
+            } else if (action === 'remove-project-builder') {
+              var remPid = trigger.dataset.projId;
+              var remBid = trigger.dataset.builderId;
+              var remProj = projects[remPid];
+              if (remProj && Array.isArray(remProj.assignedBuilders)) {
+                remProj.assignedBuilders = remProj.assignedBuilders.filter(function (id) { return id !== remBid; });
+                var removedBuilder = profiles.builders.find(function (b) { return b.id === remBid; });
+                savePersistedState(remPid);
+                renderOwnerConsole();
+                renderAll();
+                showToast('Removed ' + (removedBuilder ? removedBuilder.name : 'builder') + ' from ' + remProj.address, 'info');
+              }
+            } else if (action === 'reset-project-builder') {
+              document.getElementById('owner-project-form').reset();
+              document.getElementById('owner-proj-net').value = '65000';
+              document.getElementById('owner-proj-gross-preview').textContent = 'Gross: £78,000 inc. VAT';
+              document.getElementById('owner-proj-progress').value = '10';
+              document.getElementById('owner-proj-progress-display').textContent = '10%';
+              resetBuilderPayments(65000);
+              renderProjectBuilderControls();
+              showToast('Project builder reset to defaults', 'info');
+            } else if (action === 'add-builder-payment') {
+              builderPaymentDrafts.push({
+                stage: 'Stage ' + (builderPaymentDrafts.length + 1) + ': Custom Milestone',
+                dueDate: 'TBC',
+                netAmount: 5000,
+                status: 'Scheduled'
+              });
+              renderBuilderPaymentsList();
+            } else if (action === 'remove-builder-payment') {
+              var remIdx = parseInt(trigger.dataset.payIdx, 10);
+              if (!isNaN(remIdx) && builderPaymentDrafts.length > 1) {
+                builderPaymentDrafts.splice(remIdx, 1);
+                renderBuilderPaymentsList();
+              } else {
+                showToast('A project needs at least 1 payment milestone', 'info');
+              }
+            } else if (action === 'recalc-builder-payments') {
+              var netVal = parseFloat(document.getElementById('owner-proj-net').value) || 65000;
+              resetBuilderPayments(netVal);
+              renderBuilderPaymentsList();
+              showToast('Recalculated 20/30/30/20 JCT payment stages', 'info');
+            } else if (action === 'trigger-pwa-install') {
+      } else if (action === 'set-user-role') {
+        if (!firebaseState.db || firebaseState.userRole !== 'owner') return;
+        var targetUid = trigger.dataset.uid;
+        var targetRole = trigger.dataset.role;
+        firebaseState.db.collection('users').doc(targetUid).set({ role: targetRole }, { merge: true }).then(function () {
+          showToast('Updated user role to ' + targetRole, 'success');
+          loadOwnerUsersList();
+        }).catch(function (err) {
+          showToast('Could not update role: ' + err.message, 'info');
+        });
+      }
+    });
+
+    window.onOtiRoleGuard = applyOwnerGuard;
+    window.onOtiRender = renderOwnerHeader;
+    window.onOtiOwnerRender = renderOwnerConsole;
+    OTI.initSharedUI();
+    applyOwnerGuard(firebaseState.userRole);
+    OTI.renderAll();
+  })();
+  </script>
+</body>
+</html>

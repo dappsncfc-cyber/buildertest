@@ -822,8 +822,7 @@
           errEl.classList.remove('hidden');
         });
       } else {
-        appState.demoRole = 'builder';
-        appState.demoUserEmail = email || 'builder@olivetreeinteriors.co.uk';
+        OTI.setDemoSession('builder', email || 'builder@olivetreeinteriors.co.uk');
         updateAuthUI();
         applyBuilderGuard('builder');
         renderAll();
@@ -834,8 +833,7 @@
     var demoBuilderBtn = document.getElementById('gate-demo-btn');
     if (demoBuilderBtn) {
       demoBuilderBtn.addEventListener('click', function () {
-        appState.demoRole = 'builder';
-        appState.demoUserEmail = 'builder@olivetreeinteriors.co.uk';
+        OTI.setDemoSession('builder', 'builder@olivetreeinteriors.co.uk');
         updateAuthUI();
         applyBuilderGuard('builder');
         renderAll();

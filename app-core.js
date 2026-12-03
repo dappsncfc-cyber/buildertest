@@ -1521,6 +1521,8 @@
     queueNotification: queueNotification,
     renderAll: renderAll,
     updateAuthUI: updateAuthUI,
+    setDemoSession: setDemoSession,
+    clearDemoSession: clearDemoSession,
     initSharedUI: initSharedUI
   };
 })(window);

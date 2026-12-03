@@ -1040,7 +1040,10 @@
         if (submitBtn) submitBtn.textContent = isFirebase ? 'Sign In to Owner Console' : 'Unlock Owner Console';
         if (pinWrap) pinWrap.classList.toggle('hidden', isFirebase);
         if (emailFields) emailFields.classList.toggle('hidden', !isFirebase);
-        if (demoBtn) demoBtn.classList.add('hidden');
+        if (demoBtn) {
+          demoBtn.classList.remove('hidden');
+          demoBtn.textContent = 'Continue in Local Demo (Owner - Chris)';
+        }
       } else if (selectedGateRole === 'builder') {
         if (titleEl) titleEl.textContent = 'Builder Console Sign In';
         if (subEl) subEl.textContent = 'Sign in with your Builder or Site Lead credentials to open the Builder Console.';
@@ -1148,7 +1151,10 @@
     var demoClientBtn = document.getElementById('gate-demo-btn');
     if (demoClientBtn) {
       demoClientBtn.addEventListener('click', function () {
-        if (selectedGateRole === 'builder') {
+        if (selectedGateRole === 'owner') {
+          OTI.setDemoSession('owner', 'Chris (Owner)');
+          window.location.href = './owner.html';
+        } else if (selectedGateRole === 'builder') {
           OTI.setDemoSession('builder', 'builder@olivetreeinteriors.co.uk');
           window.location.href = './builder.html';
         } else {

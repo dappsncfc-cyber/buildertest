@@ -333,6 +333,9 @@
 
       <div id="gate-demo-wrapper" class="hidden pt-2 border-t border-slate-200 space-y-2.5 text-center">
         <p class="text-[11px] text-slate-500">Firebase is not connected yet (Local Demo Mode).</p>
+        <button id="gate-demo-btn" type="button" class="w-full py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold transition-colors border border-slate-300">
+          Continue in Local Demo (Owner - Chris)
+        </button>
         
         <button type="button" data-action="open-firebase-modal" class="text-xs font-semibold text-amber-700 hover:text-amber-800 underline">
           Connect Firebase Project
@@ -990,6 +993,16 @@
         }
       }
     });
+
+    var demoOwnerBtn = document.getElementById('gate-demo-btn');
+    if (demoOwnerBtn) {
+      demoOwnerBtn.addEventListener('click', function () {
+        OTI.setDemoSession('owner', 'Chris (Owner)');
+        updateAuthUI();
+        applyOwnerGuard('owner');
+        showToast("Welcome back, Chris — Owner Console unlocked", 'success');
+      });
+    }
 
     function renderOwnerHeader() {
       var proj = getCurrentProject();

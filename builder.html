@@ -178,22 +178,23 @@
     }
   </style>
 </head>
+
 <body class="bg-slate-50 text-slate-800 antialiased min-h-screen flex flex-col">
 
-  <!-- TOP DEMO CONTROL BAR -->
+  <!-- TOP CONTROL BAR -->
   <div class="bg-slate-950 text-white border-b border-slate-800 sticky top-0 z-40 shadow-md">
-    <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-2 flex flex-col lg:flex-row lg:items-center justify-between gap-2">
-      <!-- Primary Compact Row (Mobile & Desktop) -->
-      <div class="flex items-center justify-between gap-2 w-full lg:w-auto min-w-0">
-        <div class="flex items-center gap-2 min-w-0 flex-1">
-          <button id="db-status-pill" type="button" data-action="open-firebase-modal" title="Configure Firebase Firestore connection" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-500/20 text-amber-400 border border-amber-500/30 hover:bg-amber-500/30 tracking-wider uppercase transition-colors cursor-pointer shrink-0">
-            <span id="db-status-dot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
-            <span id="db-status-text" class="hidden sm:inline">Local Demo</span>
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-2.5 flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
+      <!-- Left Row: DB Status + Project Selector + Mobile Quick Buttons -->
+      <div class="flex items-center justify-between gap-2 w-full lg:w-auto min-w-0 flex-1">
+        <div class="flex items-center gap-2.5 min-w-0 flex-1">
+          <button id="db-status-pill" type="button" data-action="open-firebase-modal" title="Configure Firebase Firestore connection" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-500/20 text-amber-400 border border-amber-500/30 hover:bg-amber-500/30 tracking-wider uppercase transition-colors cursor-pointer shrink-0 whitespace-nowrap">
+            <span id="db-status-dot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse shrink-0"></span>
+            <span id="db-status-text" class="hidden sm:inline whitespace-nowrap">Local Demo</span>
           </button>
 
           <div class="flex items-center gap-2 min-w-0 flex-1 sm:flex-initial">
-            <label for="project-selector" class="text-xs text-slate-400 hidden sm:inline font-medium">Project:</label>
-            <select id="project-selector" class="w-full sm:w-auto max-w-[180px] sm:max-w-none truncate bg-slate-900 text-white text-xs sm:text-sm font-medium rounded-xl px-2.5 py-1.5 border border-slate-700 focus:outline-none focus:border-amber-500 cursor-pointer">
+            <label for="project-selector" class="text-xs text-slate-400 hidden sm:inline font-medium shrink-0">Project:</label>
+            <select id="project-selector" class="w-full sm:w-auto max-w-[175px] sm:max-w-[280px] lg:max-w-[340px] truncate bg-slate-900 text-white text-xs sm:text-sm font-medium rounded-xl px-2.5 py-1.5 border border-slate-700 focus:outline-none focus:border-amber-500 cursor-pointer">
               <option value="proj-1">14 Station Road, NR27 9DS — Rear Kitchen Extension</option>
               <option value="proj-2">8 Coastguard Cottages, NR27 9BU — Loft Conversion &amp; Dormer</option>
             </select>
@@ -208,47 +209,35 @@
           <button id="btn-enable-notifications-mobile" type="button" data-action="enable-notifications" title="Enable phone alerts" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-700 transition-colors">
             🔔
           </button>
-          <button id="btn-mobile-menu" type="button" data-action="toggle-mobile-controls" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-700 transition-colors">
+          <button id="btn-mobile-menu" type="button" data-action="toggle-mobile-controls" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-700 transition-colors whitespace-nowrap">
             Menu &#9662;
           </button>
         </div>
       </div>
 
-      <!-- Collapsible Drawer on Mobile, Inline on Desktop -->
-      <div id="top-controls-drawer" class="hidden lg:flex flex-wrap items-center gap-2 w-full lg:w-auto justify-center lg:justify-end pt-1 lg:pt-0 border-t border-slate-800/80 lg:border-t-0">
-        <nav id="page-nav-group" aria-label="Portal sections" class="flex items-center gap-1 bg-slate-900 p-1 rounded-xl border border-slate-800 w-full sm:w-auto">
-          <a id="nav-link-client" href="./index.html" class="flex-1 sm:flex-initial text-center px-3 py-1.5 rounded-lg text-xs font-semibold transition-all text-slate-300 hover:text-white">
-            Client
-          </a>
-          <a id="nav-link-builder" href="./builder.html" class="flex-1 sm:flex-initial text-center px-3 py-1.5 rounded-lg text-xs font-semibold transition-all bg-amber-700 text-white shadow-sm">
-            Builder
-          </a>
-          <a id="nav-link-owner" href="./owner.html" class="flex-1 sm:flex-initial text-center px-3 py-1.5 rounded-lg text-xs font-semibold transition-all text-slate-300 hover:text-amber-300">
-            Owner (Chris)
-          </a>
-        </nav>
-
-        <button id="btn-theme-toggle" type="button" data-action="toggle-theme" title="Toggle Light / Dark mode" class="hidden lg:inline-flex px-3 py-2 rounded-xl text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-amber-400 border border-slate-700 transition-colors shrink-0 items-center gap-1.5">
+      <!-- Right Controls: Collapsible Drawer on Mobile, Single Row on Desktop -->
+      <div id="top-controls-drawer" class="hidden lg:flex flex-wrap lg:flex-nowrap items-center gap-2 w-full lg:w-auto justify-end pt-2 lg:pt-0 border-t border-slate-800/80 lg:border-t-0 shrink-0">
+        <button id="btn-theme-toggle" type="button" data-action="toggle-theme" title="Toggle Light / Dark mode" class="hidden lg:inline-flex px-3 py-2 rounded-xl text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-amber-400 border border-slate-700 transition-colors shrink-0 items-center gap-1.5 whitespace-nowrap">
           <span class="theme-icon-label">🌙</span>
           <span id="theme-btn-text">Dark</span>
         </button>
 
-        <button id="btn-enable-notifications" type="button" data-action="enable-notifications" class="hidden lg:inline-flex px-3 py-2 rounded-xl text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-amber-400 border border-slate-700 transition-colors shrink-0 items-center gap-1.5">
+        <button id="btn-enable-notifications" type="button" data-action="enable-notifications" class="hidden lg:inline-flex px-3 py-2 rounded-xl text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-amber-400 border border-slate-700 transition-colors shrink-0 items-center gap-1.5 whitespace-nowrap">
           <span>🔔</span>
           <span id="notif-btn-label">Alerts</span>
         </button>
 
-        <button id="btn-firebase-setup" type="button" data-action="open-firebase-modal" class="px-3 py-1.5 lg:py-2 rounded-xl text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-emerald-400 border border-slate-700 transition-colors shrink-0">
+        <button id="btn-firebase-setup" type="button" data-action="open-firebase-modal" class="px-3 py-1.5 lg:py-2 rounded-xl text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-emerald-400 border border-slate-700 transition-colors shrink-0 whitespace-nowrap">
           Firebase
         </button>
 
         <div id="auth-user-area" class="flex items-center gap-1.5 shrink-0">
-          <button id="btn-auth-open" type="button" data-action="open-auth-modal" class="px-3 py-1.5 lg:py-2 rounded-xl text-xs font-semibold bg-amber-700 hover:bg-amber-800 text-white transition-colors shrink-0">
+          <button id="btn-auth-open" type="button" data-action="open-auth-modal" class="px-3 py-1.5 lg:py-2 rounded-xl text-xs font-semibold bg-amber-700 hover:bg-amber-800 text-white transition-colors shrink-0 whitespace-nowrap">
             Sign In
           </button>
         </div>
 
-        <button id="btn-reset-demo" type="button" data-action="reset-demo" class="px-3 py-1.5 lg:py-2 rounded-xl text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-amber-400 border border-slate-700 transition-colors shrink-0">
+        <button id="btn-reset-demo" type="button" data-action="reset-demo" class="px-3 py-1.5 lg:py-2 rounded-xl text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-amber-400 border border-slate-700 transition-colors shrink-0 whitespace-nowrap">
           Reset Demo
         </button>
       </div>
@@ -258,13 +247,12 @@
   <!-- COMPANY BRAND HEADER -->
   <header class="bg-white border-b border-slate-200 shadow-xs">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-      <div class="flex items-center gap-3.5">
-        <!-- Refined Olive Tree Interiors Brand Emblem -->
+      <div class="flex items-center gap-3.5 min-w-0">
         <img src="./logo.png" alt="Olive Tree Interiors Logo" class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl object-cover border-2 border-amber-500/70 shadow-sm shrink-0" />
-        <div>
+        <div class="min-w-0">
           <div class="flex flex-wrap items-center gap-2">
             <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-slate-900">OLIVE TREE INTERIORS</h1>
-            <span class="hidden md:inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-slate-100 text-slate-600 border border-slate-200">
+            <span class="hidden md:inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-slate-100 text-slate-600 border border-slate-200 whitespace-nowrap">
               FMB &amp; TrustMark Registered
             </span>
           </div>
@@ -274,7 +262,7 @@
         </div>
       </div>
 
-      <div class="flex items-center justify-between sm:justify-end gap-3 bg-slate-50 sm:bg-transparent px-3.5 py-2 sm:p-0 rounded-xl border sm:border-0 border-slate-200">
+      <div class="flex items-center justify-between sm:justify-end gap-3 bg-slate-50 sm:bg-transparent px-3.5 py-2 sm:p-0 rounded-xl border sm:border-0 border-slate-200 shrink-0">
         <div class="text-left sm:text-right">
           <p id="header-context-label" class="text-xs font-bold text-slate-900">Builder / Site Console</p>
           <p id="header-site-lead" class="text-[11px] text-slate-500">On Site Today: <strong class="text-slate-700">On-Site Lead</strong></p>
@@ -292,20 +280,68 @@
   <!-- MAIN WORKSPACE -->
   <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 pb-24 lg:pb-8">
 
+    <!-- LOGIN GATE (REQUIRED BEFORE VIEWING PORTAL) -->
+    <div id="page-login-gate" class="max-w-md mx-auto my-6 sm:my-10 bg-white rounded-3xl border border-slate-200 shadow-sm p-6 sm:p-8 space-y-5">
+      <div class="text-center space-y-2">
+        <img src="./logo.png" alt="Olive Tree Interiors" class="w-16 h-16 rounded-2xl object-cover border-2 border-amber-500/70 shadow-sm mx-auto" />
+        <h2 class="text-xl font-extrabold text-slate-900">Builder Console Sign In</h2>
+        <p id="gate-subtitle" class="text-xs sm:text-sm text-slate-500 leading-relaxed">Sign in with your Builder or On-Site Lead credentials to update progress, upload site photos, and message clients.</p>
+      </div>
+
+      <div id="gate-access-denied-box" class="hidden bg-rose-50 border border-rose-200 text-rose-800 rounded-2xl p-4 text-xs sm:text-sm space-y-3 text-center">
+        <p id="gate-denied-msg" class="font-semibold">Your signed-in account does not have access to this page.</p>
+        <button type="button" data-action="sign-out" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition-colors">
+          Sign Out &amp; Switch Account
+        </button>
+      </div>
+
+      <form id="gate-login-form" class="space-y-3.5">
+        
+        <div id="gate-email-fields" class="space-y-3">
+          <div>
+            <label for="gate-email-input" class="block text-xs font-semibold text-slate-700 mb-1">Email Address</label>
+            <input id="gate-email-input" type="email" autocomplete="email" placeholder="you@example.com" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:border-amber-500" />
+          </div>
+          <div>
+            <label for="gate-password-input" class="block text-xs font-semibold text-slate-700 mb-1">Password</label>
+            <input id="gate-password-input" type="password" autocomplete="current-password" placeholder="••••••••" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:border-amber-500" />
+          </div>
+        </div>
+
+        <p id="gate-error-msg" class="hidden text-xs font-semibold text-rose-600 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2"></p>
+
+        <button type="submit" id="gate-submit-btn" class="w-full py-2.5 rounded-xl bg-amber-700 hover:bg-amber-800 text-white text-sm font-bold shadow-xs transition-colors">
+          Sign In
+        </button>
+      </form>
+
+      <div id="gate-google-wrapper" class="hidden pt-1">
+        <div class="relative flex py-2 items-center">
+          <div class="flex-grow border-t border-slate-200"></div>
+          <span class="flex-shrink mx-3 text-[11px] font-semibold text-slate-400 uppercase">or</span>
+          <div class="flex-grow border-t border-slate-200"></div>
+        </div>
+        <button type="button" data-action="google-signin" class="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition-colors">
+          Continue with Google
+        </button>
+      </div>
+
+      <div id="gate-demo-wrapper" class="hidden pt-2 border-t border-slate-200 space-y-2.5 text-center">
+        <p class="text-[11px] text-slate-500">Firebase is not connected yet (Local Demo Mode).</p>
+        
+        <button id="gate-demo-btn" type="button" class="w-full py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold transition-colors border border-slate-300">
+          Continue in Local Demo (Builder)
+        </button>
+        
+        <button type="button" data-action="open-firebase-modal" class="text-xs font-semibold text-amber-700 hover:text-amber-800 underline">
+          Connect Firebase Project
+        </button>
+      </div>
+    </div>
     <!-- ===================================================================
          BUILDER VIEW (ON-SITE LEAD ADMIN)
          =================================================================== -->
-    <div id="builder-access-denied" class="hidden bg-white rounded-2xl border border-amber-300 shadow-xs p-6 text-center space-y-3">
-      <div class="w-12 h-12 rounded-2xl bg-amber-100 text-amber-700 font-bold text-xl flex items-center justify-center mx-auto">🔒</div>
-      <h2 class="text-lg font-extrabold text-slate-900">Builder Console Restricted</h2>
-      <p class="text-sm text-slate-600 max-w-md mx-auto">You are currently signed in with a Client account. Sign in with a Builder or Owner account, or return to your Client Portal.</p>
-      <div class="flex items-center justify-center gap-2 pt-2">
-        <a href="./index.html" class="px-4 py-2 rounded-xl bg-amber-700 hover:bg-amber-800 text-white text-xs font-bold transition-colors">Go to Client Portal</a>
-        <button type="button" data-action="open-auth-modal" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition-colors">Switch Account</button>
-      </div>
-    </div>
-
-    <div id="builder-view" class="space-y-6">
+    <div id="builder-view" class="hidden space-y-6">
 
       <!-- Admin Context Banner -->
       <div class="bg-amber-50 border border-amber-200 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -734,14 +770,77 @@
     var queueNotification = OTI.queueNotification;
     var attachImageFallbacks = OTI.attachImageFallbacks;
     var renderAll = OTI.renderAll;
+    var updateAuthUI = OTI.updateAuthUI;
 
 
     function applyBuilderGuard(role) {
-      var isBlocked = !!(firebaseState.user && role === 'client');
-      var deniedEl = document.getElementById('builder-access-denied');
+      var gateEl = document.getElementById('page-login-gate');
       var viewEl = document.getElementById('builder-view');
-      if (deniedEl) deniedEl.classList.toggle('hidden', !isBlocked);
-      if (viewEl) viewEl.classList.toggle('hidden', isBlocked);
+      var googleWrap = document.getElementById('gate-google-wrapper');
+      var demoWrap = document.getElementById('gate-demo-wrapper');
+      var deniedBox = document.getElementById('gate-access-denied-box');
+      var loginForm = document.getElementById('gate-login-form');
+
+      if (googleWrap) googleWrap.classList.toggle('hidden', !firebaseState.auth);
+      if (demoWrap) demoWrap.classList.toggle('hidden', !!firebaseState.auth);
+
+      var allowed = false;
+      var denied = false;
+      if (firebaseState.user) {
+        if (role === 'builder' || role === 'owner') {
+          allowed = true;
+        } else if (role === 'client') {
+          denied = true;
+        }
+      } else if (appState.demoRole === 'builder' || appState.demoRole === 'owner') {
+        allowed = true;
+      }
+
+      if (deniedBox) deniedBox.classList.toggle('hidden', !denied);
+      if (loginForm) loginForm.classList.toggle('hidden', denied);
+      if (gateEl) gateEl.classList.toggle('hidden', allowed);
+      if (viewEl) viewEl.classList.toggle('hidden', !allowed);
+    }
+
+    document.getElementById('gate-login-form').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var email = document.getElementById('gate-email-input').value.trim();
+      var password = document.getElementById('gate-password-input').value;
+      var errEl = document.getElementById('gate-error-msg');
+      errEl.classList.add('hidden');
+
+      if (firebaseState.auth) {
+        if (!email || !password) {
+          errEl.textContent = 'Please enter your builder email and password.';
+          errEl.classList.remove('hidden');
+          return;
+        }
+        firebaseState.auth.signInWithEmailAndPassword(email, password).then(function () {
+          showToast('Signed in to Builder Console', 'success');
+        }).catch(function (err) {
+          errEl.textContent = err.message || 'Sign in failed';
+          errEl.classList.remove('hidden');
+        });
+      } else {
+        appState.demoRole = 'builder';
+        appState.demoUserEmail = email || 'builder@olivetreeinteriors.co.uk';
+        updateAuthUI();
+        applyBuilderGuard('builder');
+        renderAll();
+        showToast('Signed in to Builder Console (Local Demo)', 'success');
+      }
+    });
+
+    var demoBuilderBtn = document.getElementById('gate-demo-btn');
+    if (demoBuilderBtn) {
+      demoBuilderBtn.addEventListener('click', function () {
+        appState.demoRole = 'builder';
+        appState.demoUserEmail = 'builder@olivetreeinteriors.co.uk';
+        updateAuthUI();
+        applyBuilderGuard('builder');
+        renderAll();
+        showToast('Signed in to Builder Console (Local Demo)', 'success');
+      });
     }
 
     function renderBuilderConsole() {

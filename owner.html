@@ -980,9 +980,7 @@
       } else {
         var pin = document.getElementById('gate-pin-input').value.trim();
         if (pin === OWNER_DEMO_PIN) {
-          appState.ownerUnlocked = true;
-          appState.demoRole = 'owner';
-          appState.demoUserEmail = 'Chris (Owner)';
+          OTI.setDemoSession('owner', 'Chris (Owner)');
           updateAuthUI();
           applyOwnerGuard('owner');
           showToast('Welcome back, Chris — Owner Console unlocked', 'success');

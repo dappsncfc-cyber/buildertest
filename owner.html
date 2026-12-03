@@ -178,22 +178,23 @@
     }
   </style>
 </head>
+
 <body class="bg-slate-50 text-slate-800 antialiased min-h-screen flex flex-col">
 
-  <!-- TOP DEMO CONTROL BAR -->
+  <!-- TOP CONTROL BAR -->
   <div class="bg-slate-950 text-white border-b border-slate-800 sticky top-0 z-40 shadow-md">
-    <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-2 flex flex-col lg:flex-row lg:items-center justify-between gap-2">
-      <!-- Primary Compact Row (Mobile & Desktop) -->
-      <div class="flex items-center justify-between gap-2 w-full lg:w-auto min-w-0">
-        <div class="flex items-center gap-2 min-w-0 flex-1">
-          <button id="db-status-pill" type="button" data-action="open-firebase-modal" title="Configure Firebase Firestore connection" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-500/20 text-amber-400 border border-amber-500/30 hover:bg-amber-500/30 tracking-wider uppercase transition-colors cursor-pointer shrink-0">
-            <span id="db-status-dot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
-            <span id="db-status-text" class="hidden sm:inline">Local Demo</span>
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-2.5 flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
+      <!-- Left Row: DB Status + Project Selector + Mobile Quick Buttons -->
+      <div class="flex items-center justify-between gap-2 w-full lg:w-auto min-w-0 flex-1">
+        <div class="flex items-center gap-2.5 min-w-0 flex-1">
+          <button id="db-status-pill" type="button" data-action="open-firebase-modal" title="Configure Firebase Firestore connection" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-500/20 text-amber-400 border border-amber-500/30 hover:bg-amber-500/30 tracking-wider uppercase transition-colors cursor-pointer shrink-0 whitespace-nowrap">
+            <span id="db-status-dot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse shrink-0"></span>
+            <span id="db-status-text" class="hidden sm:inline whitespace-nowrap">Local Demo</span>
           </button>
 
           <div class="flex items-center gap-2 min-w-0 flex-1 sm:flex-initial">
-            <label for="project-selector" class="text-xs text-slate-400 hidden sm:inline font-medium">Project:</label>
-            <select id="project-selector" class="w-full sm:w-auto max-w-[180px] sm:max-w-none truncate bg-slate-900 text-white text-xs sm:text-sm font-medium rounded-xl px-2.5 py-1.5 border border-slate-700 focus:outline-none focus:border-amber-500 cursor-pointer">
+            <label for="project-selector" class="text-xs text-slate-400 hidden sm:inline font-medium shrink-0">Project:</label>
+            <select id="project-selector" class="w-full sm:w-auto max-w-[175px] sm:max-w-[280px] lg:max-w-[340px] truncate bg-slate-900 text-white text-xs sm:text-sm font-medium rounded-xl px-2.5 py-1.5 border border-slate-700 focus:outline-none focus:border-amber-500 cursor-pointer">
               <option value="proj-1">14 Station Road, NR27 9DS — Rear Kitchen Extension</option>
               <option value="proj-2">8 Coastguard Cottages, NR27 9BU — Loft Conversion &amp; Dormer</option>
             </select>
@@ -208,47 +209,35 @@
           <button id="btn-enable-notifications-mobile" type="button" data-action="enable-notifications" title="Enable phone alerts" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-700 transition-colors">
             🔔
           </button>
-          <button id="btn-mobile-menu" type="button" data-action="toggle-mobile-controls" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-700 transition-colors">
+          <button id="btn-mobile-menu" type="button" data-action="toggle-mobile-controls" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-700 transition-colors whitespace-nowrap">
             Menu &#9662;
           </button>
         </div>
       </div>
 
-      <!-- Collapsible Drawer on Mobile, Inline on Desktop -->
-      <div id="top-controls-drawer" class="hidden lg:flex flex-wrap items-center gap-2 w-full lg:w-auto justify-center lg:justify-end pt-1 lg:pt-0 border-t border-slate-800/80 lg:border-t-0">
-        <nav id="page-nav-group" aria-label="Portal sections" class="flex items-center gap-1 bg-slate-900 p-1 rounded-xl border border-slate-800 w-full sm:w-auto">
-          <a id="nav-link-client" href="./index.html" class="flex-1 sm:flex-initial text-center px-3 py-1.5 rounded-lg text-xs font-semibold transition-all text-slate-300 hover:text-white">
-            Client
-          </a>
-          <a id="nav-link-builder" href="./builder.html" class="flex-1 sm:flex-initial text-center px-3 py-1.5 rounded-lg text-xs font-semibold transition-all text-slate-300 hover:text-white">
-            Builder
-          </a>
-          <a id="nav-link-owner" href="./owner.html" class="flex-1 sm:flex-initial text-center px-3 py-1.5 rounded-lg text-xs font-semibold transition-all bg-amber-700 text-white shadow-sm">
-            Owner (Chris)
-          </a>
-        </nav>
-
-        <button id="btn-theme-toggle" type="button" data-action="toggle-theme" title="Toggle Light / Dark mode" class="hidden lg:inline-flex px-3 py-2 rounded-xl text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-amber-400 border border-slate-700 transition-colors shrink-0 items-center gap-1.5">
+      <!-- Right Controls: Collapsible Drawer on Mobile, Single Row on Desktop -->
+      <div id="top-controls-drawer" class="hidden lg:flex flex-wrap lg:flex-nowrap items-center gap-2 w-full lg:w-auto justify-end pt-2 lg:pt-0 border-t border-slate-800/80 lg:border-t-0 shrink-0">
+        <button id="btn-theme-toggle" type="button" data-action="toggle-theme" title="Toggle Light / Dark mode" class="hidden lg:inline-flex px-3 py-2 rounded-xl text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-amber-400 border border-slate-700 transition-colors shrink-0 items-center gap-1.5 whitespace-nowrap">
           <span class="theme-icon-label">🌙</span>
           <span id="theme-btn-text">Dark</span>
         </button>
 
-        <button id="btn-enable-notifications" type="button" data-action="enable-notifications" class="hidden lg:inline-flex px-3 py-2 rounded-xl text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-amber-400 border border-slate-700 transition-colors shrink-0 items-center gap-1.5">
+        <button id="btn-enable-notifications" type="button" data-action="enable-notifications" class="hidden lg:inline-flex px-3 py-2 rounded-xl text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-amber-400 border border-slate-700 transition-colors shrink-0 items-center gap-1.5 whitespace-nowrap">
           <span>🔔</span>
           <span id="notif-btn-label">Alerts</span>
         </button>
 
-        <button id="btn-firebase-setup" type="button" data-action="open-firebase-modal" class="px-3 py-1.5 lg:py-2 rounded-xl text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-emerald-400 border border-slate-700 transition-colors shrink-0">
+        <button id="btn-firebase-setup" type="button" data-action="open-firebase-modal" class="px-3 py-1.5 lg:py-2 rounded-xl text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-emerald-400 border border-slate-700 transition-colors shrink-0 whitespace-nowrap">
           Firebase
         </button>
 
         <div id="auth-user-area" class="flex items-center gap-1.5 shrink-0">
-          <button id="btn-auth-open" type="button" data-action="open-auth-modal" class="px-3 py-1.5 lg:py-2 rounded-xl text-xs font-semibold bg-amber-700 hover:bg-amber-800 text-white transition-colors shrink-0">
+          <button id="btn-auth-open" type="button" data-action="open-auth-modal" class="px-3 py-1.5 lg:py-2 rounded-xl text-xs font-semibold bg-amber-700 hover:bg-amber-800 text-white transition-colors shrink-0 whitespace-nowrap">
             Sign In
           </button>
         </div>
 
-        <button id="btn-reset-demo" type="button" data-action="reset-demo" class="px-3 py-1.5 lg:py-2 rounded-xl text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-amber-400 border border-slate-700 transition-colors shrink-0">
+        <button id="btn-reset-demo" type="button" data-action="reset-demo" class="px-3 py-1.5 lg:py-2 rounded-xl text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-amber-400 border border-slate-700 transition-colors shrink-0 whitespace-nowrap">
           Reset Demo
         </button>
       </div>
@@ -258,13 +247,12 @@
   <!-- COMPANY BRAND HEADER -->
   <header class="bg-white border-b border-slate-200 shadow-xs">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-      <div class="flex items-center gap-3.5">
-        <!-- Refined Olive Tree Interiors Brand Emblem -->
+      <div class="flex items-center gap-3.5 min-w-0">
         <img src="./logo.png" alt="Olive Tree Interiors Logo" class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl object-cover border-2 border-amber-500/70 shadow-sm shrink-0" />
-        <div>
+        <div class="min-w-0">
           <div class="flex flex-wrap items-center gap-2">
             <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-slate-900">OLIVE TREE INTERIORS</h1>
-            <span class="hidden md:inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-slate-100 text-slate-600 border border-slate-200">
+            <span class="hidden md:inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-slate-100 text-slate-600 border border-slate-200 whitespace-nowrap">
               FMB &amp; TrustMark Registered
             </span>
           </div>
@@ -274,7 +262,7 @@
         </div>
       </div>
 
-      <div class="flex items-center justify-between sm:justify-end gap-3 bg-slate-50 sm:bg-transparent px-3.5 py-2 sm:p-0 rounded-xl border sm:border-0 border-slate-200">
+      <div class="flex items-center justify-between sm:justify-end gap-3 bg-slate-50 sm:bg-transparent px-3.5 py-2 sm:p-0 rounded-xl border sm:border-0 border-slate-200 shrink-0">
         <div class="text-left sm:text-right">
           <p id="header-context-label" class="text-xs font-bold text-slate-900">Chris's Owner Console</p>
           <p id="header-site-lead" class="text-[11px] text-slate-500">On Site Today: <strong class="text-slate-700">On-Site Lead</strong></p>
@@ -292,25 +280,65 @@
   <!-- MAIN WORKSPACE -->
   <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 pb-24 lg:pb-8">
 
-
-    <div id="owner-access-gate" class="bg-white rounded-2xl border border-slate-200 shadow-xs p-6 sm:p-8 text-center space-y-4">
-      <div class="w-12 h-12 rounded-2xl bg-amber-100 text-amber-700 font-bold text-xl flex items-center justify-center mx-auto">🔐</div>
-      <div class="space-y-1">
-        <h2 class="text-lg font-extrabold text-slate-900">Owner Console — Chris Only</h2>
-        <p id="owner-gate-desc" class="text-sm text-slate-600 max-w-md mx-auto">
-          Enter Chris's Owner PIN to manage builders, clients, project assignments, and user permissions.
-        </p>
+    <!-- LOGIN GATE (REQUIRED BEFORE VIEWING PORTAL) -->
+    <div id="page-login-gate" class="max-w-md mx-auto my-6 sm:my-10 bg-white rounded-3xl border border-slate-200 shadow-sm p-6 sm:p-8 space-y-5">
+      <div class="text-center space-y-2">
+        <img src="./logo.png" alt="Olive Tree Interiors" class="w-16 h-16 rounded-2xl object-cover border-2 border-amber-500/70 shadow-sm mx-auto" />
+        <h2 class="text-xl font-extrabold text-slate-900">Owner Console Sign In</h2>
+        <p id="gate-subtitle" class="text-xs sm:text-sm text-slate-500 leading-relaxed">Restricted to Chris (Owner). Sign in to manage builders, clients, projects, and user roles.</p>
       </div>
-      <div class="flex flex-wrap items-center justify-center gap-2 pt-1">
-        <button id="owner-gate-unlock-btn" type="button" data-action="open-owner-pin-modal" class="px-4 py-2 rounded-xl bg-amber-700 hover:bg-amber-800 text-white text-xs font-bold transition-colors">
-          Unlock with Owner PIN
+
+      <div id="gate-access-denied-box" class="hidden bg-rose-50 border border-rose-200 text-rose-800 rounded-2xl p-4 text-xs sm:text-sm space-y-3 text-center">
+        <p id="gate-denied-msg" class="font-semibold">Your signed-in account does not have access to this page.</p>
+        <button type="button" data-action="sign-out" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition-colors">
+          Sign Out &amp; Switch Account
         </button>
-        <a href="./index.html" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition-colors">
-          Return to Client Portal
-        </a>
+      </div>
+
+      <form id="gate-login-form" class="space-y-3.5">
+        
+        <div id="gate-pin-wrapper" class="hidden space-y-1.5">
+          <label for="gate-pin-input" class="block text-xs font-semibold text-slate-700">Owner PIN (Local Demo Mode: 2026)</label>
+          <input id="gate-pin-input" type="password" inputmode="numeric" placeholder="Enter 4-digit PIN" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:border-amber-500" />
+        </div>
+        
+        <div id="gate-email-fields" class="space-y-3">
+          <div>
+            <label for="gate-email-input" class="block text-xs font-semibold text-slate-700 mb-1">Email Address</label>
+            <input id="gate-email-input" type="email" autocomplete="email" placeholder="you@example.com" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:border-amber-500" />
+          </div>
+          <div>
+            <label for="gate-password-input" class="block text-xs font-semibold text-slate-700 mb-1">Password</label>
+            <input id="gate-password-input" type="password" autocomplete="current-password" placeholder="••••••••" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:border-amber-500" />
+          </div>
+        </div>
+
+        <p id="gate-error-msg" class="hidden text-xs font-semibold text-rose-600 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2"></p>
+
+        <button type="submit" id="gate-submit-btn" class="w-full py-2.5 rounded-xl bg-amber-700 hover:bg-amber-800 text-white text-sm font-bold shadow-xs transition-colors">
+          Sign In
+        </button>
+      </form>
+
+      <div id="gate-google-wrapper" class="hidden pt-1">
+        <div class="relative flex py-2 items-center">
+          <div class="flex-grow border-t border-slate-200"></div>
+          <span class="flex-shrink mx-3 text-[11px] font-semibold text-slate-400 uppercase">or</span>
+          <div class="flex-grow border-t border-slate-200"></div>
+        </div>
+        <button type="button" data-action="google-signin" class="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition-colors">
+          Continue with Google
+        </button>
+      </div>
+
+      <div id="gate-demo-wrapper" class="hidden pt-2 border-t border-slate-200 space-y-2.5 text-center">
+        <p class="text-[11px] text-slate-500">Firebase is not connected yet (Local Demo Mode).</p>
+        
+        <button type="button" data-action="open-firebase-modal" class="text-xs font-semibold text-amber-700 hover:text-amber-800 underline">
+          Connect Firebase Project
+        </button>
       </div>
     </div>
-
     <!-- =====================================================================
          OWNER CONSOLE VIEW (CHRIS ONLY — BUILDER & CLIENT PROFILES)
          ===================================================================== -->
@@ -860,45 +888,6 @@
     </div>
   </div>
 
-  <!-- =====================================================================
-       MODAL 6: CHRIS (OWNER) PASSCODE GATE (DEMO MODE)
-       ===================================================================== -->
-  <div id="owner-pin-modal" class="fixed inset-0 z-50 hidden bg-slate-950/85 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-sm w-full overflow-hidden shadow-2xl">
-      <div class="bg-slate-900 text-white px-5 py-4 flex items-center justify-between">
-        <div>
-          <h4 class="font-bold text-sm sm:text-base">Owner Access — Chris Only</h4>
-          <p class="text-xs text-slate-400">Olive Tree Interiors • Profile &amp; Project Setup</p>
-        </div>
-        <button type="button" data-action="close-owner-pin-modal" class="text-slate-300 hover:text-white text-sm font-bold px-2 py-1">
-          &times;
-        </button>
-      </div>
-
-      <form id="owner-pin-form" class="p-5 space-y-4">
-        <div>
-          <label for="owner-pin-input" class="block text-xs font-semibold text-slate-700 mb-1.5">
-            Enter Owner Passcode:
-          </label>
-          <input id="owner-pin-input" type="password" placeholder="••••" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm font-mono tracking-widest text-slate-900 focus:outline-none focus:border-amber-500" required />
-          <p class="text-[11px] text-slate-500 mt-1.5">
-            Demo passcode: <code class="bg-slate-100 px-1.5 py-0.5 rounded font-bold text-slate-800">2026</code>. When Firebase Auth is enabled, access is controlled by Chris's Owner account role.
-          </p>
-          <p id="owner-pin-error" class="hidden text-xs font-medium text-rose-600 mt-2">Incorrect passcode.</p>
-        </div>
-
-        <div class="flex items-center justify-end gap-2">
-          <button type="button" data-action="close-owner-pin-modal" class="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50">
-            Cancel
-          </button>
-          <button type="submit" class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-semibold">
-            Unlock Owner Console
-          </button>
-        </div>
-      </form>
-    </div>
-  </div>
-
 
   <script src="./app-core.js"></script>
   <script>
@@ -927,28 +916,39 @@
     var queueNotification = OTI.queueNotification;
     var attachImageFallbacks = OTI.attachImageFallbacks;
     var renderAll = OTI.renderAll;
+    var updateAuthUI = OTI.updateAuthUI;
 
 
     function applyOwnerGuard(role) {
-      var unlocked = false;
-      var gateEl = document.getElementById('owner-access-gate');
+      var gateEl = document.getElementById('page-login-gate');
       var viewEl = document.getElementById('owner-view');
-      var gateDesc = document.getElementById('owner-gate-desc');
-      var unlockBtn = document.getElementById('owner-gate-unlock-btn');
+      var googleWrap = document.getElementById('gate-google-wrapper');
+      var demoWrap = document.getElementById('gate-demo-wrapper');
+      var deniedBox = document.getElementById('gate-access-denied-box');
+      var loginForm = document.getElementById('gate-login-form');
+      var pinWrapper = document.getElementById('gate-pin-wrapper');
+      var emailFields = document.getElementById('gate-email-fields');
 
+      var isFirebase = !!firebaseState.auth;
+      if (googleWrap) googleWrap.classList.toggle('hidden', !isFirebase);
+      if (demoWrap) demoWrap.classList.toggle('hidden', isFirebase);
+      if (pinWrapper) pinWrapper.classList.toggle('hidden', isFirebase);
+      if (emailFields) emailFields.classList.toggle('hidden', !isFirebase);
+
+      var unlocked = false;
+      var denied = false;
       if (firebaseState.user) {
         if (role === 'owner') {
           unlocked = true;
-        } else {
-          if (gateDesc) gateDesc.textContent = 'Owner Console is restricted to Chris (Owner). Sign in with an Owner account to continue.';
-          if (unlockBtn) unlockBtn.classList.add('hidden');
+        } else if (role) {
+          denied = true;
         }
-      } else {
-        unlocked = !!appState.ownerUnlocked;
-        if (gateDesc) gateDesc.textContent = "Enter Chris's Owner PIN (Demo PIN: 2026) to manage builders, clients, project assignments, and user permissions.";
-        if (unlockBtn) unlockBtn.classList.remove('hidden');
+      } else if (appState.ownerUnlocked) {
+        unlocked = true;
       }
 
+      if (deniedBox) deniedBox.classList.toggle('hidden', !denied);
+      if (loginForm) loginForm.classList.toggle('hidden', denied);
       if (gateEl) gateEl.classList.toggle('hidden', unlocked);
       if (viewEl) viewEl.classList.toggle('hidden', !unlocked);
 
@@ -957,6 +957,41 @@
         loadOwnerUsersList();
       }
     }
+
+    document.getElementById('gate-login-form').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var errEl = document.getElementById('gate-error-msg');
+      errEl.classList.add('hidden');
+
+      if (firebaseState.auth) {
+        var email = document.getElementById('gate-email-input').value.trim();
+        var password = document.getElementById('gate-password-input').value;
+        if (!email || !password) {
+          errEl.textContent = "Please enter Chris's Owner email and password.";
+          errEl.classList.remove('hidden');
+          return;
+        }
+        firebaseState.auth.signInWithEmailAndPassword(email, password).then(function () {
+          showToast('Signed in to Owner Console', 'success');
+        }).catch(function (err) {
+          errEl.textContent = err.message || 'Sign in failed';
+          errEl.classList.remove('hidden');
+        });
+      } else {
+        var pin = document.getElementById('gate-pin-input').value.trim();
+        if (pin === OWNER_DEMO_PIN) {
+          appState.ownerUnlocked = true;
+          appState.demoRole = 'owner';
+          appState.demoUserEmail = 'Chris (Owner)';
+          updateAuthUI();
+          applyOwnerGuard('owner');
+          showToast('Welcome back, Chris — Owner Console unlocked', 'success');
+        } else {
+          errEl.textContent = 'Incorrect PIN. Demo PIN is 2026.';
+          errEl.classList.remove('hidden');
+        }
+      }
+    });
 
     function renderOwnerHeader() {
       var proj = getCurrentProject();
@@ -973,11 +1008,6 @@
       if (headerInitials) headerInitials.textContent = siteLead.initials;
     }
 
-    function getProfilesObj() {
-      return OTI.getProfiles();
-    }
-
-    // Wrap renderOwnerConsole & helpers using live projects/profiles getters
     function renderOwnerConsole() {
       var projects = OTI.getProjects();
       var profiles = OTI.getProfiles();
@@ -1259,21 +1289,6 @@
         });
       }
 
-
-    document.getElementById('owner-pin-form').addEventListener('submit', function (e) {
-      e.preventDefault();
-      var pin = document.getElementById('owner-pin-input').value.trim();
-      var errEl = document.getElementById('owner-pin-error');
-      if (pin === OWNER_DEMO_PIN) {
-        appState.ownerUnlocked = true;
-        errEl.classList.add('hidden');
-        document.getElementById('owner-pin-modal').classList.add('hidden');
-        applyOwnerGuard(firebaseState.userRole);
-        showToast("Welcome back, Chris — Owner Console unlocked", 'success');
-      } else {
-        errEl.classList.remove('hidden');
-      }
-    });
 
     (function () {
           document.getElementById('owner-builder-form').addEventListener('submit', function (e) {
@@ -1571,19 +1586,10 @@
       var projects = OTI.getProjects();
       var profiles = OTI.getProfiles();
       var trigger = e.target.closest('[data-action]');
-      if (!trigger) {
-        if (e.target.id === 'owner-pin-modal') document.getElementById('owner-pin-modal').classList.add('hidden');
-        return;
-      }
+      if (!trigger) return;
       var action = trigger.dataset.action;
 
-      if (action === 'close-owner-pin-modal') {
-        document.getElementById('owner-pin-modal').classList.add('hidden');
-      } else if (action === 'open-owner-pin-modal') {
-        document.getElementById('owner-pin-input').value = '';
-        document.getElementById('owner-pin-error').classList.add('hidden');
-        document.getElementById('owner-pin-modal').classList.remove('hidden');
-      } else if (action === 'refresh-owner-users') {
+      if (action === 'refresh-owner-users') {
         loadOwnerUsersList();
       } else if (action === 'reset-builder-form') {
               document.getElementById('owner-builder-form').reset();

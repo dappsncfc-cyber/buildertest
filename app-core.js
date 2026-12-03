@@ -479,7 +479,9 @@
         lightboxIndex: 0,
         stagedPhotoUrl: null,
         signingVariationId: null,
-        ownerUnlocked: false
+        ownerUnlocked: false,
+        demoRole: null,
+        demoUserEmail: ''
       };
 
       function loadPersistedState() {
@@ -640,16 +642,25 @@
               '<span class="max-w-[130px] truncate">' + escapeHtml(displayLabel) + '</span>' +
             '</span>' +
             '<button type="button" data-action="sign-out" class="px-3 py-2 rounded-xl text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-white border border-slate-700 transition-colors shrink-0">Sign Out</button>';
+        } else if (appState.demoRole) {
+          var demoBadge = appState.demoRole === 'owner' ? 'Owner' : (appState.demoRole === 'builder' ? 'Builder' : 'Client');
+          var demoLabel = appState.demoUserEmail || (demoBadge + ' Demo');
+          area.innerHTML =
+            '<span class="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-medium bg-slate-900 border border-slate-700 text-slate-200">' +
+              '<span class="px-1.5 py-0.5 rounded-md text-[10px] font-bold uppercase border bg-amber-500/20 text-amber-300 border-amber-500/40">' + demoBadge + '</span>' +
+              '<span class="max-w-[130px] truncate">' + escapeHtml(demoLabel) + '</span>' +
+            '</span>' +
+            '<button type="button" data-action="sign-out" class="px-3 py-1.5 lg:py-2 rounded-xl text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-white border border-slate-700 transition-colors shrink-0 whitespace-nowrap">Sign Out</button>';
         } else {
           area.innerHTML =
-            '<button id="btn-auth-open" type="button" data-action="open-auth-modal" class="px-3 py-1.5 lg:py-2 rounded-xl text-xs font-semibold bg-amber-700 hover:bg-amber-800 text-white transition-colors shrink-0">Sign In</button>';
+            '<button id="btn-auth-open" type="button" data-action="open-auth-modal" class="px-3 py-1.5 lg:py-2 rounded-xl text-xs font-semibold bg-amber-700 hover:bg-amber-800 text-white transition-colors shrink-0 whitespace-nowrap">Sign In</button>';
         }
 
         var navBuilder = document.getElementById('nav-link-builder');
         var navOwner = document.getElementById('nav-link-owner');
         var resetBtn = document.getElementById('btn-reset-demo');
-        var isClientOnly = !!(firebaseState.user && firebaseState.userRole === 'client');
-        var isBuilderOnly = !!(firebaseState.user && firebaseState.userRole === 'builder');
+        var isClientOnly = !!((firebaseState.user && firebaseState.userRole === 'client') || (!firebaseState.user && appState.demoRole === 'client'));
+        var isBuilderOnly = !!((firebaseState.user && firebaseState.userRole === 'builder') || (!firebaseState.user && appState.demoRole === 'builder'));
         if (navBuilder) navBuilder.classList.toggle('hidden', isClientOnly);
         if (navOwner) navOwner.classList.toggle('hidden', isClientOnly || isBuilderOnly);
         if (resetBtn) resetBtn.classList.toggle('hidden', isClientOnly);
@@ -843,6 +854,9 @@
                 if (role === 'builder' && appState.role === 'owner') {
                   switchRole('builder');
                 }
+                if (typeof global.onOtiRoleGuard === 'function') {
+                  global.onOtiRoleGuard(role);
+                }
                 subscribeToProjects();
                 subscribeToProfiles();
                 subscribeToNotifications();
@@ -853,6 +867,9 @@
             } else {
               firebaseState.userRole = null;
               updateAuthUI();
+              if (typeof global.onOtiRoleGuard === 'function') {
+                global.onOtiRoleGuard(null);
+              }
               subscribeToProjects();
               subscribeToNotifications();
             }
@@ -885,13 +902,13 @@
         if (!btn || !label) return;
         var granted = typeof Notification !== 'undefined' && Notification.permission === 'granted';
         if (granted && (firebaseState.fcmToken || firebaseState.connected)) {
-          btn.className = 'px-3 py-2 rounded-xl text-xs font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 transition-colors shrink-0 inline-flex items-center gap-1.5';
+          btn.className = 'hidden lg:inline-flex px-3 py-2 rounded-xl text-xs font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 transition-colors shrink-0 items-center gap-1.5 whitespace-nowrap';
           label.textContent = 'Alerts On';
         } else if (granted) {
-          btn.className = 'px-3 py-2 rounded-xl text-xs font-semibold bg-amber-500/20 text-amber-300 border border-amber-500/40 transition-colors shrink-0 inline-flex items-center gap-1.5';
+          btn.className = 'hidden lg:inline-flex px-3 py-2 rounded-xl text-xs font-semibold bg-amber-500/20 text-amber-300 border border-amber-500/40 transition-colors shrink-0 items-center gap-1.5 whitespace-nowrap';
           label.textContent = 'Alerts On';
         } else {
-          btn.className = 'px-3 py-2 rounded-xl text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-amber-400 border border-slate-700 transition-colors shrink-0 inline-flex items-center gap-1.5';
+          btn.className = 'hidden lg:inline-flex px-3 py-2 rounded-xl text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-amber-400 border border-slate-700 transition-colors shrink-0 items-center gap-1.5 whitespace-nowrap';
           label.textContent = 'Alerts';
         }
       }
@@ -1389,8 +1406,17 @@
           errBox.classList.remove('hidden');
         });
       } else if (action === 'sign-out') {
-        if (firebaseState.auth) {
+        appState.demoRole = null;
+        appState.demoUserEmail = '';
+        appState.ownerUnlocked = false;
+        if (firebaseState.auth && firebaseState.user) {
           firebaseState.auth.signOut().then(function () { showToast('Signed out', 'info'); });
+        } else {
+          updateAuthUI();
+          if (typeof global.onOtiRoleGuard === 'function') {
+            global.onOtiRoleGuard(null);
+          }
+          showToast('Signed out', 'info');
         }
       } else if (action === 'reset-demo') {
         try { window.localStorage.removeItem(STORAGE_KEY); } catch (err) {}
@@ -1494,6 +1520,7 @@
     attachImageFallbacks: attachImageFallbacks,
     queueNotification: queueNotification,
     renderAll: renderAll,
+    updateAuthUI: updateAuthUI,
     initSharedUI: initSharedUI
   };
 })(window);

@@ -470,6 +470,8 @@
 
       var projects = getDefaultProjects();
 
+      var DEMO_SESSION_KEY = 'oti_demo_session_v1';
+
       var appState = {
         role: 'client',
         projectId: 'proj-1',
@@ -483,6 +485,41 @@
         demoRole: null,
         demoUserEmail: ''
       };
+
+      (function restoreDemoSession() {
+        try {
+          var rawSession = window.sessionStorage.getItem(DEMO_SESSION_KEY);
+          if (rawSession) {
+            var parsedSession = JSON.parse(rawSession);
+            if (parsedSession && parsedSession.role) {
+              appState.demoRole = parsedSession.role;
+              appState.demoUserEmail = parsedSession.email || '';
+              appState.ownerUnlocked = parsedSession.role === 'owner';
+            }
+          }
+        } catch (err) {}
+      })();
+
+      function setDemoSession(role, email) {
+        appState.demoRole = role;
+        appState.demoUserEmail = email || '';
+        appState.ownerUnlocked = role === 'owner';
+        try {
+          window.sessionStorage.setItem(DEMO_SESSION_KEY, JSON.stringify({
+            role: appState.demoRole,
+            email: appState.demoUserEmail
+          }));
+        } catch (err) {}
+      }
+
+      function clearDemoSession() {
+        appState.demoRole = null;
+        appState.demoUserEmail = '';
+        appState.ownerUnlocked = false;
+        try {
+          window.sessionStorage.removeItem(DEMO_SESSION_KEY);
+        } catch (err) {}
+      }
 
       function loadPersistedState() {
         try {
@@ -1406,9 +1443,7 @@
           errBox.classList.remove('hidden');
         });
       } else if (action === 'sign-out') {
-        appState.demoRole = null;
-        appState.demoUserEmail = '';
-        appState.ownerUnlocked = false;
+        clearDemoSession();
         if (firebaseState.auth && firebaseState.user) {
           firebaseState.auth.signOut().then(function () { showToast('Signed out', 'info'); });
         } else {

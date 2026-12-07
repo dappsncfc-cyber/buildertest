@@ -966,16 +966,23 @@
       if (pinWrapper) pinWrapper.classList.toggle('hidden', isFirebase);
       if (emailFields) emailFields.classList.toggle('hidden', !isFirebase);
 
+      if (firebaseState.authResolved && !firebaseState.user) {
+        window.location.href = './index.html';
+        return;
+      }
+
       var unlocked = false;
       var denied = false;
       if (firebaseState.user) {
         if (role === 'owner') {
           unlocked = true;
-        } else if (role) {
-          denied = true;
+        } else if (role === 'builder') {
+          window.location.href = './builder.html';
+          return;
+        } else if (role === 'client') {
+          window.location.href = './index.html';
+          return;
         }
-      } else if (appState.ownerUnlocked) {
-        unlocked = true;
       }
 
       if (deniedBox) deniedBox.classList.toggle('hidden', !denied);

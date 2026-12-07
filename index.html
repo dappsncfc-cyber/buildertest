@@ -68,6 +68,10 @@
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js"></script>
   <style>
+    html, body {
+      overflow-x: hidden;
+      max-width: 100%;
+    }
     body {
       font-family: 'Inter', system-ui, -apple-system, sans-serif;
     }
@@ -270,7 +274,7 @@
   </header>
 
   <!-- TOAST NOTIFICATION CONTAINER -->
-  <div id="toast-container" class="fixed bottom-20 lg:bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none max-w-sm w-full px-4 sm:px-0"></div>
+  <div id="toast-container" class="fixed bottom-20 lg:bottom-4 inset-x-3 sm:inset-x-auto sm:right-4 z-50 flex flex-col gap-2 pointer-events-none sm:max-w-sm"></div>
 
   <!-- MAIN WORKSPACE -->
   <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 pb-24 lg:pb-8">
@@ -305,10 +309,10 @@
           <div class="bg-slate-50 border border-slate-200/90 rounded-2xl p-3.5 sm:p-4 lg:w-80 shrink-0 space-y-2">
             <div class="flex items-baseline justify-between">
               <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Overall Progress</span>
-              <span id="hero-progress-pct" class="text-xl sm:text-2xl font-extrabold text-slate-900">65%</span>
+              <span id="hero-progress-pct" class="text-xl sm:text-2xl font-extrabold text-slate-900">0%</span>
             </div>
             <div class="w-full h-2.5 bg-slate-200 rounded-full overflow-hidden">
-              <div id="hero-progress-bar" class="h-full bg-amber-700 rounded-full transition-all duration-300" style="width: 65%"></div>
+              <div id="hero-progress-bar" class="h-full bg-amber-700 rounded-full transition-all duration-300" style="width: 0%"></div>
             </div>
             <div class="flex items-center justify-between text-xs pt-1 border-t border-slate-200/70">
               <span class="text-slate-500">Live Contract Sum:</span>
@@ -321,7 +325,7 @@
         <div class="pt-4">
           <div class="flex items-center justify-between mb-2.5">
             <span class="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-slate-500">6-Stage Build Roadmap</span>
-            <span id="hero-handover-text" class="text-[11px] sm:text-xs font-medium text-slate-500">Target Handover: 12 Dec 2026</span>
+            <span id="hero-handover-text" class="text-[11px] sm:text-xs font-medium text-slate-500">Target Handover: —</span>
           </div>
           <div id="build-roadmap-stepper" class="flex overflow-x-auto snap-x sm:grid sm:grid-cols-3 lg:grid-cols-6 gap-2.5 pb-1 sm:pb-0"></div>
         </div>
@@ -370,7 +374,7 @@
                   <span id="diary-site-lead-badge" class="px-2.5 py-0.5 rounded-md text-[11px] font-bold uppercase tracking-wider bg-amber-200/70 text-amber-900 border border-amber-300/70">
                     Daily Site Diary — On-Site Lead
                   </span>
-                  <span id="diary-timestamp" class="text-xs text-slate-600 font-medium">24 Nov 2026, 14:40</span>
+                  <span id="diary-timestamp" class="text-xs text-slate-600 font-medium">—</span>
                 </div>
                 <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200">
                   H&amp;S Status: 0 Incidents
@@ -479,7 +483,7 @@
                 <p class="text-slate-700 font-medium">Account Name: <strong class="text-slate-900">Olive Tree Interiors</strong> • Sort Code: <span class="font-mono font-semibold text-slate-900">20-62-53</span> • Account No: <span class="font-mono font-semibold text-slate-900">83941027</span></p>
               </div>
               <span id="bacs-reference-pill" class="px-3 py-1.5 rounded-xl bg-white border border-slate-300 font-mono font-bold text-amber-800 shrink-0 self-start sm:self-center">
-                Ref: WHB-104-2026
+                Loading project details from Firebase...
               </span>
             </div>
 
@@ -1280,7 +1284,7 @@
         return (
           '<div class="flex flex-col ' + (isClient ? 'items-end' : 'items-start') + '">' +
             '<span class="text-[11px] text-slate-400 mb-1 px-1">' + escapeHtml(m.senderName) + ' • ' + escapeHtml(m.time) + '</span>' +
-            '<div class="max-w-[85%] rounded-2xl px-3.5 py-2.5 text-xs sm:text-sm leading-relaxed shadow-xs ' +
+            '<div class="max-w-[85%] rounded-2xl px-3.5 py-2.5 text-xs sm:text-sm leading-relaxed shadow-xs break-words overflow-hidden ' +
               (isClient ? 'bg-slate-900 text-white rounded-br-sm' : 'bg-white text-slate-800 border border-slate-200 rounded-bl-sm') + '">' +
               escapeHtml(m.text) +
               imgHtml +

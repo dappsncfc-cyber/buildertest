@@ -68,6 +68,10 @@
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js"></script>
   <style>
+    html, body {
+      overflow-x: hidden;
+      max-width: 100%;
+    }
     body {
       font-family: 'Inter', system-ui, -apple-system, sans-serif;
     }
@@ -270,7 +274,7 @@
   </header>
 
   <!-- TOAST NOTIFICATION CONTAINER -->
-  <div id="toast-container" class="fixed bottom-20 lg:bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none max-w-sm w-full px-4 sm:px-0"></div>
+  <div id="toast-container" class="fixed bottom-20 lg:bottom-4 inset-x-3 sm:inset-x-auto sm:right-4 z-50 flex flex-col gap-2 pointer-events-none sm:max-w-sm"></div>
 
   <!-- MAIN WORKSPACE -->
   <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 pb-24 lg:pb-8">
@@ -387,7 +391,7 @@
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label for="owner-builder-name" class="block text-xs font-semibold text-slate-700 mb-1">Full Name</label>
-                <input id="owner-builder-name" type="text" placeholder="e.g. Sam Reed" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-sm text-slate-900 focus:outline-none focus:border-amber-500" required />
+                <input id="owner-builder-name" type="text" placeholder="e.g. Site Manager Name" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-sm text-slate-900 focus:outline-none focus:border-amber-500" required />
               </div>
               <div>
                 <label for="owner-builder-title" class="block text-xs font-semibold text-slate-700 mb-1">Role / Title</label>
@@ -479,7 +483,7 @@
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label for="owner-client-address" class="block text-xs font-semibold text-slate-700 mb-1">Property Address &amp; Postcode</label>
-                <input id="owner-client-address" type="text" placeholder="14 Station Road, NR27 9DS" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-sm text-slate-900 focus:outline-none focus:border-amber-500" />
+                <input id="owner-client-address" type="text" placeholder="e.g. 12 High Street, NR27" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-sm text-slate-900 focus:outline-none focus:border-amber-500" />
               </div>
               <div>
                 <label for="owner-client-status" class="block text-xs font-semibold text-slate-700 mb-1">Status</label>
@@ -550,13 +554,13 @@
               <span id="owner-proj-gross-preview" class="text-xs font-bold text-amber-800 bg-amber-50 border border-amber-200 px-2.5 py-0.5 rounded-full">Gross: £78,000 inc. VAT</span>
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-              <div class="sm:col-span-2 lg:col-span-2">
+              <div class="sm:sm:col-span-2 lg:col-span-2">
                 <label for="owner-proj-title" class="block text-xs font-semibold text-slate-700 mb-1">Project Title</label>
                 <input id="owner-proj-title" type="text" placeholder="e.g. Two-Storey Side Extension &amp; Garden Room" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-sm text-slate-900 focus:outline-none focus:border-amber-500" required />
               </div>
               <div>
                 <label for="owner-proj-ref" class="block text-xs font-semibold text-slate-700 mb-1">Contract Ref <span class="text-slate-400 font-normal">(optional)</span></label>
-                <input id="owner-proj-ref" type="text" placeholder="Auto: WHB-2026-XXX" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-sm font-mono text-slate-900 focus:outline-none focus:border-amber-500" />
+                <input id="owner-proj-ref" type="text" placeholder="Auto: OTI-2026-XXX" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-sm font-mono text-slate-900 focus:outline-none focus:border-amber-500" />
               </div>
               <div>
                 <label for="owner-proj-address" class="block text-xs font-semibold text-slate-700 mb-1">Site Address</label>
@@ -700,7 +704,7 @@
         </div>
 
         <div class="p-5 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-          <form id="owner-signoff-form" class="lg:col-span-6 space-y-3.5">
+          <form id="owner-signoff-form" class="lg:col-span-6 min-w-0 space-y-3.5">
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div class="sm:col-span-2">
                 <label for="owner-signoff-title" class="block text-xs font-semibold text-slate-700 mb-1">Sign-Off / Variation Title</label>
@@ -720,7 +724,7 @@
             </button>
           </form>
 
-          <div class="lg:col-span-6 space-y-2.5">
+          <div class="lg:col-span-6 min-w-0 space-y-2.5">
             <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500">Issued Sign-Offs on Selected Project</h4>
             <div id="owner-signoff-list" class="space-y-2 max-h-[260px] overflow-y-auto pr-1">
               <p class="text-xs text-slate-500">No sign-offs issued on this project yet.</p>
@@ -1094,7 +1098,7 @@
         return (
           '<div class="flex flex-col ' + (isOwnerOrBuilder ? 'items-end' : 'items-start') + '">' +
             '<span class="text-[11px] text-slate-400 mb-1 px-1">' + escapeHtml(m.senderName) + ' • ' + escapeHtml(m.time) + '</span>' +
-            '<div class="max-w-[85%] rounded-2xl px-3.5 py-2.5 text-xs sm:text-sm leading-relaxed shadow-xs ' +
+            '<div class="max-w-[85%] rounded-2xl px-3.5 py-2.5 text-xs sm:text-sm leading-relaxed shadow-xs break-words overflow-hidden ' +
               (isOwnerOrBuilder ? 'bg-amber-700 text-white rounded-br-sm' : 'bg-white text-slate-800 border border-slate-200 rounded-bl-sm') + '">' +
               escapeHtml(m.text) +
               imgHtml +
@@ -1651,7 +1655,7 @@
             }
 
             var newId = 'proj-' + Date.now();
-            var newRef = customRef || ('WHB-2026-' + Math.floor(100 + Math.random() * 900));
+            var newRef = customRef || ('OTI-2026-' + Math.floor(100 + Math.random() * 900));
 
             var paymentsList = builderPaymentDrafts.map(function (row, idx) {
               var net = Math.round(Number(row.netAmount || 0));
@@ -1693,12 +1697,12 @@
               },
               {
                 id: 'd-' + Date.now() + '-3',
-                title: 'WHB Public & Employers Liability Insurance.pdf',
+                title: 'Olive Tree Interiors Public & Employers Liability Insurance.pdf',
                 category: 'Certificates',
                 date: 'Today',
                 size: '510 KB',
                 status: 'Verified',
-                ref: 'WHB-INS-2026',
+                ref: 'OTI-INS-2026',
                 summary: '£5,000,000 Public Liability & £10,000,000 Employers Liability cover for Olive Tree Interiors.',
                 financials: 'Policy Active 2026–2027'
               }

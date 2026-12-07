@@ -68,6 +68,10 @@
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js"></script>
   <style>
+    html, body {
+      overflow-x: hidden;
+      max-width: 100%;
+    }
     body {
       font-family: 'Inter', system-ui, -apple-system, sans-serif;
     }
@@ -270,65 +274,12 @@
   </header>
 
   <!-- TOAST NOTIFICATION CONTAINER -->
-  <div id="toast-container" class="fixed bottom-20 lg:bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none max-w-sm w-full px-4 sm:px-0"></div>
+  <div id="toast-container" class="fixed bottom-20 lg:bottom-4 inset-x-3 sm:inset-x-auto sm:right-4 z-50 flex flex-col gap-2 pointer-events-none sm:max-w-sm"></div>
 
   <!-- MAIN WORKSPACE -->
   <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 pb-24 lg:pb-8">
 
-    <!-- LOGIN GATE (REQUIRED BEFORE VIEWING PORTAL) -->
-    <div id="page-login-gate" class="max-w-md mx-auto my-6 sm:my-10 bg-white rounded-3xl border border-slate-200 shadow-sm p-6 sm:p-8 space-y-5">
-      <div class="text-center space-y-2">
-        <img src="./logo.png" alt="Olive Tree Interiors" class="w-16 h-16 rounded-2xl object-cover border-2 border-amber-500/70 shadow-sm mx-auto" />
-        <h2 class="text-xl font-extrabold text-slate-900">Builder Console Sign In</h2>
-        <p id="gate-subtitle" class="text-xs sm:text-sm text-slate-500 leading-relaxed">Sign in with your Builder or On-Site Lead credentials to update progress, upload site photos, and message clients.</p>
-      </div>
-
-      <div id="gate-access-denied-box" class="hidden bg-rose-50 border border-rose-200 text-rose-800 rounded-2xl p-4 text-xs sm:text-sm space-y-3 text-center">
-        <p id="gate-denied-msg" class="font-semibold">Your signed-in account does not have access to this page.</p>
-        <button type="button" data-action="sign-out" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition-colors">
-          Sign Out &amp; Switch Account
-        </button>
-      </div>
-
-      <form id="gate-login-form" class="space-y-3.5">
-        
-        <div id="gate-email-fields" class="space-y-3">
-          <div>
-            <label for="gate-email-input" class="block text-xs font-semibold text-slate-700 mb-1">Email Address</label>
-            <input id="gate-email-input" type="email" autocomplete="email" placeholder="you@example.com" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:border-amber-500" />
-          </div>
-          <div>
-            <label for="gate-password-input" class="block text-xs font-semibold text-slate-700 mb-1">Password</label>
-            <input id="gate-password-input" type="password" autocomplete="current-password" placeholder="••••••••" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:border-amber-500" />
-          </div>
-        </div>
-
-        <p id="gate-error-msg" class="hidden text-xs font-semibold text-rose-600 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2"></p>
-
-        <button type="submit" id="gate-submit-btn" class="w-full py-2.5 rounded-xl bg-amber-700 hover:bg-amber-800 text-white text-sm font-bold shadow-xs transition-colors">
-          Sign In
-        </button>
-      </form>
-
-      <div id="gate-google-wrapper" class="hidden pt-1">
-        <div class="relative flex py-2 items-center">
-          <div class="flex-grow border-t border-slate-200"></div>
-          <span class="flex-shrink mx-3 text-[11px] font-semibold text-slate-400 uppercase">or</span>
-          <div class="flex-grow border-t border-slate-200"></div>
-        </div>
-        <button type="button" data-action="google-signin" class="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition-colors">
-          Continue with Google
-        </button>
-      </div>
-
-      <div id="gate-demo-wrapper" class="hidden pt-2 border-t border-slate-200 space-y-2.5 text-center">
-        <p class="text-xs font-semibold text-amber-800">Firebase is not connected yet.</p>
-        <p class="text-[11px] text-slate-500">Connect your Firebase project config to enable Sign In and live Firestore sync.</p>
-        <button type="button" data-action="open-firebase-modal" class="w-full py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition-colors">
-          Connect Firebase Project
-        </button>
-      </div>
-    </div>
+    
     <!-- ===================================================================
          BUILDER VIEW (ON-SITE LEAD ADMIN)
          =================================================================== -->
@@ -353,7 +304,7 @@
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
 
         <!-- LEFT 7 COLUMNS: 5 SITE ADMIN TOOLS -->
-        <div class="lg:col-span-7 space-y-6">
+        <div class="lg:col-span-7 min-w-0 space-y-6">
 
           <!-- 1. Project Progress % Slider, Phase & Daily Site Diary -->
           <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-xs space-y-4">
@@ -524,7 +475,7 @@
         </div>
 
         <!-- RIGHT 5 COLUMNS: ON-SITE LEAD LIVE CHAT REPLY CONSOLE -->
-        <div class="lg:col-span-5 lg:sticky lg:top-20">
+        <div class="lg:col-span-5 min-w-0 lg:sticky lg:top-20">
           <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden flex flex-col h-[680px]">
             <div class="bg-slate-900 text-white px-5 py-3.5 flex items-center justify-between">
               <div>
@@ -798,42 +749,6 @@
       if (viewEl) viewEl.classList.toggle('hidden', !allowed);
     }
 
-    document.getElementById('gate-login-form').addEventListener('submit', function (e) {
-      e.preventDefault();
-      var email = document.getElementById('gate-email-input').value.trim();
-      var password = document.getElementById('gate-password-input').value;
-      var errEl = document.getElementById('gate-error-msg');
-      errEl.classList.add('hidden');
-
-      if (firebaseState.auth) {
-        if (!email || !password) {
-          errEl.textContent = 'Please enter your builder email and password.';
-          errEl.classList.remove('hidden');
-          return;
-        }
-        firebaseState.auth.signInWithEmailAndPassword(email, password).then(function () {
-          showToast('Signed in to Builder Console', 'success');
-        }).catch(function (err) {
-          errEl.textContent = err.message || 'Sign in failed';
-          errEl.classList.remove('hidden');
-        });
-      } else {
-        errEl.textContent = 'Please connect your Firebase project first.';
-        errEl.classList.remove('hidden');
-      }
-    });
-
-    var demoBuilderBtn = document.getElementById('gate-demo-btn');
-    if (demoBuilderBtn) {
-      demoBuilderBtn.addEventListener('click', function () {
-        OTI.setDemoSession('builder', 'builder@olivetreeinteriors.co.uk');
-        updateAuthUI();
-        applyBuilderGuard('builder');
-        renderAll();
-        showToast('Signed in to Builder Console (Local Demo)', 'success');
-      });
-    }
-
     function renderBuilderConsole() {
       var proj = getCurrentProject();
       if (!proj) {
@@ -901,7 +816,7 @@
         return (
           '<div class="flex flex-col ' + (isBuilder ? 'items-end' : 'items-start') + '">' +
             '<span class="text-[11px] text-slate-400 mb-1 px-1">' + escapeHtml(m.senderName) + ' • ' + escapeHtml(m.time) + '</span>' +
-            '<div class="max-w-[85%] rounded-2xl px-3.5 py-2.5 text-xs sm:text-sm leading-relaxed shadow-xs ' +
+            '<div class="max-w-[85%] rounded-2xl px-3.5 py-2.5 text-xs sm:text-sm leading-relaxed shadow-xs break-words overflow-hidden ' +
               (isBuilder ? 'bg-amber-600 text-white rounded-br-sm' : 'bg-white text-slate-800 border border-slate-200 rounded-bl-sm') + '">' +
               escapeHtml(m.text) +
               imgHtml +
@@ -1112,7 +1027,7 @@
               date: '24 Nov 2026',
               size: '840 KB',
               status: 'Verified Today',
-              ref: 'WHB-CERT-' + Math.floor(1000 + Math.random() * 9000),
+              ref: 'OTI-CERT-' + Math.floor(1000 + Math.random() * 9000),
               summary: 'Published by ' + leadInfo.name + ' (' + leadInfo.title + ', Olive Tree Interiors) for ' + proj.address + ', ' + proj.postcode + '.',
               financials: 'Contract Ref: ' + proj.ref + ' • NNDC Building Control Compliant • VAT Reg No: GB 418 7291 04'
             });

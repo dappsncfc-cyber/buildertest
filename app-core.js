@@ -157,6 +157,15 @@
       }
 
       function loadPersistedState() {
+        if (getActiveFirebaseConfig()) {
+          projects = {};
+          profiles = getDefaultProfiles();
+          try {
+            window.localStorage.removeItem(STORAGE_KEY);
+            window.localStorage.removeItem(PROFILES_STORAGE_KEY);
+          } catch (err) {}
+          return;
+        }
         try {
           var raw = window.localStorage.getItem(STORAGE_KEY);
           if (raw) {
@@ -172,6 +181,10 @@
       }
 
       function loadPersistedProfiles() {
+        if (getActiveFirebaseConfig()) {
+          profiles = getDefaultProfiles();
+          return;
+        }
         try {
           var raw = window.localStorage.getItem(PROFILES_STORAGE_KEY);
           if (raw) {

@@ -281,21 +281,8 @@
         <img src="./logo.png" alt="Olive Tree Interiors" class="w-16 h-16 rounded-2xl object-cover border-2 border-amber-500/70 shadow-sm mx-auto" />
         <h2 id="gate-title" class="text-xl font-extrabold text-slate-900">Sign In to Olive Tree Interiors</h2>
         <p id="gate-subtitle" class="text-xs sm:text-sm text-slate-500 leading-relaxed">
-          Choose your portal below and sign in with your email and password.
+          Sign in with your email and password — you will be taken straight to your Client, Builder, or Owner portal.
         </p>
-      </div>
-
-      <!-- Role Selector Tabs on Landing Page -->
-      <div id="gate-role-tabs" class="grid grid-cols-3 gap-1 bg-slate-100 p-1 rounded-xl border border-slate-200">
-        <button type="button" data-gate-role="client" class="py-2 px-2 rounded-lg text-xs font-bold transition-all bg-amber-700 text-white shadow-xs">
-          Client
-        </button>
-        <button type="button" data-gate-role="builder" class="py-2 px-2 rounded-lg text-xs font-semibold transition-all text-slate-600 hover:text-slate-900">
-          Builder
-        </button>
-        <button type="button" data-gate-role="owner" class="py-2 px-2 rounded-lg text-xs font-semibold transition-all text-slate-600 hover:text-slate-900">
-          Owner (Chris)
-        </button>
       </div>
 
       <div id="gate-access-denied-box" class="hidden bg-rose-50 border border-rose-200 text-rose-800 rounded-2xl p-4 text-xs sm:text-sm space-y-3 text-center">
@@ -306,11 +293,6 @@
       </div>
 
       <form id="gate-login-form" class="space-y-3.5">
-        <div id="gate-pin-wrapper" class="hidden space-y-1.5">
-          <label for="gate-pin-input" class="block text-xs font-semibold text-slate-700">Owner PIN (Local Demo Mode: 2026)</label>
-          <input id="gate-pin-input" type="password" inputmode="numeric" placeholder="Enter 4-digit PIN" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:border-amber-500" />
-        </div>
-
         <div id="gate-email-fields" class="space-y-3">
           <div>
             <label for="gate-email-input" class="block text-xs font-semibold text-slate-700 mb-1">Email Address</label>
@@ -325,7 +307,7 @@
         <p id="gate-error-msg" class="hidden text-xs font-semibold text-rose-600 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2"></p>
 
         <button type="submit" id="gate-submit-btn" class="w-full py-2.5 rounded-xl bg-amber-700 hover:bg-amber-800 text-white text-sm font-bold shadow-xs transition-colors">
-          Sign In to Client Portal
+          Sign In
         </button>
       </form>
 
@@ -346,12 +328,6 @@
         <button type="button" data-action="open-firebase-modal" class="w-full py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition-colors">
           Connect Firebase Project
         </button>
-      </div>
-
-      <div class="pt-2 border-t border-slate-100 flex items-center justify-center gap-3 text-[11px] text-slate-500">
-        <a href="./builder.html" class="hover:text-amber-700 font-medium underline">Builder Page</a>
-        <span>•</span>
-        <a href="./owner.html" class="hover:text-amber-700 font-medium underline">Owner Page</a>
       </div>
     </div>
 
@@ -1004,50 +980,6 @@
     var updateAuthUI = OTI.updateAuthUI;
 
 
-    var selectedGateRole = 'client';
-
-    function updateGateRoleUI() {
-      var isFirebase = !!firebaseState.auth;
-      var btns = document.querySelectorAll('#gate-role-tabs [data-gate-role]');
-      btns.forEach(function (btn) {
-        var active = btn.dataset.gateRole === selectedGateRole;
-        btn.className = active
-          ? 'py-2 px-2 rounded-lg text-xs font-bold transition-all bg-amber-700 text-white shadow-xs'
-          : 'py-2 px-2 rounded-lg text-xs font-semibold transition-all text-slate-600 hover:text-slate-900';
-      });
-
-      var titleEl = document.getElementById('gate-title');
-      var subEl = document.getElementById('gate-subtitle');
-      var submitBtn = document.getElementById('gate-submit-btn');
-      var pinWrap = document.getElementById('gate-pin-wrapper');
-      var emailFields = document.getElementById('gate-email-fields');
-      var demoBtn = document.getElementById('gate-demo-btn');
-      var errEl = document.getElementById('gate-error-msg');
-      if (errEl) errEl.classList.add('hidden');
-
-      if (selectedGateRole === 'owner') {
-        if (titleEl) titleEl.textContent = 'Owner Console Sign In (Chris)';
-        if (subEl) subEl.textContent = "Sign in with Chris's Owner email and password to open the Owner Console.";
-        if (submitBtn) submitBtn.textContent = 'Sign In to Owner Console';
-        if (pinWrap) pinWrap.classList.add('hidden');
-        if (emailFields) emailFields.classList.remove('hidden');
-      } else if (selectedGateRole === 'builder') {
-        if (titleEl) titleEl.textContent = 'Builder Console Sign In';
-        if (subEl) subEl.textContent = 'Sign in with your Builder or Site Lead credentials to open the Builder Console.';
-        if (submitBtn) submitBtn.textContent = 'Sign In to Builder Console';
-        if (pinWrap) pinWrap.classList.add('hidden');
-        if (emailFields) emailFields.classList.remove('hidden');
-
-      } else {
-        if (titleEl) titleEl.textContent = 'Client Portal Sign In';
-        if (subEl) subEl.textContent = 'Sign in with your Olive Tree Interiors client email and password to view your project.';
-        if (submitBtn) submitBtn.textContent = 'Sign In to Client Portal';
-        if (pinWrap) pinWrap.classList.add('hidden');
-        if (emailFields) emailFields.classList.remove('hidden');
-
-      }
-    }
-
     function applyClientGuard(role) {
       var gateEl = document.getElementById('page-login-gate');
       var viewEl = document.getElementById('client-view');
@@ -1060,11 +992,7 @@
       if (demoWrap) demoWrap.classList.toggle('hidden', !!firebaseState.auth);
       if (deniedBox) deniedBox.classList.add('hidden');
 
-      if (firebaseState.user) {
-        if (selectedGateRole === 'builder' && (role === 'builder' || role === 'owner')) {
-          window.location.href = './builder.html';
-          return;
-        }
+      if (firebaseState.user && role) {
         if (role === 'owner') {
           window.location.href = './owner.html';
           return;
@@ -1075,19 +1003,11 @@
         }
       }
 
-      var isAuthed = !!((firebaseState.user && role) || appState.demoRole);
+      var isAuthed = !!(firebaseState.user && role === 'client');
       if (gateEl) gateEl.classList.toggle('hidden', isAuthed);
       if (viewEl) viewEl.classList.toggle('hidden', !isAuthed);
       if (mobNav) mobNav.classList.toggle('hidden', !isAuthed);
-      updateGateRoleUI();
     }
-
-    document.querySelectorAll('#gate-role-tabs [data-gate-role]').forEach(function (btn) {
-      btn.addEventListener('click', function () {
-        selectedGateRole = btn.dataset.gateRole;
-        updateGateRoleUI();
-      });
-    });
 
     document.getElementById('gate-login-form').addEventListener('submit', function (e) {
       e.preventDefault();
@@ -1103,35 +1023,16 @@
           return;
         }
         firebaseState.auth.signInWithEmailAndPassword(email, password).then(function () {
-          showToast('Signed in successfully', 'success');
+          showToast('Signing in...', 'success');
         }).catch(function (err) {
           errEl.textContent = err.message || 'Sign in failed';
           errEl.classList.remove('hidden');
         });
       } else {
-        errEl.textContent = 'Please connect your Firebase project first (click "Connect Firebase Project" below).';
+        errEl.textContent = 'Please connect your Firebase project first.';
         errEl.classList.remove('hidden');
       }
     });
-
-    var demoClientBtn = document.getElementById('gate-demo-btn');
-    if (demoClientBtn) {
-      demoClientBtn.addEventListener('click', function () {
-        if (selectedGateRole === 'owner') {
-          OTI.setDemoSession('owner', 'Chris (Owner)');
-          window.location.href = './owner.html';
-        } else if (selectedGateRole === 'builder') {
-          OTI.setDemoSession('builder', 'builder@olivetreeinteriors.co.uk');
-          window.location.href = './builder.html';
-        } else {
-          OTI.setDemoSession('client', 'client@olivetreeinteriors.co.uk');
-          updateAuthUI();
-          applyClientGuard('client');
-          renderAll();
-          showToast('Signed in to Client Portal (Local Demo)', 'success');
-        }
-      });
-    }
 
     function renderClientPortal() {
       var proj = getCurrentProject();
@@ -1139,9 +1040,9 @@
         var hc = document.getElementById('header-context-label');
         if (hc) hc.textContent = 'Client Portal • No Active Projects';
         var ht = document.getElementById('hero-title');
-        if (ht) ht.textContent = 'No Projects Created Yet';
+        if (ht) ht.textContent = 'No Assigned Project Found';
         var hm = document.getElementById('hero-meta');
-        if (hm) hm.textContent = 'Chris can create your first project in the Owner Console (owner.html).';
+        if (hm) hm.textContent = 'Your account is not linked to an active project yet. Please contact Olive Tree Interiors.';
         return;
       }
       var profiles = OTI.getProfiles();

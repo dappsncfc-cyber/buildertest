@@ -424,8 +424,11 @@
 
         firebaseState.unsubscribeProjects = firebaseState.db.collection('projects').onSnapshot(function (snapshot) {
           if (snapshot.empty) {
-            // Seed default projects if Firestore collection is brand new
-            seedProjectsToFirestore(false);
+            projects = {};
+            firebaseState.connected = true;
+            updateDbStatusUI('live', 'Firestore Live');
+            refreshProjectSelector();
+            renderAll();
             return;
           }
           var updated = {};
@@ -510,6 +513,7 @@
           firebaseState.auth = window.firebase.auth();
           firebaseState.db = window.firebase.firestore();
           firebaseState.configured = true;
+          updateDbStatusUI('auth-required', 'Sign In to Sync');
 
           firebaseState.auth.onAuthStateChanged(function (user) {
             firebaseState.user = user;

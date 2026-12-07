@@ -1234,7 +1234,11 @@
 
         var assignmentsList = document.getElementById('owner-project-assignments-list');
         if (assignmentsList) {
-          assignmentsList.innerHTML = Object.keys(projects).map(function (pid) {
+          var projKeys = Object.keys(projects);
+          if (!projKeys.length) {
+            assignmentsList.innerHTML = '<p class="text-xs text-slate-500 col-span-1 lg:col-span-2">No jobs created yet — create a project below, then select a job and builder above to assign them.</p>';
+          } else {
+            assignmentsList.innerHTML = projKeys.map(function (pid) {
             var p = projects[pid];
             var stageObj = BUILD_STAGES.find(function (s) { return s.num === p.activeStage; }) || BUILD_STAGES[0];
             var assignedIds = Array.isArray(p.assignedBuilders) ? p.assignedBuilders : [];
@@ -1304,6 +1308,7 @@
               '</div>'
             );
           }).join('');
+          }
         }
 
         renderProjectBuilderControls();

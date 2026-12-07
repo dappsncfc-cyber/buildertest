@@ -1271,6 +1271,7 @@
 
     window.addEventListener('resize', initMobileInstallPrompt);
 
+    initUniversalImageLightbox();
     updateThemeUI();
     updateNotificationBtnUI();
     initFirebaseIfConfigured();
@@ -1278,9 +1279,64 @@
     setTimeout(initMobileInstallPrompt, 400);
   }
 
+  function ensureImageLightbox() {
+    var existing = document.getElementById('oti-image-lightbox');
+    if (existing) return existing;
+    var el = document.createElement('div');
+    el.id = 'oti-image-lightbox';
+    el.className = 'fixed inset-0 z-[70] hidden bg-slate-950/95 backdrop-blur-sm flex flex-col items-center justify-center p-3 sm:p-6';
+    el.innerHTML =
+      '<div class="w-full max-w-4xl flex items-center justify-between gap-3 mb-3">' +
+        '<p id="oti-lightbox-caption" class="text-xs sm:text-sm font-semibold text-slate-200 truncate">Image Preview</p>' +
+        '<button id="oti-lightbox-close" type="button" aria-label="Close image" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs sm:text-sm font-bold border border-slate-700 shrink-0">&times; Close</button>' +
+      '</div>' +
+      '<div class="flex-1 flex items-center justify-center w-full max-w-4xl min-h-0">' +
+        '<img id="oti-lightbox-img" src="" alt="Expanded view" class="max-h-[80vh] max-w-full w-auto h-auto rounded-2xl object-contain shadow-2xl border border-slate-800" />' +
+      '</div>';
+    document.body.appendChild(el);
+
+    el.addEventListener('click', function (ev) {
+      if (ev.target === el || ev.target.id === 'oti-lightbox-close') {
+        el.classList.add('hidden');
+      }
+    });
+    document.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Escape' && !el.classList.contains('hidden')) {
+        el.classList.add('hidden');
+      }
+    });
+    return el;
+  }
+
+  function openImageLightbox(src, caption) {
+    if (!src) return;
+    var modal = ensureImageLightbox();
+    var imgEl = document.getElementById('oti-lightbox-img');
+    var capEl = document.getElementById('oti-lightbox-caption');
+    if (imgEl) imgEl.src = src;
+    if (capEl) capEl.textContent = caption || 'Image Preview';
+    modal.classList.remove('hidden');
+  }
+
+  function initUniversalImageLightbox() {
+    document.addEventListener('click', function (e) {
+      var img = e.target.closest('img.site-photo-img, #admin-staged-img');
+      if (!img) return;
+      // If inside Client Portal gallery button, let the gallery lightbox (with Next/Prev) handle it
+      if (img.closest('[data-action="open-photo"]')) return;
+      // Avoid hijacking preset selector buttons
+      if (img.closest('[data-action="apply-photo-preset"]')) return;
+      e.preventDefault();
+      openImageLightbox(img.src, img.alt || 'Site Image');
+    });
+  }
+
   function attachImageFallbacks() {
-    var imgs = document.querySelectorAll('.site-photo-img');
+    var imgs = document.querySelectorAll('.site-photo-img, #admin-staged-img');
     for (var i = 0; i < imgs.length; i++) {
+      if (!imgs[i].closest('[data-action="apply-photo-preset"]')) {
+        imgs[i].classList.add('cursor-zoom-in');
+      }
       if (!imgs[i].dataset.fallbackBound) {
         imgs[i].dataset.fallbackBound = '1';
         imgs[i].addEventListener('error', function () {

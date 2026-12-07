@@ -20,7 +20,7 @@
       var DEFAULT_VAPID_KEY = '';
 
       var PROFILES_STORAGE_KEY = 'whb_profiles_mvp_v1';
-      var OWNER_EMAILS = ['chris@olivetreeinteriors.co.uk'];
+      var OWNER_EMAILS = ['chris@olivetreeinteriors.co.uk', 'info@whitehorsecromer.co.uk'];
       var OWNER_DEMO_PIN = '2026';
 
       var firebaseState = {

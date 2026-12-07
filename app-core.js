@@ -537,7 +537,20 @@
           }, { merge: true }).catch(function () {});
           return Promise.resolve('owner');
         }
-        return userRef.get().then(function (doc) {
+        var dirPromise = (profiles.builders && profiles.builders.length)
+          ? Promise.resolve(profiles)
+          : firebaseState.db.collection('profiles').doc('directory').get().then(function (d) {
+              if (d.exists && d.data()) {
+                var pd = d.data();
+                if (Array.isArray(pd.builders) && Array.isArray(pd.clients)) {
+                  profiles = pd;
+                }
+              }
+              return profiles;
+            }).catch(function () { return profiles; });
+
+        return Promise.all([userRef.get(), dirPromise]).then(function (results) {
+          var doc = results[0];
           var isListedBuilder = (profiles.builders || []).some(function (b) {
             return (b.email && b.email.toLowerCase() === emailLower) || (b.authUid && b.authUid === user.uid);
           });

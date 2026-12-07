@@ -181,8 +181,8 @@
 
 <body class="bg-slate-50 text-slate-800 antialiased min-h-screen flex flex-col">
 
-  <!-- TOP CONTROL BAR -->
-  <div class="bg-slate-950 text-white border-b border-slate-800 sticky top-0 z-40 shadow-md">
+  <!-- TOP CONTROL BAR (HIDDEN UNTIL SIGNED IN) -->
+  <div id="top-control-bar" class="hidden bg-slate-950 text-white border-b border-slate-800 sticky top-0 z-40 shadow-md">
     <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-2.5 flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
       <!-- Left Row: DB Status + Project Selector + Mobile Quick Buttons -->
       <div class="flex items-center justify-between gap-2 w-full lg:w-auto min-w-0 flex-1">
@@ -239,8 +239,8 @@
     </div>
   </div>
 
-  <!-- COMPANY BRAND HEADER -->
-  <header class="bg-white border-b border-slate-200 shadow-xs">
+  <!-- COMPANY BRAND HEADER (HIDDEN UNTIL SIGNED IN) -->
+  <header id="company-brand-header" class="hidden bg-white border-b border-slate-200 shadow-xs">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
       <div class="flex items-center gap-3.5 min-w-0">
         <img src="./logo.png" alt="Olive Tree Interiors Logo" class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl object-cover border-2 border-amber-500/70 shadow-sm shrink-0" />
@@ -275,14 +275,12 @@
   <!-- MAIN WORKSPACE -->
   <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 pb-24 lg:pb-8">
 
-    <!-- LOGIN GATE (REQUIRED BEFORE VIEWING PORTAL) -->
-    <div id="page-login-gate" class="max-w-md mx-auto my-6 sm:my-10 bg-white rounded-3xl border border-slate-200 shadow-sm p-6 sm:p-8 space-y-5">
+    <!-- GENERIC SIGN-IN PAGE (MINIMAL) -->
+    <div id="page-login-gate" class="max-w-sm mx-auto my-10 sm:my-16 bg-white rounded-3xl border border-slate-200 shadow-sm p-6 sm:p-8 space-y-5">
       <div class="text-center space-y-2">
         <img src="./logo.png" alt="Olive Tree Interiors" class="w-16 h-16 rounded-2xl object-cover border-2 border-amber-500/70 shadow-sm mx-auto" />
-        <h2 id="gate-title" class="text-xl font-extrabold text-slate-900">Sign In to Olive Tree Interiors</h2>
-        <p id="gate-subtitle" class="text-xs sm:text-sm text-slate-500 leading-relaxed">
-          Sign in with your email and password — you will be taken straight to your Client, Builder, or Owner portal.
-        </p>
+        <h2 id="gate-title" class="text-xl font-extrabold text-slate-900">Olive Tree Interiors</h2>
+        <p id="gate-subtitle" class="text-xs text-slate-500">Sign in to continue</p>
       </div>
 
       <div id="gate-access-denied-box" class="hidden bg-rose-50 border border-rose-200 text-rose-800 rounded-2xl p-4 text-xs sm:text-sm space-y-3 text-center">
@@ -1003,7 +1001,11 @@
         }
       }
 
+      var topBar = document.getElementById('top-control-bar');
+      var brandHeader = document.getElementById('company-brand-header');
       var isAuthed = !!(firebaseState.user && role === 'client');
+      if (topBar) topBar.classList.toggle('hidden', !isAuthed);
+      if (brandHeader) brandHeader.classList.toggle('hidden', !isAuthed);
       if (gateEl) gateEl.classList.toggle('hidden', isAuthed);
       if (viewEl) viewEl.classList.toggle('hidden', !isAuthed);
       if (mobNav) mobNav.classList.toggle('hidden', !isAuthed);

@@ -533,7 +533,7 @@
       <section class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
         <div class="bg-slate-900 text-white px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div>
-            <h3 class="font-bold text-sm sm:text-base">Build New Project (Customisable Tiles)</h3>
+            <h3 id="owner-proj-form-heading" class="font-bold text-sm sm:text-base">Build New Project (Customisable Tiles)</h3>
             <p class="text-xs text-slate-400">Configure every portal tile — Hero, Roadmap, Assigned Team, Site Diary, Payment Schedule &amp; Starter Vault</p>
           </div>
           <button type="button" data-action="reset-project-builder" class="text-xs font-semibold text-amber-400 hover:text-amber-300 self-start sm:self-center">
@@ -542,6 +542,7 @@
         </div>
 
         <form id="owner-project-form" class="p-5 space-y-5">
+          <input type="hidden" id="owner-proj-edit-id" value="" />
           <!-- TILE 1: HERO & CLIENT DETAILS -->
           <div class="border border-slate-200 rounded-2xl p-4 bg-slate-50/70 space-y-3">
             <div class="flex items-center justify-between border-b border-slate-200/80 pb-2">
@@ -678,10 +679,44 @@
           </div>
 
           <div class="flex flex-wrap items-center justify-end gap-2 pt-1">
-            <button type="submit" class="px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold shadow-xs transition-colors">
+            <button id="owner-proj-cancel-edit" type="button" data-action="reset-project-builder" class="hidden px-4 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs sm:text-sm font-semibold transition-colors">
+              Cancel Edit
+            </button>
+            <button id="owner-proj-submit-btn" type="submit" class="px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold shadow-xs transition-colors">
               Create &amp; Publish Full Project
             </button>
           </div>
+        </form>
+      </section>
+
+      <!-- CHRIS OWNER LIVE PROJECT CHAT -->
+      <section id="owner-chat-section" class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden flex flex-col">
+        <div class="bg-slate-900 text-white px-5 py-4 flex items-center justify-between gap-3">
+          <div class="flex items-center gap-3 min-w-0">
+            <div class="w-9 h-9 rounded-full bg-amber-600 text-white font-bold text-xs flex items-center justify-center shrink-0">
+              CO
+            </div>
+            <div class="min-w-0">
+              <h3 class="font-bold text-sm sm:text-base truncate">Live Project Chat (Chris — Owner)</h3>
+              <p id="owner-chat-subtitle" class="text-xs text-slate-400 truncate">Select a project in the top bar to message client &amp; site team</p>
+            </div>
+          </div>
+          <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 shrink-0">Live</span>
+        </div>
+
+        <div id="owner-chat-feed" class="p-4 sm:p-5 space-y-3 max-h-[380px] overflow-y-auto bg-slate-50/70">
+          <p class="text-xs text-slate-500">No messages yet.</p>
+        </div>
+
+        <form id="owner-chat-form" class="p-3.5 sm:p-4 bg-white border-t border-slate-200 flex items-center gap-2">
+          <label for="owner-chat-photo-input" title="Attach photo" class="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer transition-colors shrink-0">
+            📷
+            <input id="owner-chat-photo-input" type="file" accept="image/*" class="hidden" />
+          </label>
+          <input id="owner-chat-input" type="text" placeholder="Message as Chris (Owner)..." class="flex-1 min-w-0 bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-slate-900 focus:outline-none focus:border-amber-500" />
+          <button type="submit" class="px-4 py-2.5 rounded-xl bg-amber-700 hover:bg-amber-800 text-white text-xs sm:text-sm font-bold transition-colors shrink-0">
+            Send
+          </button>
         </form>
       </section>
 
@@ -988,11 +1023,68 @@
       });
     }
 
+    function renderOwnerChat(proj) {
+      var feed = document.getElementById('owner-chat-feed');
+      var sub = document.getElementById('owner-chat-subtitle');
+      if (!feed) return;
+      if (!proj) {
+        if (sub) sub.textContent = 'Create a project to start messaging';
+        feed.innerHTML = '<p class="text-xs text-slate-500">No active project selected.</p>';
+        return;
+      }
+      if (sub) sub.textContent = proj.address + ', ' + proj.postcode + ' • Client: ' + proj.clientName;
+      var msgs = Array.isArray(proj.messages) ? proj.messages : [];
+      if (!msgs.length) {
+        feed.innerHTML = '<p class="text-xs text-slate-500">No messages on this project yet.</p>';
+        return;
+      }
+      feed.innerHTML = msgs.map(function (m) {
+        var isOwnerOrBuilder = m.sender === 'builder' || m.sender === 'owner';
+        var imgHtml = m.imageUrl
+          ? '<img src="' + escapeHtml(m.imageUrl) + '" alt="Attachment" class="site-photo-img mt-2 rounded-xl max-h-40 w-full object-cover border border-white/20" />'
+          : '';
+        return (
+          '<div class="flex flex-col ' + (isOwnerOrBuilder ? 'items-end' : 'items-start') + '">' +
+            '<span class="text-[11px] text-slate-400 mb-1 px-1">' + escapeHtml(m.senderName) + ' • ' + escapeHtml(m.time) + '</span>' +
+            '<div class="max-w-[85%] rounded-2xl px-3.5 py-2.5 text-xs sm:text-sm leading-relaxed shadow-xs ' +
+              (isOwnerOrBuilder ? 'bg-amber-700 text-white rounded-br-sm' : 'bg-white text-slate-800 border border-slate-200 rounded-bl-sm') + '">' +
+              escapeHtml(m.text) +
+              imgHtml +
+            '</div>' +
+          '</div>'
+        );
+      }).join('');
+      attachImageFallbacks();
+      feed.scrollTop = feed.scrollHeight;
+    }
+
+    function sendOwnerChatMessage(text, imageUrl) {
+      var proj = getCurrentProject();
+      if (!proj) {
+        showToast('Create or select a project first', 'info');
+        return;
+      }
+      if (!Array.isArray(proj.messages)) proj.messages = [];
+      proj.messages.push({
+        id: 'm-' + Date.now(),
+        sender: 'builder',
+        senderName: 'Chris (Owner)',
+        text: text,
+        imageUrl: imageUrl || '',
+        time: getNowTime24()
+      });
+      savePersistedState(proj.id);
+      renderOwnerChat(proj);
+      queueNotification('chat', 'client', 'Message from Chris (Owner)', text || 'Sent a photo');
+      showToast('Message sent to ' + proj.clientName, 'success');
+    }
+
     function renderOwnerHeader() {
       var proj = getCurrentProject();
       if (!proj) {
         var hc = document.getElementById('header-context-label');
         if (hc) hc.textContent = "Chris's Owner Console • Ready for Setup";
+        renderOwnerChat(null);
         return;
       }
       var siteLead = getSiteLead(proj);
@@ -1006,6 +1098,7 @@
       }
       var headerInitials = document.getElementById('header-site-lead-initials');
       if (headerInitials) headerInitials.textContent = siteLead.initials;
+      renderOwnerChat(proj);
     }
 
     function renderOwnerConsole() {
@@ -1150,9 +1243,12 @@
                       '<h4 class="font-bold text-sm text-slate-900">' + escapeHtml(p.address + ', ' + p.postcode) + '</h4>' +
                       '<p class="text-xs text-slate-500">' + escapeHtml(p.title) + ' • Client: ' + escapeHtml(p.clientName) + '</p>' +
                     '</div>' +
-                    '<span class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-200 shrink-0">' +
-                      'Stage ' + stageObj.num + ' (' + p.progress + '%)' +
-                    '</span>' +
+                    '<div class="flex items-center gap-1.5 shrink-0">' +
+                      '<span class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-200">' +
+                        'Stage ' + stageObj.num + ' (' + p.progress + '%)' +
+                      '</span>' +
+                      '<button type="button" data-action="edit-project" data-proj-id="' + escapeHtml(pid) + '" class="px-2.5 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-[11px] font-semibold text-slate-700 transition-colors">Edit</button>' +
+                    '</div>' +
                   '</div>' +
                   '<div class="space-y-2">' +
                     (assignedCards || '<p class="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2">No builders currently assigned to this stage.</p>') +
@@ -1529,6 +1625,43 @@
               }
             ] : [];
 
+            var editId = (document.getElementById('owner-proj-edit-id') ? document.getElementById('owner-proj-edit-id').value.trim() : '');
+            if (editId && projects[editId]) {
+              var existing = projects[editId];
+              existing.title = title;
+              existing.address = address;
+              existing.postcode = postcode || existing.postcode || 'NR27';
+              existing.clientName = clientName;
+              existing.ref = customRef || existing.ref;
+              existing.targetHandover = targetHandover || existing.targetHandover;
+              existing.baseContractNet = baseNet;
+              existing.activeStage = activeStage;
+              existing.assignedBuilders = checkedBuilders;
+              existing.progress = progress;
+              existing.weather = weather;
+              existing.tradesOnSite = tradesOnSite;
+              existing.diaryNote = diaryNote;
+              existing.payments = paymentsList;
+              existing.lastUpdated = 'Today, ' + getNowTime24();
+
+              document.getElementById('owner-proj-edit-id').value = '';
+              document.getElementById('owner-proj-form-heading').textContent = 'Build New Project (Customisable Tiles)';
+              document.getElementById('owner-proj-submit-btn').textContent = 'Create & Publish Full Project';
+              document.getElementById('owner-proj-cancel-edit').classList.add('hidden');
+              document.getElementById('owner-project-form').reset();
+              document.getElementById('owner-proj-net').value = '65000';
+              document.getElementById('owner-proj-gross-preview').textContent = 'Gross: £78,000 inc. VAT';
+              document.getElementById('owner-proj-progress').value = '10';
+              document.getElementById('owner-proj-progress-display').textContent = '10%';
+              resetBuilderPayments(65000);
+
+              savePersistedState(editId);
+              refreshProjectSelector();
+              renderOwnerConsole();
+              showToast('Updated live project "' + title + '"', 'success');
+              return;
+            }
+
             projects[newId] = {
               id: newId,
               title: title,
@@ -1665,7 +1798,48 @@
                 renderAll();
                 showToast('Removed ' + (removedBuilder ? removedBuilder.name : 'builder') + ' from ' + remProj.address, 'info');
               }
+            } else if (action === 'edit-project') {
+              var editPid = trigger.dataset.projId;
+              var ep = projects[editPid];
+              if (ep) {
+                document.getElementById('owner-proj-edit-id').value = editPid;
+                document.getElementById('owner-proj-form-heading').textContent = 'Edit Live Project: ' + ep.address;
+                document.getElementById('owner-proj-submit-btn').textContent = 'Update Live Project & Sync';
+                document.getElementById('owner-proj-cancel-edit').classList.remove('hidden');
+
+                document.getElementById('owner-proj-title').value = ep.title || '';
+                document.getElementById('owner-proj-ref').value = ep.ref || '';
+                document.getElementById('owner-proj-address').value = ep.address || '';
+                document.getElementById('owner-proj-postcode').value = ep.postcode || '';
+                document.getElementById('owner-proj-client-name').value = ep.clientName || '';
+                document.getElementById('owner-proj-net').value = String(ep.baseContractNet || 65000);
+                document.getElementById('owner-proj-gross-preview').textContent = 'Gross: ' + formatGBP(Math.round((ep.baseContractNet || 65000) * 1.2)) + ' inc. VAT';
+                document.getElementById('owner-proj-handover').value = ep.targetHandover || '';
+                document.getElementById('owner-proj-stage').value = String(ep.activeStage || 1);
+                document.getElementById('owner-proj-progress').value = String(ep.progress || 0);
+                document.getElementById('owner-proj-progress-display').textContent = (ep.progress || 0) + '%';
+                document.getElementById('owner-proj-weather').value = ep.weather || '';
+                document.getElementById('owner-proj-trades').value = ep.tradesOnSite || '';
+                document.getElementById('owner-proj-diary').value = ep.diaryNote || '';
+
+                var assignedSet = Array.isArray(ep.assignedBuilders) ? ep.assignedBuilders : [];
+                document.querySelectorAll('input[name="owner-proj-builder-chk"]').forEach(function (chk) {
+                  chk.checked = assignedSet.indexOf(chk.value) !== -1;
+                });
+
+                if (Array.isArray(ep.payments) && ep.payments.length) {
+                  builderPayments = ep.payments.map(function (pm) { return Object.assign({}, pm); });
+                  renderBuilderPaymentsList();
+                }
+
+                document.getElementById('owner-project-form').scrollIntoView({ behavior: 'smooth', block: 'start' });
+                showToast('Loaded "' + ep.address + '" into Project Editor', 'info');
+              }
             } else if (action === 'reset-project-builder') {
+              document.getElementById('owner-proj-edit-id').value = '';
+              document.getElementById('owner-proj-form-heading').textContent = 'Build New Project (Customisable Tiles)';
+              document.getElementById('owner-proj-submit-btn').textContent = 'Create & Publish Full Project';
+              document.getElementById('owner-proj-cancel-edit').classList.add('hidden');
               document.getElementById('owner-project-form').reset();
               document.getElementById('owner-proj-net').value = '65000';
               document.getElementById('owner-proj-gross-preview').textContent = 'Gross: £78,000 inc. VAT';
@@ -1707,6 +1881,24 @@
           showToast('Could not update role: ' + err.message, 'info');
         });
       }
+    });
+
+    document.getElementById('owner-chat-form').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var input = document.getElementById('owner-chat-input');
+      var text = input.value.trim();
+      if (!text) return;
+      input.value = '';
+      sendOwnerChatMessage(text, '');
+    });
+
+    document.getElementById('owner-chat-photo-input').addEventListener('change', function (e) {
+      var file = e.target.files[0];
+      if (!file) return;
+      compressImageFile(file, 900, 0.78, function (dataUrl) {
+        sendOwnerChatMessage('Shared a project photo:', dataUrl);
+      });
+      e.target.value = '';
     });
 
     window.onOtiRoleGuard = applyOwnerGuard;

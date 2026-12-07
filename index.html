@@ -1642,6 +1642,27 @@
         clearSignatureCanvas();
       } else if (action === 'approve-var-direct') {
         openSignModal(trigger.dataset.varId);
+      } else if (action === 'confirm-bacs') {
+        var projBacs = getCurrentProject();
+        if (!projBacs) return;
+        var payItem = (projBacs.payments || []).find(function (p) { return p.id === trigger.dataset.payId; });
+        if (payItem && payItem.status !== 'Paid') {
+          var bacsTime = getNowTime24();
+          payItem.status = 'Paid';
+          payItem.paidAt = 'Today, ' + bacsTime;
+          if (!Array.isArray(projBacs.messages)) projBacs.messages = [];
+          projBacs.messages.push({
+            id: 'm-' + Date.now(),
+            sender: 'client',
+            senderName: projBacs.clientName,
+            text: '✓ BACS PAYMENT SENT: Confirmed ' + formatGBP(payItem.grossAmount || 0) + ' inc. VAT for "' + payItem.stage + '" (Ref: ' + (payItem.ref || 'BACS') + ').',
+            time: bacsTime
+          });
+          savePersistedState(projBacs.id);
+          renderAll();
+          queueNotification('payment', 'builder', 'BACS Payment Confirmed — ' + projBacs.address, projBacs.clientName + ' confirmed ' + formatGBP(payItem.grossAmount || 0) + ' for ' + payItem.stage);
+          showToast('BACS transfer confirmed for ' + payItem.stage, 'success');
+        }
       }
     });
 

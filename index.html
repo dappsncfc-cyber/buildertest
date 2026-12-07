@@ -1061,11 +1061,15 @@
       if (deniedBox) deniedBox.classList.add('hidden');
 
       if (firebaseState.user) {
-        if (selectedGateRole === 'owner' && role === 'owner') {
+        if (selectedGateRole === 'builder' && (role === 'builder' || role === 'owner')) {
+          window.location.href = './builder.html';
+          return;
+        }
+        if (role === 'owner') {
           window.location.href = './owner.html';
           return;
         }
-        if (selectedGateRole === 'builder' && (role === 'builder' || role === 'owner')) {
+        if (role === 'builder') {
           window.location.href = './builder.html';
           return;
         }

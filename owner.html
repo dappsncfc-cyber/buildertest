@@ -1244,11 +1244,14 @@
                       '<h4 class="font-bold text-sm text-slate-900">' + escapeHtml(p.address + ', ' + p.postcode) + '</h4>' +
                       '<p class="text-xs text-slate-500">' + escapeHtml(p.title) + ' • Client: ' + escapeHtml(p.clientName) + '</p>' +
                     '</div>' +
-                    '<div class="flex items-center gap-1.5 shrink-0">' +
+                    '<div class="flex flex-wrap items-center justify-end gap-1.5 shrink-0">' +
+                      (p.archived ? '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-200 text-slate-700 uppercase">Archived</span>' : '') +
                       '<span class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-200">' +
                         'Stage ' + stageObj.num + ' (' + p.progress + '%)' +
                       '</span>' +
                       '<button type="button" data-action="edit-project" data-proj-id="' + escapeHtml(pid) + '" class="px-2.5 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-[11px] font-semibold text-slate-700 transition-colors">Edit</button>' +
+                      '<button type="button" data-action="toggle-archive-project" data-proj-id="' + escapeHtml(pid) + '" class="px-2.5 py-1 rounded-lg border border-amber-300 bg-amber-50 hover:bg-amber-100 text-[11px] font-semibold text-amber-800 transition-colors">' + (p.archived ? 'Restore' : 'Archive') + '</button>' +
+                      '<button type="button" data-action="delete-project" data-proj-id="' + escapeHtml(pid) + '" class="px-2.5 py-1 rounded-lg border border-rose-200 bg-white hover:bg-rose-50 text-[11px] font-semibold text-rose-700 transition-colors">Delete</button>' +
                     '</div>' +
                   '</div>' +
                   '<div class="space-y-2">' +
@@ -1806,6 +1809,28 @@
                 renderAll();
                 showToast('Removed ' + (removedBuilder ? removedBuilder.name : 'builder') + ' from ' + remProj.address, 'info');
               }
+            } else if (action === 'toggle-archive-project') {
+              var archPid = trigger.dataset.projId;
+              var archProj = projects[archPid];
+              if (archProj) {
+                archProj.archived = !archProj.archived;
+                savePersistedState(archPid);
+                refreshProjectSelector();
+                renderOwnerConsole();
+                renderOwnerHeader();
+                showToast((archProj.archived ? 'Archived' : 'Restored') + ' project: ' + archProj.address, 'info');
+              }
+            } else if (action === 'delete-project') {
+              var delPid = trigger.dataset.projId;
+              var delProj = projects[delPid];
+              if (delProj && window.confirm('Permanently delete "' + delProj.address + '"? This will remove the project from Firebase Firestore and cannot be undone.')) {
+                var delAddr = delProj.address;
+                OTI.deleteProjectFromFirestore(delPid);
+                refreshProjectSelector();
+                renderOwnerConsole();
+                renderOwnerHeader();
+                showToast('Deleted project: ' + delAddr, 'info');
+              }
             } else if (action === 'edit-project') {
               var editPid = trigger.dataset.projId;
               var ep = projects[editPid];
@@ -1903,7 +1928,7 @@
     document.getElementById('owner-chat-photo-input').addEventListener('change', function (e) {
       var file = e.target.files[0];
       if (!file) return;
-      compressImageFile(file, 900, 0.78, function (dataUrl) {
+      compressImageFile(file, 720, 0.65, function (dataUrl) {
         sendOwnerChatMessage('Shared a project photo:', dataUrl);
       });
       e.target.value = '';

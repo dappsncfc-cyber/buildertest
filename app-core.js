@@ -215,7 +215,8 @@
           var pid = targetProjectId || appState.projectId;
           var projData = projects[pid];
           if (projData) {
-            firebaseState.db.collection('projects').doc(pid).set(projData, { merge: true }).catch(function (err) {
+            var cleanPayload = JSON.parse(JSON.stringify(projData));
+            firebaseState.db.collection('projects').doc(pid).set(cleanPayload, { merge: true }).catch(function (err) {
               console.warn('Firestore write error:', err);
               if (err && err.code === 'permission-denied') {
                 showToast(firebaseState.user
@@ -226,6 +227,20 @@
               }
             });
           }
+        }
+      }
+
+      function deleteProjectFromFirestore(pid) {
+        if (!pid) return;
+        delete projects[pid];
+        try {
+          window.localStorage.setItem(STORAGE_KEY, JSON.stringify(projects));
+        } catch (err) {}
+        if (firebaseState.db && firebaseState.configured) {
+          firebaseState.db.collection('projects').doc(pid).delete().catch(function (err) {
+            console.warn('Firestore delete error:', err);
+            showToast('Could not delete project from Firestore: ' + (err && err.message ? err.message : 'Unknown error'), 'info');
+          });
         }
       }
 
@@ -349,7 +364,11 @@
 
       function getVisibleProjectKeys() {
         var allKeys = Object.keys(projects);
-        if (firebaseState.user && firebaseState.userRole === 'client') {
+        var role = firebaseState.userRole;
+        var activeKeys = (role === 'owner')
+          ? allKeys
+          : allKeys.filter(function (k) { return !(projects[k] && projects[k].archived); });
+        if (firebaseState.user && role === 'client') {
           var emailLower = (firebaseState.user.email || '').toLowerCase();
           var uid = firebaseState.user.uid;
           var allowed = {};
@@ -363,15 +382,15 @@
               allowed[c.projectId] = true;
             }
           });
-          allKeys.forEach(function (k) {
+          activeKeys.forEach(function (k) {
             var p = projects[k];
             if (p && p.clientEmail && p.clientEmail.toLowerCase() === emailLower) {
               allowed[k] = true;
             }
           });
-          return allKeys.filter(function (k) { return !!allowed[k]; });
+          return activeKeys.filter(function (k) { return !!allowed[k]; });
         }
-        return allKeys;
+        return activeKeys;
       }
 
       function refreshProjectSelector() {
@@ -386,7 +405,8 @@
         }
         select.innerHTML = keys.map(function (k) {
           var p = projects[k];
-          return '<option value="' + escapeHtml(k) + '">' + escapeHtml(p.address + ', ' + p.postcode + ' — ' + p.title) + '</option>';
+          var archTag = p.archived ? '[Archived] ' : '';
+          return '<option value="' + escapeHtml(k) + '">' + escapeHtml(archTag + p.address + ', ' + p.postcode + ' — ' + p.title) + '</option>';
         }).join('');
         if (keys.indexOf(currentVal) !== -1 && projects[currentVal]) {
           select.value = currentVal;
@@ -1258,6 +1278,7 @@
     getDefaultProfiles: getDefaultProfiles,
     loadPersistedState: loadPersistedState,
     savePersistedState: savePersistedState,
+    deleteProjectFromFirestore: deleteProjectFromFirestore,
     loadPersistedProfiles: loadPersistedProfiles,
     savePersistedProfiles: savePersistedProfiles,
     getCurrentProject: getCurrentProject,

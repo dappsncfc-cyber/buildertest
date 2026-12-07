@@ -958,6 +958,7 @@
     var firebaseState = OTI.firebaseState;
     var BUILD_STAGES = OTI.BUILD_STAGES;
     var PHOTO_PRESETS = OTI.PHOTO_PRESETS;
+    var FALLBACK_IMAGE_URI = OTI.FALLBACK_IMAGE_URI;
     var SITE_LEAD_AUTO_REPLIES = OTI.SITE_LEAD_AUTO_REPLIES;
     var OWNER_DEMO_PIN = OTI.OWNER_DEMO_PIN;
     var getCurrentProject = OTI.getCurrentProject;
@@ -1568,7 +1569,7 @@
     document.getElementById('client-chat-photo-input').addEventListener('change', function (e) {
       var file = e.target.files[0];
       if (!file) return;
-      compressImageFile(file, 900, 0.78, function (dataUrl) {
+      compressImageFile(file, 720, 0.65, function (dataUrl) {
         sendChatMessage('client', 'Shared an image from site/home:', dataUrl);
       });
       e.target.value = '';

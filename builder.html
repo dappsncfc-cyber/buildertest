@@ -744,6 +744,7 @@
     var firebaseState = OTI.firebaseState;
     var BUILD_STAGES = OTI.BUILD_STAGES;
     var PHOTO_PRESETS = OTI.PHOTO_PRESETS;
+    var VERIFIED_PHOTOS = OTI.VERIFIED_PHOTOS;
     var SITE_LEAD_AUTO_REPLIES = OTI.SITE_LEAD_AUTO_REPLIES;
     var OWNER_DEMO_PIN = OTI.OWNER_DEMO_PIN;
     var getCurrentProject = OTI.getCurrentProject;
@@ -970,7 +971,7 @@
     document.getElementById('builder-chat-photo-input').addEventListener('change', function (e) {
       var file = e.target.files[0];
       if (!file) return;
-      compressImageFile(file, 900, 0.78, function (dataUrl) {
+      compressImageFile(file, 720, 0.65, function (dataUrl) {
         sendBuilderChatMessage('Site progress snapshot:', dataUrl);
       });
       e.target.value = '';
@@ -979,7 +980,7 @@
           document.getElementById('admin-photo-file').addEventListener('change', function (e) {
             var file = e.target.files[0];
             if (!file) return;
-            compressImageFile(file, 1200, 0.78, function (dataUrl) {
+            compressImageFile(file, 720, 0.65, function (dataUrl) {
               appState.stagedPhotoUrl = dataUrl;
               var previewBox = document.getElementById('admin-staged-preview');
               document.getElementById('admin-staged-img').src = dataUrl;
@@ -992,6 +993,7 @@
           document.getElementById('admin-photo-form').addEventListener('submit', function (e) {
             e.preventDefault();
             var proj = getCurrentProject();
+            if (!proj) { showToast('No active project selected', 'info'); return; }
             var phase = document.getElementById('admin-photo-phase').value;
             var caption = document.getElementById('admin-photo-caption').value.trim();
             if (!caption) return;
@@ -1021,6 +1023,7 @@
           document.getElementById('admin-variation-form').addEventListener('submit', function (e) {
             e.preventDefault();
             var proj = getCurrentProject();
+            if (!proj) { showToast('No active project selected', 'info'); return; }
             var title = document.getElementById('admin-var-title').value.trim();
             var netAmount = parseFloat(document.getElementById('admin-var-net').value);
             var desc = document.getElementById('admin-var-desc').value.trim();
@@ -1068,6 +1071,7 @@
           document.getElementById('admin-doc-form').addEventListener('submit', function (e) {
             e.preventDefault();
             var proj = getCurrentProject();
+            if (!proj) { showToast('No active project selected', 'info'); return; }
             var titleInput = document.getElementById('admin-doc-title');
             var category = document.getElementById('admin-doc-category').value;
             var rawTitle = titleInput.value.trim();
@@ -1104,6 +1108,7 @@
       var action = trigger.dataset.action;
       if (action === 'save-progress') {
         var projSave = getCurrentProject();
+        if (!projSave) { showToast('No active project selected', 'info'); return; }
         projSave.activeStage = parseInt(document.getElementById('admin-stage-select').value, 10) || 1;
         projSave.progress = parseInt(document.getElementById('admin-progress-slider').value, 10) || 0;
         var leadVal = document.getElementById('admin-site-lead-input').value.trim();
@@ -1123,7 +1128,7 @@
         var idx = parseInt(trigger.dataset.presetIndex, 10);
         var preset = PHOTO_PRESETS[idx];
         if (preset) {
-          appState.stagedPhotoDataUrl = preset.url;
+          appState.stagedPhotoUrl = preset.url;
           document.getElementById('admin-photo-phase').value = preset.phase;
           document.getElementById('admin-photo-caption').value = preset.caption;
           var previewBox = document.getElementById('admin-staged-preview');

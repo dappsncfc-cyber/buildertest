@@ -1623,6 +1623,10 @@
 
       function sendChatMessage(senderRole, text, imageUrl) {
         var proj = getCurrentProject();
+        if (!proj) {
+          showToast('No active project selected', 'info');
+          return;
+        }
         var siteLead = getSiteLead(proj);
         var nowTime = getNowTime24();
         proj.messages.push({
@@ -1634,34 +1638,13 @@
           time: nowTime
         });
         savePersistedState();
-        renderChats(proj);
+        renderClientChat(proj);
         queueNotification(
           'chat',
           senderRole === 'builder' ? 'client' : 'builder',
           (senderRole === 'builder' ? siteLead.name : proj.clientName) + ' — ' + proj.address,
           text
         );
-
-        if (senderRole === 'builder') {
-          showToast('Reply sent to ' + proj.clientName, 'success');
-        } else if (!firebaseState.connected) {
-          var typingBar = document.getElementById('client-typing-bar');
-          typingBar.classList.remove('hidden');
-          setTimeout(function () {
-            typingBar.classList.add('hidden');
-            var replyText = SITE_LEAD_AUTO_REPLIES[siteLeadReplyCursor % SITE_LEAD_AUTO_REPLIES.length];
-            siteLeadReplyCursor++;
-            proj.messages.push({
-              id: 'm-' + Date.now(),
-              sender: 'builder',
-              senderName: siteLead.name,
-              text: replyText,
-              time: getNowTime24()
-            });
-            savePersistedState();
-            renderChats(proj);
-          }, 850);
-        }
       }
 
 

@@ -1397,6 +1397,101 @@
     }
   }
 
+  var weatherCache = {};
+
+  function describeWmoWeatherCode(code) {
+    if (code === 0) return 'Clear';
+    if (code === 1) return 'Mainly Clear';
+    if (code === 2) return 'Partly Cloudy';
+    if (code === 3) return 'Overcast';
+    if (code === 45 || code === 48) return 'Foggy';
+    if (code === 51 || code === 53 || code === 55) return 'Drizzle';
+    if (code === 56 || code === 57) return 'Freezing Drizzle';
+    if (code === 61) return 'Light Rain';
+    if (code === 63) return 'Rain';
+    if (code === 65) return 'Heavy Rain';
+    if (code === 66 || code === 67) return 'Freezing Rain';
+    if (code === 71 || code === 73 || code === 75 || code === 77) return 'Snow';
+    if (code === 80 || code === 81 || code === 82) return 'Showers';
+    if (code === 85 || code === 86) return 'Snow Showers';
+    if (code === 95 || code === 96 || code === 99) return 'Thunderstorm';
+    return 'Fair';
+  }
+
+  function describeWindSpeedMph(mph) {
+    if (mph < 4) return 'Calm';
+    if (mph < 10) return 'Light Breeze (' + Math.round(mph) + ' mph)';
+    if (mph < 19) return 'Moderate Breeze (' + Math.round(mph) + ' mph)';
+    if (mph < 28) return 'Fresh Breeze (' + Math.round(mph) + ' mph)';
+    return 'Strong Wind (' + Math.round(mph) + ' mph)';
+  }
+
+  function fetchWeatherByPostcode(postcode, forceRefresh) {
+    var raw = String(postcode || '').trim().toUpperCase();
+    if (!raw) return Promise.reject(new Error('No postcode provided'));
+
+    var cacheKey = raw.replace(/\s+/g, '');
+    var cached = weatherCache[cacheKey];
+    if (!forceRefresh && cached && (Date.now() - cached.ts) < 15 * 60 * 1000) {
+      return Promise.resolve(cached.data);
+    }
+
+    var compact = raw.replace(/\s+/g, '');
+    var outcode = raw.split(/\s+/)[0] || compact;
+
+    function lookupCoords() {
+      return fetch('https://api.postcodes.io/postcodes/' + encodeURIComponent(compact))
+        .then(function (res) {
+          if (res.ok) return res.json();
+          return fetch('https://api.postcodes.io/outcodes/' + encodeURIComponent(outcode))
+            .then(function (res2) {
+              if (!res2.ok) throw new Error('Postcode not found');
+              return res2.json();
+            });
+        })
+        .then(function (json) {
+          var r = json && json.result;
+          if (!r || typeof r.latitude !== 'number' || typeof r.longitude !== 'number') {
+            throw new Error('Coordinates unavailable for postcode');
+          }
+          return {
+            lat: r.latitude,
+            lon: r.longitude,
+            locationName: r.admin_district || r.parish || (Array.isArray(r.admin_district) ? r.admin_district[0] : '') || raw
+          };
+        });
+    }
+
+    return lookupCoords().then(function (loc) {
+      var wxUrl = 'https://api.open-meteo.com/v1/forecast?latitude=' +
+        encodeURIComponent(loc.lat) + '&longitude=' + encodeURIComponent(loc.lon) +
+        '&current=temperature_2m,weather_code,wind_speed_10m&wind_speed_unit=mph';
+      return fetch(wxUrl).then(function (res) {
+        if (!res.ok) throw new Error('Weather service unavailable');
+        return res.json();
+      }).then(function (wx) {
+        var cur = wx && wx.current;
+        if (!cur || typeof cur.temperature_2m !== 'number') {
+          throw new Error('Weather data unavailable');
+        }
+        var temp = Math.round(cur.temperature_2m);
+        var cond = describeWmoWeatherCode(cur.weather_code);
+        var wind = describeWindSpeedMph(typeof cur.wind_speed_10m === 'number' ? cur.wind_speed_10m : 0);
+        var weatherText = temp + '°C • ' + cond + ', ' + wind;
+        var data = {
+          weatherText: weatherText,
+          temperatureC: temp,
+          condition: cond,
+          windMph: Math.round(cur.wind_speed_10m || 0),
+          postcode: raw,
+          locationName: loc.locationName
+        };
+        weatherCache[cacheKey] = { ts: Date.now(), data: data };
+        return data;
+      });
+    });
+  }
+
   global.OTI = {
     getProjects: function () { return projects; },
     setProjects: function (p) { projects = p; },
@@ -1428,6 +1523,7 @@
     showToast: showToast,
     compressImageFile: compressImageFile,
     uploadFileToFirebase: uploadFileToFirebase,
+    fetchWeatherByPostcode: fetchWeatherByPostcode,
     refreshProjectSelector: refreshProjectSelector,
     provisionFirebaseAuthUser: provisionFirebaseAuthUser,
     seedProjectsToFirestore: seedProjectsToFirestore,

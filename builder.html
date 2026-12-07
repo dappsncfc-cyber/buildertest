@@ -339,8 +339,14 @@
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label for="admin-weather-input" class="block text-xs font-semibold text-slate-700 mb-1.5">North Norfolk Coastal Conditions</label>
+                <div class="flex items-center justify-between gap-2 mb-1.5">
+                  <label for="admin-weather-input" class="block text-xs font-semibold text-slate-700">Site Weather (Auto from Postcode)</label>
+                  <button type="button" data-action="refresh-weather" class="text-[11px] font-semibold text-amber-700 hover:text-amber-800 bg-amber-50 hover:bg-amber-100 border border-amber-200 px-2 py-0.5 rounded-lg transition-colors">
+                    ↻ Refresh
+                  </button>
+                </div>
                 <input id="admin-weather-input" type="text" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2 text-sm text-slate-800 focus:outline-none focus:border-amber-500" />
+                <p id="admin-weather-status" class="text-[11px] text-slate-400 mt-1"></p>
               </div>
               <div>
                 <label for="admin-trades-input" class="block text-xs font-semibold text-slate-700 mb-1.5">Trades On Site Today</label>
@@ -800,8 +806,36 @@
       document.getElementById('admin-diary-input').value = proj.diaryNote;
       document.getElementById('admin-chat-subtitle').textContent = 'Replying to ' + proj.clientName;
 
+      autoPopulateBuilderWeather(proj, false);
       renderBuilderChat(proj);
       renderAdminPhotoPresets();
+    }
+
+    var builderWeatherManualOverride = {};
+    function autoPopulateBuilderWeather(proj, forceRefresh) {
+      if (!proj || !proj.postcode || typeof OTI.fetchWeatherByPostcode !== 'function') return;
+      var pid = appState.activeProjectId;
+      if (!forceRefresh && builderWeatherManualOverride[pid]) return;
+      var inputEl = document.getElementById('admin-weather-input');
+      var statusEl = document.getElementById('admin-weather-status');
+      if (statusEl) statusEl.textContent = 'Checking live weather for ' + proj.postcode + '...';
+      OTI.fetchWeatherByPostcode(proj.postcode, forceRefresh).then(function (data) {
+        if (appState.activeProjectId !== pid) return;
+        if (!forceRefresh && builderWeatherManualOverride[pid]) return;
+        if (inputEl && data && data.weatherText) {
+          inputEl.value = data.weatherText;
+        }
+        if (statusEl) {
+          statusEl.textContent = 'Auto-populated for ' + data.postcode + (data.locationName ? ' (' + data.locationName + ')' : '');
+        }
+        if (forceRefresh) {
+          showToast('Weather updated for ' + data.postcode, 'success');
+        }
+      }).catch(function () {
+        if (statusEl) {
+          statusEl.textContent = 'Using saved weather (live lookup unavailable for ' + proj.postcode + ')';
+        }
+      });
     }
 
     function renderBuilderChat(proj) {
@@ -1097,6 +1131,11 @@
         renderAll();
         queueNotification('diary', 'client', 'Site Diary Updated — ' + projSave.address, projSave.diaryNote);
         showToast('Site progress & diary published to Client Portal', 'success');
+      } else if (action === 'refresh-weather') {
+        var projWx = getCurrentProject();
+        if (!projWx) { showToast('No active project selected', 'info'); return; }
+        delete builderWeatherManualOverride[appState.activeProjectId];
+        autoPopulateBuilderWeather(projWx, true);
       } else if (action === 'apply-photo-preset') {
         var idx = parseInt(trigger.dataset.presetIndex, 10);
         var preset = PHOTO_PRESETS[idx];
@@ -1111,6 +1150,15 @@
         }
       }
     });
+
+    var adminWeatherEl = document.getElementById('admin-weather-input');
+    if (adminWeatherEl) {
+      adminWeatherEl.addEventListener('input', function () {
+        if (appState.activeProjectId) {
+          builderWeatherManualOverride[appState.activeProjectId] = true;
+        }
+      });
+    }
 
     window.onOtiRoleGuard = applyBuilderGuard;
     window.onOtiRender = renderBuilderConsole;

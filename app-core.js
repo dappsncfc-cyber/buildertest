@@ -193,6 +193,13 @@
         if (firebaseState.db && firebaseState.configured) {
           firebaseState.db.collection('profiles').doc('directory').set(profiles, { merge: true }).catch(function (err) {
             console.warn('Firestore profiles write error:', err);
+            if (err && err.code === 'permission-denied') {
+              showToast(firebaseState.user
+                ? 'Firestore permission denied — publish firestore.rules in Firebase Console.'
+                : 'Sign in required to save profiles to Firestore.', 'info');
+            } else {
+              showToast('Profiles sync failed: ' + (err && err.message ? err.message : 'Unknown error'), 'info');
+            }
           });
         }
       }
@@ -211,7 +218,9 @@
             firebaseState.db.collection('projects').doc(pid).set(projData, { merge: true }).catch(function (err) {
               console.warn('Firestore write error:', err);
               if (err && err.code === 'permission-denied') {
-                showToast('Sign in required to save changes to Firestore', 'info');
+                showToast(firebaseState.user
+                  ? 'Firestore permission denied — publish firestore.rules in Firebase Console.'
+                  : 'Sign in required to save changes to Firestore.', 'info');
               } else {
                 showToast('Cloud sync failed: ' + (err && err.message ? err.message : 'Unknown error'), 'info');
               }

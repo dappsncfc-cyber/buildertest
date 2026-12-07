@@ -468,28 +468,33 @@
       }
 
       function loadUserRole(user) {
-        if (!firebaseState.db || !user) return Promise.resolve('client');
+        if (!user) return Promise.resolve('client');
         var emailLower = (user.email || '').toLowerCase();
         var isDesignatedOwner = OWNER_EMAILS.some(function (e) { return e.toLowerCase() === emailLower; });
+        if (!firebaseState.db) return Promise.resolve(isDesignatedOwner ? 'owner' : 'client');
         var userRef = firebaseState.db.collection('users').doc(user.uid);
+        if (isDesignatedOwner) {
+          userRef.set({
+            email: user.email || '',
+            displayName: user.displayName || 'Chris (Owner)',
+            role: 'owner'
+          }, { merge: true }).catch(function () {});
+          return Promise.resolve('owner');
+        }
         return userRef.get().then(function (doc) {
           if (doc.exists && doc.data().role) {
-            if (isDesignatedOwner && doc.data().role !== 'owner') {
-              return userRef.set({ role: 'owner' }, { merge: true }).then(function () { return 'owner'; });
-            }
             return doc.data().role;
           }
-          var defaultRole = isDesignatedOwner ? 'owner' : 'client';
           return userRef.set({
             email: user.email || '',
             displayName: user.displayName || '',
-            role: defaultRole,
+            role: 'client',
             createdAt: new Date().toISOString()
           }, { merge: true }).then(function () {
-            return defaultRole;
+            return 'client';
           });
         }).catch(function () {
-          return isDesignatedOwner ? 'owner' : 'client';
+          return 'client';
         });
       }
 

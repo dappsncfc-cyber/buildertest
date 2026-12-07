@@ -1075,7 +1075,7 @@
         }
       }
 
-      var isAuthed = !!(firebaseState.user || appState.demoRole);
+      var isAuthed = !!((firebaseState.user && role) || appState.demoRole);
       if (gateEl) gateEl.classList.toggle('hidden', isAuthed);
       if (viewEl) viewEl.classList.toggle('hidden', !isAuthed);
       if (mobNav) mobNav.classList.toggle('hidden', !isAuthed);

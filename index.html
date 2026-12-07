@@ -189,14 +189,13 @@
         <div class="flex items-center gap-2.5 min-w-0 flex-1">
           <button id="db-status-pill" type="button" data-action="open-firebase-modal" title="Configure Firebase Firestore connection" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-500/20 text-amber-400 border border-amber-500/30 hover:bg-amber-500/30 tracking-wider uppercase transition-colors cursor-pointer shrink-0 whitespace-nowrap">
             <span id="db-status-dot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse shrink-0"></span>
-            <span id="db-status-text" class="hidden sm:inline whitespace-nowrap">Local Demo</span>
+            <span id="db-status-text" class="hidden sm:inline whitespace-nowrap">Setup Required</span>
           </button>
 
           <div class="flex items-center gap-2 min-w-0 flex-1 sm:flex-initial">
             <label for="project-selector" class="text-xs text-slate-400 hidden sm:inline font-medium shrink-0">Project:</label>
             <select id="project-selector" class="w-full sm:w-auto max-w-[175px] sm:max-w-[280px] lg:max-w-[340px] truncate bg-slate-900 text-white text-xs sm:text-sm font-medium rounded-xl px-2.5 py-1.5 border border-slate-700 focus:outline-none focus:border-amber-500 cursor-pointer">
-              <option value="proj-1">14 Station Road, NR27 9DS — Rear Kitchen Extension</option>
-              <option value="proj-2">8 Coastguard Cottages, NR27 9BU — Loft Conversion &amp; Dormer</option>
+              <option value="">No projects yet</option>
             </select>
           </div>
         </div>
@@ -236,10 +235,6 @@
             Sign In
           </button>
         </div>
-
-        <button id="btn-reset-demo" type="button" data-action="reset-demo" class="px-3 py-1.5 lg:py-2 rounded-xl text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-amber-400 border border-slate-700 transition-colors shrink-0 whitespace-nowrap">
-          Reset Demo
-        </button>
       </div>
     </div>
   </div>
@@ -346,11 +341,9 @@
       </div>
 
       <div id="gate-demo-wrapper" class="hidden pt-2 border-t border-slate-200 space-y-2.5 text-center">
-        <p class="text-[11px] text-slate-500">Firebase is not connected yet (Local Demo Mode).</p>
-        <button id="gate-demo-btn" type="button" class="w-full py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold transition-colors border border-slate-300">
-          Continue in Local Demo (Client)
-        </button>
-        <button type="button" data-action="open-firebase-modal" class="text-xs font-semibold text-amber-700 hover:text-amber-800 underline">
+        <p class="text-xs font-semibold text-amber-800">Firebase is not connected yet.</p>
+        <p class="text-[11px] text-slate-500">Connect your Firebase project config to enable Sign In and live Firestore sync.</p>
+        <button type="button" data-action="open-firebase-modal" class="w-full py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition-colors">
           Connect Firebase Project
         </button>
       </div>
@@ -886,7 +879,7 @@
         <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
           <div class="flex items-center gap-2">
             <button type="button" data-action="seed-firestore" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-800 transition-colors">
-              Seed Demo Projects
+              Initialize Workspace
             </button>
             <button type="button" data-action="clear-firebase-config" class="px-3 py-2 rounded-xl border border-rose-200 text-xs font-semibold text-rose-700 hover:bg-rose-50 transition-colors">
               Disconnect
@@ -1034,36 +1027,24 @@
 
       if (selectedGateRole === 'owner') {
         if (titleEl) titleEl.textContent = 'Owner Console Sign In (Chris)';
-        if (subEl) subEl.textContent = isFirebase
-          ? "Sign in with Chris's Owner email and password to open the Owner Console."
-          : "Enter Chris's Owner PIN (2026) to open the Owner Console.";
-        if (submitBtn) submitBtn.textContent = isFirebase ? 'Sign In to Owner Console' : 'Unlock Owner Console';
-        if (pinWrap) pinWrap.classList.toggle('hidden', isFirebase);
-        if (emailFields) emailFields.classList.toggle('hidden', !isFirebase);
-        if (demoBtn) {
-          demoBtn.classList.remove('hidden');
-          demoBtn.textContent = 'Continue in Local Demo (Owner - Chris)';
-        }
+        if (subEl) subEl.textContent = "Sign in with Chris's Owner email and password to open the Owner Console.";
+        if (submitBtn) submitBtn.textContent = 'Sign In to Owner Console';
+        if (pinWrap) pinWrap.classList.add('hidden');
+        if (emailFields) emailFields.classList.remove('hidden');
       } else if (selectedGateRole === 'builder') {
         if (titleEl) titleEl.textContent = 'Builder Console Sign In';
         if (subEl) subEl.textContent = 'Sign in with your Builder or Site Lead credentials to open the Builder Console.';
         if (submitBtn) submitBtn.textContent = 'Sign In to Builder Console';
         if (pinWrap) pinWrap.classList.add('hidden');
         if (emailFields) emailFields.classList.remove('hidden');
-        if (demoBtn) {
-          demoBtn.classList.remove('hidden');
-          demoBtn.textContent = 'Continue in Local Demo (Builder)';
-        }
+
       } else {
         if (titleEl) titleEl.textContent = 'Client Portal Sign In';
         if (subEl) subEl.textContent = 'Sign in with your Olive Tree Interiors client email and password to view your project.';
         if (submitBtn) submitBtn.textContent = 'Sign In to Client Portal';
         if (pinWrap) pinWrap.classList.add('hidden');
         if (emailFields) emailFields.classList.remove('hidden');
-        if (demoBtn) {
-          demoBtn.classList.remove('hidden');
-          demoBtn.textContent = 'Continue in Local Demo (Client)';
-        }
+
       }
     }
 
@@ -1124,27 +1105,8 @@
           errEl.classList.remove('hidden');
         });
       } else {
-        if (selectedGateRole === 'owner') {
-          var pin = document.getElementById('gate-pin-input').value.trim();
-          if (pin === OWNER_DEMO_PIN) {
-            OTI.setDemoSession('owner', 'Chris (Owner)');
-            window.location.href = './owner.html';
-          } else {
-            errEl.textContent = 'Incorrect PIN. Demo PIN is 2026.';
-            errEl.classList.remove('hidden');
-          }
-        } else if (selectedGateRole === 'builder') {
-          var bEmail = document.getElementById('gate-email-input').value.trim() || 'builder@olivetreeinteriors.co.uk';
-          OTI.setDemoSession('builder', bEmail);
-          window.location.href = './builder.html';
-        } else {
-          var cEmail = document.getElementById('gate-email-input').value.trim() || 'client@olivetreeinteriors.co.uk';
-          OTI.setDemoSession('client', cEmail);
-          updateAuthUI();
-          applyClientGuard('client');
-          renderAll();
-          showToast('Signed in to Client Portal (Local Demo)', 'success');
-        }
+        errEl.textContent = 'Please connect your Firebase project first (click "Connect Firebase Project" below).';
+        errEl.classList.remove('hidden');
       }
     });
 
@@ -1169,6 +1131,15 @@
 
     function renderClientPortal() {
       var proj = getCurrentProject();
+      if (!proj) {
+        var hc = document.getElementById('header-context-label');
+        if (hc) hc.textContent = 'Client Portal • No Active Projects';
+        var ht = document.getElementById('hero-title');
+        if (ht) ht.textContent = 'No Projects Created Yet';
+        var hm = document.getElementById('hero-meta');
+        if (hm) hm.textContent = 'Chris can create your first project in the Owner Console (owner.html).';
+        return;
+      }
       var profiles = OTI.getProfiles();
       var totals = getContractTotals(proj);
       var activeStageObj = BUILD_STAGES.find(function (s) { return s.num === proj.activeStage; }) || BUILD_STAGES[0];

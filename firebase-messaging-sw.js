@@ -5,12 +5,13 @@ importScripts('https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-com
 // Replace with your Firebase Web App config for production,
 // OR the web app will send its config to the service worker automatically via postMessage.
 var SW_FIREBASE_CONFIG = {
-  apiKey: 'YOUR_API_KEY',
-  authDomain: 'YOUR_PROJECT_ID.firebaseapp.com',
-  projectId: 'YOUR_PROJECT_ID',
-  storageBucket: 'YOUR_PROJECT_ID.appspot.com',
-  messagingSenderId: 'YOUR_SENDER_ID',
-  appId: 'YOUR_APP_ID'
+  apiKey: 'AIzaSyAQv6vTgN1gI1yNMFmFzuUIiSQrPrgE7Q8',
+  authDomain: 'olivetreeinteriors-e7d23.firebaseapp.com',
+  projectId: 'olivetreeinteriors-e7d23',
+  storageBucket: 'olivetreeinteriors-e7d23.firebasestorage.app',
+  messagingSenderId: '648076326793',
+  appId: '1:648076326793:web:e7dc34b7e6635e750cd358',
+  measurementId: 'G-XK2TPC7Z5P'
 };
 
 var messagingInstance = null;

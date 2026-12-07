@@ -924,6 +924,10 @@
 
     function sendBuilderChatMessage(text, imageUrl) {
       var proj = getCurrentProject();
+      if (!proj) {
+        showToast('No active project selected', 'info');
+        return;
+      }
       var siteLead = getSiteLead(proj);
       proj.messages.push({
         id: 'm-' + Date.now(),

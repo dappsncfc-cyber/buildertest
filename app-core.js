@@ -41,46 +41,8 @@
 
       function getDefaultProfiles() {
         return {
-          builders: [
-            {
-              id: 'bld-1',
-              name: 'Chris (Owner)',
-              title: 'Company Director & Owner',
-              email: 'chris@olivetreeinteriors.co.uk',
-              phone: '07700 900100',
-              trade: 'Project Oversight & Contracts',
-              status: 'Active'
-            },
-            {
-              id: 'bld-2',
-              name: 'Sam Reed',
-              title: 'Site Manager',
-              email: 'sam@olivetreeinteriors.co.uk',
-              phone: '07700 900123',
-              trade: 'General Build, Groundworks & Steels',
-              status: 'Active'
-            }
-          ],
-          clients: [
-            {
-              id: 'cli-1',
-              name: 'Sarah & Tom Jenkins',
-              email: 'jenkins.home@example.co.uk',
-              phone: '07700 900456',
-              projectId: 'proj-1',
-              address: '14 Station Road, NR27 9DS',
-              status: 'Active'
-            },
-            {
-              id: 'cli-2',
-              name: 'Eleanor Vance',
-              email: 'eleanor.vance@example.co.uk',
-              phone: '07700 900789',
-              projectId: 'proj-2',
-              address: '8 Coastguard Cottages, NR27 9BU',
-              status: 'Active'
-            }
-          ]
+          builders: [],
+          clients: []
         };
       }
 
@@ -148,324 +110,7 @@
       var siteLeadReplyCursor = 0;
 
       function getDefaultProjects() {
-        return {
-          'proj-1': {
-            id: 'proj-1',
-            title: 'Rear Kitchen Extension & Structural Knock-Through',
-            address: '14 Station Road, North Norfolk',
-            postcode: 'NR27 9DS',
-            ref: 'WHB-104-2026',
-            clientName: 'David & Sarah Mitchell',
-            baseContractNet: 45500,
-            progress: 65,
-            activeStage: 4,
-            assignedBuilders: ['bld-2'],
-            targetHandover: '12 Dec 2026',
-            lastUpdated: '24 Nov 2026, 14:40',
-            weather: '8°C • Crisp & Dry, Light SW Coastal Breeze',
-            tradesOnSite: 'Sam Reed (SM), 2x NICEIC Electricians, 1x Heating Eng.',
-            diaryNote: 'First fix electrics and plumbing completed across the new 300mm cavity wall and 203x203x46 UC RSJ steel opening. Wet underfloor heating loops pressure-tested at 4 bar over 100mm Celotex PIR insulation ahead of Friday morning liquid screed. North Norfolk District Council Building Control passed the pre-screed inspection.',
-            photos: [
-              {
-                id: 'p-101',
-                phase: 'First Fix',
-                caption: 'First fix electrical circuits, consumer unit tails, and kitchen socket back-boxes installed in 300mm cavity wall ahead of plasterboarding.',
-                date: '24 Nov 2026, 11:20',
-                url: VERIFIED_PHOTOS.firstFixElectrics
-              },
-              {
-                id: 'p-102',
-                phase: 'Brickwork & Steels',
-                caption: '300mm cavity brickwork raised to wall-plate height with 203x203x46 UC RSJ steel beam spanning the 4.5m rear kitchen knock-through.',
-                date: '18 Nov 2026, 15:10',
-                url: VERIFIED_PHOTOS.brickworkExtension
-              },
-              {
-                id: 'p-103',
-                phase: 'Roofing',
-                caption: 'C24 timber roof structure cut, strapped, and felted with breathable membrane for full weatherproofing.',
-                date: '12 Nov 2026, 13:45',
-                url: VERIFIED_PHOTOS.timberTrusses
-              },
-              {
-                id: 'p-104',
-                phase: 'Groundworks',
-                caption: '1,000mm deep trench foundations poured with C25 ready-mix concrete and signed off on site by NNDC Building Control.',
-                date: '29 Oct 2026, 10:05',
-                url: VERIFIED_PHOTOS.concreteFoundations
-              }
-            ],
-            documents: [
-              {
-                id: 'd-101',
-                title: 'JCT_Homeowner_Building_Contract_Signed.pdf',
-                category: 'Contracts',
-                date: '05 Oct 2026',
-                size: '2.4 MB',
-                status: 'JCT Signed',
-                ref: 'JCT-HO/C-WHB-104',
-                summary: 'Executed JCT Building Contract for a Homeowner/Occupier covering the single-storey rear kitchen extension and structural knock-through at 14 Station Road, NR27 9DS.',
-                financials: 'Base Net Contract Sum: £45,500.00 • UK VAT @ 20%: £9,100.00 • Base Gross Sum: £54,600.00 inc. VAT'
-              },
-              {
-                id: 'd-102',
-                title: 'NNDC_Building_Control_Initial_Notice.pdf',
-                category: 'Building Control',
-                date: '08 Oct 2026',
-                size: '1.1 MB',
-                status: 'NNDC Approved',
-                ref: 'NNDC-BC-2026/0841',
-                summary: 'North Norfolk District Council Building Control statutory acceptance notice confirming inspection stages (Foundations, DPC, Oversite Insulation, RSJ Steel, Drainage, and Completion).',
-                financials: 'Inspection Log: Foundations, RSJ Steel Beam & Pre-Screed Insulation Passed'
-              },
-              {
-                id: 'd-103',
-                title: 'Structural_Engineer_RSJ_Calculations.pdf',
-                category: 'Structural',
-                date: '11 Oct 2026',
-                size: '4.8 MB',
-                status: 'Stamped & Verified',
-                ref: 'SE-CALCS-14SR-R2',
-                summary: 'Chartered Structural Engineer calculation package specifying the 203x203x46 UC S275 steel beam, 440x215x140mm high-strength concrete padstones, and foundation load bearings.',
-                financials: 'Compliance: Eurocode 3 & UK Building Regulations Approved Document A (Structure)'
-              },
-              {
-                id: 'd-104',
-                title: 'Stage_2_Valuation_Invoice_0042.pdf',
-                category: 'Valuations & Invoices',
-                date: '18 Nov 2026',
-                size: '680 KB',
-                status: 'Due Now',
-                ref: 'INV-WHB-0042',
-                summary: 'Stage 2 interim valuation covering completion of weather-tight roof structure, 203x203x46 UC RSJ steel installation, and first fix electrics & plumbing.',
-                financials: 'Net Valuation: £13,650.00 • UK VAT @ 20%: £2,730.00 • Total Payable via BACS: £16,380.00 inc. VAT'
-              },
-              {
-                id: 'd-105',
-                title: 'NICEIC_Part_P_Electrical_Schedule.pdf',
-                category: 'Certificates',
-                date: '24 Nov 2026',
-                size: '920 KB',
-                status: 'First Fix Logged',
-                ref: 'NICEIC-SCH-7671',
-                summary: 'First fix circuit schedule and SPD/RCBO consumer unit upgrade specification prepared for Part P Building Regulations self-certification upon second fix testing.',
-                financials: 'Standard: BS 7671:2018+A2:2022 (18th Edition IET Wiring Regulations)'
-              }
-            ],
-            variations: [
-              {
-                id: 'var-101',
-                code: 'VAR-01',
-                title: 'Upgrade to Powder-Coated Aluminium Bi-Fold Doors (3.6m)',
-                description: 'Upgrade from standard white uPVC patio sliders to thermally broken RAL 7016 anthracite powder-coated aluminium 3-pane bi-fold doors with flush weathered threshold and Part L solar-control glazing.',
-                netAmount: 1850,
-                vatAmount: 370,
-                grossAmount: 2220,
-                raisedDate: '23 Nov 2026',
-                status: 'Pending Client Approval',
-                signedBy: '',
-                signedAt: ''
-              },
-              {
-                id: 'var-102',
-                code: 'VAR-02',
-                title: 'Additional Underfloor Heating Zone in Utility',
-                description: 'Extend wet underfloor heating manifold by 1 additional circuit into the adjoining utility room with dedicated programmable wall thermostat.',
-                netAmount: 650,
-                vatAmount: 130,
-                grossAmount: 780,
-                raisedDate: '16 Nov 2026',
-                status: 'Approved',
-                signedBy: 'David & Sarah Mitchell',
-                signedAt: '17 Nov 2026, 18:15'
-              }
-            ],
-            payments: [
-              {
-                id: 'pay-101',
-                stage: 'Deposit (15%) — Contract Mobilisation & Materials',
-                netAmount: 6825,
-                grossAmount: 8190,
-                dueDate: '05 Oct 2026',
-                status: 'Paid'
-              },
-              {
-                id: 'pay-102',
-                stage: 'Stage 1 (30%) — Foundations, Brickwork & RSJ Steels',
-                netAmount: 13650,
-                grossAmount: 16380,
-                dueDate: '04 Nov 2026',
-                status: 'Paid'
-              },
-              {
-                id: 'pay-103',
-                stage: 'Stage 2 (30%) — Weathertight Roof & First Fix M&E',
-                netAmount: 13650,
-                grossAmount: 16380,
-                dueDate: '25 Nov 2026',
-                status: 'Due Now'
-              },
-              {
-                id: 'pay-104',
-                stage: 'Stage 3 (25%) — Plastering, Second Fix & Practical Completion',
-                netAmount: 11375,
-                grossAmount: 13650,
-                dueDate: '12 Dec 2026',
-                status: 'Upcoming'
-              }
-            ],
-            messages: [
-              {
-                id: 'm-101',
-                sender: 'builder',
-                senderName: 'Sam Reed',
-                text: 'Morning David & Sarah! Quick update from 14 Station Road: North Norfolk District Council Building Control passed our pre-screed insulation and first fix pipework inspection this morning.',
-                time: '09:15'
-              },
-              {
-                id: 'm-102',
-                sender: 'client',
-                senderName: 'David & Sarah Mitchell',
-                text: 'Morning! Brilliant news on Building Control. Can we double-check the socket heights above the kitchen worktop?',
-                time: '10:42'
-              },
-              {
-                id: 'm-103',
-                sender: 'builder',
-                senderName: 'Sam Reed',
-                text: 'All worktop socket back-boxes are set at 1,150mm AFFL as agreed on the kitchen plan. I have also uploaded VAR-01 for the anthracite aluminium bi-fold doors in your Variations tab.',
-                time: '11:05'
-              }
-            ]
-          },
-
-          'proj-2': {
-            id: 'proj-2',
-            title: 'Loft Conversion & Dormer',
-            address: '8 Coastguard Cottages, North Norfolk',
-            postcode: 'NR27 9BU',
-            ref: 'WHB-108-2026',
-            clientName: 'Eleanor Hughes',
-            baseContractNet: 32000,
-            progress: 35,
-            activeStage: 3,
-            assignedBuilders: ['bld-2'],
-            targetHandover: '22 Jan 2027',
-            lastUpdated: '23 Nov 2026, 16:30',
-            weather: '7°C • Moderate North Sea Breeze, Dry',
-            tradesOnSite: 'Sam Reed (SM), 2x Carpenters, 1x Leadworker',
-            diaryNote: 'Structural C24 timber dormer framing erected and wrapped in breathable roofing membrane with Code 5 milled lead flashings. 150mm Celotex PIR insulation fitted between rafters to achieve Part L thermal U-values. NNDC Building Control inspected the ridge steel beam and trimmer joists.',
-            photos: [
-              {
-                id: 'p-201',
-                phase: 'Roofing',
-                caption: 'C24 graded structural timber dormer framing and roof trusses erected ahead of clay pantile re-tiling.',
-                date: '23 Nov 2026, 15:45',
-                url: VERIFIED_PHOTOS.timberTrusses
-              },
-              {
-                id: 'p-202',
-                phase: 'Brickwork & Steels',
-                caption: 'Gable masonry rebuilt in NHL 3.5 hydraulic lime mortar with padstones bedded for new ridge steel beam.',
-                date: '14 Nov 2026, 12:30',
-                url: VERIFIED_PHOTOS.brickworkExtension
-              }
-            ],
-            documents: [
-              {
-                id: 'd-201',
-                title: 'JCT_Homeowner_Building_Contract_Signed.pdf',
-                category: 'Contracts',
-                date: '19 Oct 2026',
-                size: '2.1 MB',
-                status: 'JCT Signed',
-                ref: 'JCT-HO/C-WHB-108',
-                summary: 'Signed JCT Homeowner Building Contract covering loft conversion, rear dormer construction, and clay pantile re-tiling at 8 Coastguard Cottages, NR27 9BU.',
-                financials: 'Base Net Contract Sum: £32,000.00 • UK VAT @ 20%: £6,400.00 • Base Gross Sum: £38,400.00 inc. VAT'
-              },
-              {
-                id: 'd-202',
-                title: 'NNDC_Building_Control_Initial_Notice.pdf',
-                category: 'Building Control',
-                date: '22 Oct 2026',
-                size: '1.0 MB',
-                status: 'NNDC Approved',
-                ref: 'NNDC-BC-2026/0912',
-                summary: 'North Norfolk District Council Building Control full plans approval covering dormer structural trimmer joists, Part L roof insulation, and fire-escape windows.',
-                financials: 'Inspection Log: Ridge Steel Beam & Dormer Timber Framing Passed'
-              },
-              {
-                id: 'd-203',
-                title: 'Stage_1_Valuation_Invoice_0038.pdf',
-                category: 'Valuations & Invoices',
-                date: '26 Oct 2026',
-                size: '610 KB',
-                status: 'Due Now',
-                ref: 'INV-WHB-0038',
-                summary: 'Stage 1 interim valuation covering perimeter scaffolding, roof strip, and structural ridge steel installation at 8 Coastguard Cottages.',
-                financials: 'Net Valuation: £9,600.00 • UK VAT @ 20%: £1,920.00 • Total Payable via BACS: £11,520.00 inc. VAT'
-              }
-            ],
-            variations: [
-              {
-                id: 'var-201',
-                code: 'VAR-01',
-                title: 'Upgrade to Conservation Cast-Iron Style Roof Windows (x2)',
-                description: 'Supply and install two conservation-grade centre-pivot roof windows with black external glazing bars to suit coastal cottage heritage aesthetics.',
-                netAmount: 750,
-                vatAmount: 150,
-                grossAmount: 900,
-                raisedDate: '22 Nov 2026',
-                status: 'Pending Client Approval',
-                signedBy: '',
-                signedAt: ''
-              }
-            ],
-            payments: [
-              {
-                id: 'pay-201',
-                stage: 'Deposit (15%) — Scaffolding & Structural Steel Order',
-                netAmount: 4800,
-                grossAmount: 5760,
-                dueDate: '19 Oct 2026',
-                status: 'Paid'
-              },
-              {
-                id: 'pay-202',
-                stage: 'Stage 1 (30%) — Dormer Timber Framing & Leadwork',
-                netAmount: 9600,
-                grossAmount: 11520,
-                dueDate: '26 Nov 2026',
-                status: 'Due Now'
-              },
-              {
-                id: 'pay-203',
-                stage: 'Stage 2 (30%) — First Fix Electrics, Plumbing & Insulation',
-                netAmount: 9600,
-                grossAmount: 11520,
-                dueDate: '18 Dec 2026',
-                status: 'Upcoming'
-              },
-              {
-                id: 'pay-204',
-                stage: 'Stage 3 (25%) — Plastering, Second Fix & Handover',
-                netAmount: 8000,
-                grossAmount: 9600,
-                dueDate: '22 Jan 2027',
-                status: 'Upcoming'
-              }
-            ],
-            messages: [
-              {
-                id: 'm-201',
-                sender: 'builder',
-                senderName: 'Sam Reed',
-                text: 'Afternoon Eleanor, the C24 dormer timber framing and breathable membrane went on smoothly today—just uploaded a fresh photo to your gallery.',
-                time: '16:35'
-              }
-            ]
-          }
-        };
+        return {};
       }
 
       var projects = getDefaultProjects();
@@ -486,19 +131,7 @@
         demoUserEmail: ''
       };
 
-      (function restoreDemoSession() {
-        try {
-          var rawSession = window.sessionStorage.getItem(DEMO_SESSION_KEY);
-          if (rawSession) {
-            var parsedSession = JSON.parse(rawSession);
-            if (parsedSession && parsedSession.role) {
-              appState.demoRole = parsedSession.role;
-              appState.demoUserEmail = parsedSession.email || '';
-              appState.ownerUnlocked = parsedSession.role === 'owner';
-            }
-          }
-        } catch (err) {}
-      })();
+      // Demo session disabled in production mode
 
       function setDemoSession(role, email) {
         appState.demoRole = role;
@@ -526,7 +159,7 @@
           var raw = window.localStorage.getItem(STORAGE_KEY);
           if (raw) {
             var parsed = JSON.parse(raw);
-            if (parsed && parsed['proj-1'] && parsed['proj-2']) {
+            if (parsed && typeof parsed === 'object') {
               projects = parsed;
             }
           }
@@ -708,7 +341,11 @@
         if (!select) return;
         var currentVal = appState.projectId;
         var keys = Object.keys(projects);
-        if (!keys.length) return;
+        if (!keys.length) {
+          appState.projectId = '';
+          select.innerHTML = '<option value="">No projects yet</option>';
+          return;
+        }
         select.innerHTML = keys.map(function (k) {
           var p = projects[k];
           return '<option value="' + escapeHtml(k) + '">' + escapeHtml(p.address + ', ' + p.postcode + ' — ' + p.title) + '</option>';
@@ -721,23 +358,17 @@
         }
       }
 
-      function seedProjectsToFirestore(forceOverwrite) {
+      function seedProjectsToFirestore() {
         if (!firebaseState.db) {
-          showToast('Connect Firebase first before seeding Firestore', 'info');
+          showToast('Connect Firebase first before initializing Firestore', 'info');
           return Promise.resolve(false);
         }
-        var defaults = getDefaultProjects();
-        var batch = firebaseState.db.batch();
-        Object.keys(defaults).forEach(function (pid) {
-          var ref = firebaseState.db.collection('projects').doc(pid);
-          batch.set(ref, defaults[pid], { merge: !forceOverwrite });
-        });
-        return batch.commit().then(function () {
-          showToast('Seeded default projects to Cloud Firestore', 'success');
+        return firebaseState.db.collection('profiles').doc('directory').set(profiles, { merge: true }).then(function () {
+          showToast('Firestore workspace initialized. Create your first project in the Owner Console.', 'success');
           return true;
         }).catch(function (err) {
-          console.warn('Firestore seed error:', err);
-          showToast('Could not seed Firestore: ' + (err && err.message ? err.message : 'Check security rules / sign in'), 'info');
+          console.warn('Firestore init error:', err);
+          showToast('Could not initialize Firestore: ' + (err && err.message ? err.message : 'Check security rules / sign in'), 'info');
           return false;
         });
       }
@@ -811,7 +442,7 @@
           if (err && err.code === 'permission-denied') {
             updateDbStatusUI('auth-required', 'Sign In to Sync');
           } else {
-            updateDbStatusUI('local', 'Local Demo');
+            updateDbStatusUI('local', 'Setup Required');
           }
         });
       }
@@ -866,7 +497,7 @@
         if (!cfg || typeof window.firebase === 'undefined') {
           firebaseState.configured = false;
           firebaseState.connected = false;
-          updateDbStatusUI('local', 'Local Demo');
+          updateDbStatusUI('local', 'Setup Required');
           updateAuthUI();
           return;
         }
@@ -917,7 +548,7 @@
           console.error('Firebase init error:', err);
           firebaseState.configured = false;
           firebaseState.connected = false;
-          updateDbStatusUI('local', 'Local Demo');
+          updateDbStatusUI('local', 'Setup Required');
           showToast('Firebase config error: ' + err.message, 'info');
         }
       }
@@ -1132,7 +763,9 @@
       }
 
       function getCurrentProject() {
-        return projects[appState.projectId] || projects['proj-1'];
+        if (projects[appState.projectId]) return projects[appState.projectId];
+        var keys = Object.keys(projects);
+        return keys.length ? projects[keys[0]] : null;
       }
 
       function getSiteLead(proj) {
@@ -1170,7 +803,8 @@
       }
 
       function getContractTotals(proj) {
-        var approvedVarsNet = proj.variations
+        if (!proj) return { approvedVarsNet: 0, totalNet: 0, totalGross: 0 };
+        var approvedVarsNet = (proj.variations || [])
           .filter(function (v) { return v.status === 'Approved'; })
           .reduce(function (sum, v) { return sum + Number(v.netAmount || 0); }, 0);
         var totalNet = Number(proj.baseContractNet || 0) + approvedVarsNet;
@@ -1222,7 +856,11 @@
 
     var headerContext = document.getElementById('header-context-label');
     if (headerContext) {
-      if (page === 'client') {
+      if (!proj) {
+        headerContext.textContent = page === 'owner'
+          ? 'Owner Console (Chris) • Olive Tree Interiors'
+          : (page === 'builder' ? 'Site Admin Console • No Projects Yet' : 'Client Portal • No Projects Yet');
+      } else if (page === 'client') {
         headerContext.textContent = 'Client Portal • ' + proj.clientName + ' (' + proj.postcode + ')';
       } else if (page === 'builder') {
         headerContext.textContent = 'Site Admin Console • ' + proj.address + ', ' + proj.postcode;
@@ -1406,7 +1044,7 @@
         firebaseState.connected = false;
         firebaseState.user = null;
         firebaseState.userRole = null;
-        updateDbStatusUI('local', 'Local Demo');
+        updateDbStatusUI('local', 'Setup Required');
         updateAuthUI();
         document.getElementById('firebase-config-input').value = '';
         document.getElementById('firebase-modal').classList.add('hidden');
@@ -1454,13 +1092,7 @@
           showToast('Signed out', 'info');
         }
       } else if (action === 'reset-demo') {
-        try { window.localStorage.removeItem(STORAGE_KEY); } catch (err) {}
-        projects = getDefaultProjects();
-        appState.photoFilter = 'All';
-        appState.docFilter = 'All';
-        if (firebaseState.connected) seedProjectsToFirestore(true);
-        renderAll();
-        showToast('Demo data reset to default presentation state', 'info');
+        showToast('Demo mode has been removed. Manage live projects in Owner Console.', 'info');
       } else if (action === 'trigger-pwa-install') {
         if (deferredInstallPrompt) {
           deferredInstallPrompt.prompt();

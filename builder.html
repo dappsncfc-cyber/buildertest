@@ -777,7 +777,7 @@
       if (demoWrap) demoWrap.classList.toggle('hidden', !!firebaseState.auth);
 
       if (firebaseState.authResolved && !firebaseState.user) {
-        window.location.href = './index.html';
+        window.location.href = './login.html';
         return;
       }
 
@@ -1037,26 +1037,46 @@
             var grossAmount = Math.round(netAmount + vatAmount);
             var code = 'VAR-0' + (proj.variations.length + 1);
 
+            var varId = 'var-' + Date.now();
+            var docId = 'd-' + Date.now();
+            var leadName = getSiteLead(proj).name;
+            var todayLabel = 'Today, ' + getNowTime24();
+
             proj.variations.unshift({
-              id: 'var-' + Date.now(),
+              id: varId,
+              docId: docId,
               code: code,
               title: title,
               description: desc,
               netAmount: netAmount,
               vatAmount: vatAmount,
               grossAmount: grossAmount,
-              raisedDate: '24 Nov 2026',
+              raisedDate: todayLabel,
+              raisedBy: leadName,
               status: 'Pending Client Approval',
               signedBy: '',
               signedAt: ''
             });
 
-            var leadName = getSiteLead(proj).name;
+            if (!Array.isArray(proj.documents)) proj.documents = [];
+            proj.documents.unshift({
+              id: docId,
+              variationId: varId,
+              title: code + '_' + title.replace(/[^a-zA-Z0-9]+/g, '_').replace(/^_|_$/g, '') + '_SignOff.pdf',
+              category: 'Variations',
+              date: todayLabel,
+              size: '140 KB',
+              status: 'Awaiting Client Signature',
+              ref: code,
+              summary: (desc || title) + ' — Issued by ' + leadName + ' (Olive Tree Interiors) for client review and digital signature.',
+              financials: 'Variation Net: ' + formatGBP(netAmount) + ' • UK VAT (20%): ' + formatGBP(vatAmount) + ' • Total Gross: ' + formatGBP(grossAmount) + ' inc. VAT'
+            });
+
             proj.messages.push({
               id: 'm-' + Date.now(),
               sender: 'builder',
               senderName: leadName,
-              text: 'New priced variation issued (' + code + '): "' + title + '" (+' + formatGBP(grossAmount) + ' inc. VAT). Please review and sign in your Variations tab.',
+              text: 'New sign-off & document issued (' + code + '): "' + title + '" (+' + formatGBP(grossAmount) + ' inc. VAT). Please review and sign in your Sign-Offs or Documents tab.',
               time: getNowTime24()
             });
 

@@ -275,60 +275,6 @@
   <!-- MAIN WORKSPACE -->
   <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 pb-24 lg:pb-8">
 
-    <!-- GENERIC SIGN-IN PAGE (MINIMAL) -->
-    <div id="page-login-gate" class="max-w-sm mx-auto my-10 sm:my-16 bg-white rounded-3xl border border-slate-200 shadow-sm p-6 sm:p-8 space-y-5">
-      <div class="text-center space-y-2">
-        <img src="./logo.png" alt="Olive Tree Interiors" class="w-16 h-16 rounded-2xl object-cover border-2 border-amber-500/70 shadow-sm mx-auto" />
-        <h2 id="gate-title" class="text-xl font-extrabold text-slate-900">Olive Tree Interiors</h2>
-        <p id="gate-subtitle" class="text-xs text-slate-500">Sign in to continue</p>
-      </div>
-
-      <div id="gate-access-denied-box" class="hidden bg-rose-50 border border-rose-200 text-rose-800 rounded-2xl p-4 text-xs sm:text-sm space-y-3 text-center">
-        <p id="gate-denied-msg" class="font-semibold">Your signed-in account does not have access to this portal.</p>
-        <button type="button" data-action="sign-out" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition-colors">
-          Sign Out &amp; Switch Account
-        </button>
-      </div>
-
-      <form id="gate-login-form" class="space-y-3.5">
-        <div id="gate-email-fields" class="space-y-3">
-          <div>
-            <label for="gate-email-input" class="block text-xs font-semibold text-slate-700 mb-1">Email Address</label>
-            <input id="gate-email-input" type="email" autocomplete="email" placeholder="you@example.com" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:border-amber-500" />
-          </div>
-          <div>
-            <label for="gate-password-input" class="block text-xs font-semibold text-slate-700 mb-1">Password</label>
-            <input id="gate-password-input" type="password" autocomplete="current-password" placeholder="••••••••" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:border-amber-500" />
-          </div>
-        </div>
-
-        <p id="gate-error-msg" class="hidden text-xs font-semibold text-rose-600 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2"></p>
-
-        <button type="submit" id="gate-submit-btn" class="w-full py-2.5 rounded-xl bg-amber-700 hover:bg-amber-800 text-white text-sm font-bold shadow-xs transition-colors">
-          Sign In
-        </button>
-      </form>
-
-      <div id="gate-google-wrapper" class="hidden pt-1">
-        <div class="relative flex py-2 items-center">
-          <div class="flex-grow border-t border-slate-200"></div>
-          <span class="flex-shrink mx-3 text-[11px] font-semibold text-slate-400 uppercase">or</span>
-          <div class="flex-grow border-t border-slate-200"></div>
-        </div>
-        <button type="button" data-action="google-signin" class="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition-colors">
-          Continue with Google
-        </button>
-      </div>
-
-      <div id="gate-demo-wrapper" class="hidden pt-2 border-t border-slate-200 space-y-2.5 text-center">
-        <p class="text-xs font-semibold text-amber-800">Firebase is not connected yet.</p>
-        <p class="text-[11px] text-slate-500">Connect your Firebase project config to enable Sign In and live Firestore sync.</p>
-        <button type="button" data-action="open-firebase-modal" class="w-full py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition-colors">
-          Connect Firebase Project
-        </button>
-      </div>
-    </div>
-
     <!-- ===================================================================
          CLIENT VIEW (HOMEOWNER)
          =================================================================== -->
@@ -729,8 +675,16 @@
 
           <div id="doc-modal-financials" class="bg-slate-900 text-white p-4 rounded-xl text-xs font-medium leading-relaxed"></div>
 
+          <div id="doc-modal-signature-box" class="hidden border border-emerald-200 bg-emerald-50/70 rounded-xl p-3 space-y-2">
+            <div class="flex items-center justify-between gap-2 text-[11px] font-bold text-emerald-800">
+              <span>Client Digital Sign-Off</span>
+              <span id="doc-modal-signed-meta"></span>
+            </div>
+            <img id="doc-modal-signature-img" src="" alt="Client Signature" class="h-16 bg-white rounded-lg border border-emerald-200 px-2 py-1 object-contain" />
+          </div>
+
           <div class="pt-2 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400 border-t border-slate-100">
-            <span>Authorised by: On-Site Lead (Olive Tree Interiors)</span>
+            <span>Authorised by: Olive Tree Interiors</span>
             <span>NNDC Building Control Compliant</span>
           </div>
         </div>
@@ -980,67 +934,36 @@
 
 
     function applyClientGuard(role) {
-      var gateEl = document.getElementById('page-login-gate');
-      var viewEl = document.getElementById('client-view');
-      var mobNav = document.getElementById('mobile-bottom-nav');
-      var googleWrap = document.getElementById('gate-google-wrapper');
-      var demoWrap = document.getElementById('gate-demo-wrapper');
-      var deniedBox = document.getElementById('gate-access-denied-box');
-
-      if (googleWrap) googleWrap.classList.toggle('hidden', !firebaseState.auth);
-      if (demoWrap) demoWrap.classList.toggle('hidden', !!firebaseState.auth);
-      if (deniedBox) deniedBox.classList.add('hidden');
-
+      if (firebaseState.authResolved && !firebaseState.user) {
+        window.location.href = "./login.html";
+        return;
+      }
       if (firebaseState.user && role) {
-        if (role === 'owner') {
-          window.location.href = './owner.html';
+        if (role === "owner") {
+          window.location.href = "./owner.html";
           return;
         }
-        if (role === 'builder') {
-          window.location.href = './builder.html';
+        if (role === "builder") {
+          window.location.href = "./builder.html";
           return;
         }
       }
 
-      var topBar = document.getElementById('top-control-bar');
-      var brandHeader = document.getElementById('company-brand-header');
-      var isAuthed = !!(firebaseState.user && role === 'client');
-      if (topBar) topBar.classList.toggle('hidden', !isAuthed);
-      if (brandHeader) brandHeader.classList.toggle('hidden', !isAuthed);
-      if (gateEl) gateEl.classList.toggle('hidden', isAuthed);
-      if (viewEl) viewEl.classList.toggle('hidden', !isAuthed);
-      if (mobNav) mobNav.classList.toggle('hidden', !isAuthed);
+      var topBar = document.getElementById("top-control-bar");
+      var brandHeader = document.getElementById("company-brand-header");
+      var viewEl = document.getElementById("client-view");
+      var mobNav = document.getElementById("mobile-bottom-nav");
+      var isAuthed = !!(firebaseState.user && role === "client");
+      if (topBar) topBar.classList.toggle("hidden", !isAuthed);
+      if (brandHeader) brandHeader.classList.toggle("hidden", !isAuthed);
+      if (viewEl) viewEl.classList.toggle("hidden", !isAuthed);
+      if (mobNav) mobNav.classList.toggle("hidden", !isAuthed);
       if (isAuthed) {
         refreshProjectSelector();
         renderClientPortal();
-        window.scrollTo({ top: 0, behavior: 'smooth' });
+        window.scrollTo({ top: 0, behavior: "smooth" });
       }
     }
-
-    document.getElementById('gate-login-form').addEventListener('submit', function (e) {
-      e.preventDefault();
-      var errEl = document.getElementById('gate-error-msg');
-      errEl.classList.add('hidden');
-
-      if (firebaseState.auth) {
-        var email = document.getElementById('gate-email-input').value.trim();
-        var password = document.getElementById('gate-password-input').value;
-        if (!email || !password) {
-          errEl.textContent = 'Please enter your email and password.';
-          errEl.classList.remove('hidden');
-          return;
-        }
-        firebaseState.auth.signInWithEmailAndPassword(email, password).then(function () {
-          showToast('Signing in...', 'success');
-        }).catch(function (err) {
-          errEl.textContent = err.message || 'Sign in failed';
-          errEl.classList.remove('hidden');
-        });
-      } else {
-        errEl.textContent = 'Please connect your Firebase project first.';
-        errEl.classList.remove('hidden');
-      }
-    });
 
     function renderClientPortal() {
       var proj = getCurrentProject();
@@ -1453,6 +1376,27 @@
           '<div><span class="text-slate-400 block">Site Address:</span><strong class="text-slate-900">' + escapeHtml(proj.address) + ', ' + escapeHtml(proj.postcode) + '</strong></div>';
         document.getElementById('doc-modal-summary').textContent = doc.summary;
         document.getElementById('doc-modal-financials').textContent = doc.financials;
+
+        var sigBox = document.getElementById('doc-modal-signature-box');
+        var sigImg = document.getElementById('doc-modal-signature-img');
+        var sigMeta = document.getElementById('doc-modal-signed-meta');
+        var linkedVar = doc.variationId
+          ? (proj.variations || []).find(function (v) { return v.id === doc.variationId; })
+          : null;
+        var sigSrc = doc.signatureImage || (linkedVar && linkedVar.signatureImage) || '';
+        var sigBy = doc.signedBy || (linkedVar && linkedVar.signedBy) || '';
+        var sigAt = doc.signedAt || (linkedVar && linkedVar.signedAt) || '';
+        if (sigBox && sigImg && sigMeta) {
+          if (sigSrc) {
+            sigImg.src = sigSrc;
+            sigMeta.textContent = (sigBy ? 'Signed by ' + sigBy : 'Signed') + (sigAt ? ' • ' + sigAt : '');
+            sigBox.classList.remove('hidden');
+          } else {
+            sigImg.src = '';
+            sigBox.classList.add('hidden');
+          }
+        }
+
         document.getElementById('doc-modal').classList.remove('hidden');
       }
 
@@ -1616,8 +1560,18 @@
             var timeStr = getNowTime24();
             variation.status = 'Approved';
             variation.signedBy = signerName;
-            variation.signedAt = '24 Nov 2026, ' + timeStr;
+            variation.signedAt = 'Today, ' + timeStr;
             variation.signatureImage = sigDataUrl;
+
+            var linkedDoc = (proj.documents || []).find(function (d) {
+              return d.variationId === variation.id || d.id === variation.docId;
+            });
+            if (linkedDoc) {
+              linkedDoc.status = 'Signed by Client';
+              linkedDoc.signedBy = signerName;
+              linkedDoc.signedAt = variation.signedAt;
+              linkedDoc.signatureImage = sigDataUrl;
+            }
 
             proj.messages.push({
               id: 'm-' + Date.now(),

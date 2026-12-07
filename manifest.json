@@ -2,7 +2,7 @@
   "name": "Olive Tree Interiors — Client Portal",
   "short_name": "Olive Tree",
   "description": "Live project progress, site photos, variation sign-offs, and direct messaging for Olive Tree Interiors.",
-  "start_url": "./index.html",
+  "start_url": "./login.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait-primary",

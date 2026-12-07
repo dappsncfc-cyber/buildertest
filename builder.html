@@ -67,6 +67,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-storage-compat.js"></script>
   <style>
     html, body {
       overflow-x: hidden;
@@ -888,8 +889,12 @@
     document.getElementById('builder-chat-photo-input').addEventListener('change', function (e) {
       var file = e.target.files[0];
       if (!file) return;
+      var fname = file.name || 'site_chat.jpg';
       compressImageFile(file, 720, 0.65, function (dataUrl) {
-        sendBuilderChatMessage('Site progress snapshot:', dataUrl);
+        showToast('Uploading photo to Firebase...', 'info');
+        OTI.uploadFileToFirebase(dataUrl, 'chat', fname).then(function (res) {
+          sendBuilderChatMessage('Site progress snapshot:', res.url || dataUrl);
+        });
       });
       e.target.value = '';
     });
@@ -915,25 +920,39 @@
             var caption = document.getElementById('admin-photo-caption').value.trim();
             if (!caption) return;
 
-            proj.photos.unshift({
-              id: 'p-' + Date.now(),
-              phase: phase,
-              caption: caption,
-              date: '24 Nov 2026, ' + getNowTime24(),
-              url: appState.stagedPhotoUrl || VERIFIED_PHOTOS.firstFixElectrics
-            });
+            var rawPhoto = appState.stagedPhotoUrl || VERIFIED_PHOTOS.firstFixElectrics;
+            var isLocalUpload = typeof rawPhoto === 'string' && rawPhoto.indexOf('data:') === 0;
+            var finalizePhoto = function (finalUrl, storagePath) {
+              proj.photos.unshift({
+                id: 'p-' + Date.now(),
+                phase: phase,
+                caption: caption,
+                date: 'Today, ' + getNowTime24(),
+                url: finalUrl,
+                storagePath: storagePath || ''
+              });
 
-            document.getElementById('admin-photo-caption').value = '';
-            document.getElementById('admin-photo-file').value = '';
-            appState.stagedPhotoUrl = null;
-            var previewBox = document.getElementById('admin-staged-preview');
-            previewBox.classList.add('hidden');
-            previewBox.classList.remove('flex');
+              document.getElementById('admin-photo-caption').value = '';
+              document.getElementById('admin-photo-file').value = '';
+              appState.stagedPhotoUrl = null;
+              var previewBox = document.getElementById('admin-staged-preview');
+              previewBox.classList.add('hidden');
+              previewBox.classList.remove('flex');
 
-            savePersistedState();
-            renderAll();
-            queueNotification('photo', 'client', 'New Site Photo — ' + proj.address, phase + ': ' + caption);
-            showToast('Site photo published to Client Gallery', 'success');
+              savePersistedState(proj.id);
+              renderAll();
+              queueNotification('photo', 'client', 'New Site Photo — ' + proj.address, phase + ': ' + caption);
+              showToast('Site photo published to Client Gallery', 'success');
+            };
+
+            if (isLocalUpload) {
+              showToast('Uploading photo to Firebase...', 'info');
+              OTI.uploadFileToFirebase(rawPhoto, 'photos', 'site_photo.jpg', proj.id).then(function (res) {
+                finalizePhoto(res.url || rawPhoto, res.storagePath || '');
+              });
+            } else {
+              finalizePhoto(rawPhoto, '');
+            }
           });
 
           // Admin Raise Variation Form
@@ -1017,24 +1036,41 @@
               rawTitle += '.pdf';
             }
 
+            var docFileInput = document.getElementById('admin-doc-file');
+            var docFile = docFileInput && docFileInput.files ? docFileInput.files[0] : null;
             var leadInfo = getSiteLead(proj);
-            proj.documents.unshift({
-              id: 'd-' + Date.now(),
-              title: rawTitle,
-              category: category,
-              date: '24 Nov 2026',
-              size: '840 KB',
-              status: 'Verified Today',
-              ref: 'OTI-CERT-' + Math.floor(1000 + Math.random() * 9000),
-              summary: 'Published by ' + leadInfo.name + ' (' + leadInfo.title + ', Olive Tree Interiors) for ' + proj.address + ', ' + proj.postcode + '.',
-              financials: 'Contract Ref: ' + proj.ref + ' • NNDC Building Control Compliant • VAT Reg No: GB 418 7291 04'
-            });
 
-            titleInput.value = '';
-            savePersistedState();
-            renderAll();
-            queueNotification('document', 'client', 'New Document — ' + proj.address, leadInfo.name + ' published "' + rawTitle + '" (' + category + ')');
-            showToast('Published "' + rawTitle + '" to Client Vault', 'success');
+            var finalizeDoc = function (fileUrl, storagePath, sizeLabel) {
+              proj.documents.unshift({
+                id: 'd-' + Date.now(),
+                title: rawTitle,
+                category: category,
+                date: 'Today, ' + getNowTime24(),
+                size: sizeLabel || '840 KB',
+                status: 'Verified Today',
+                ref: 'OTI-CERT-' + Math.floor(1000 + Math.random() * 9000),
+                fileUrl: fileUrl || '',
+                storagePath: storagePath || '',
+                summary: 'Published by ' + leadInfo.name + ' (' + leadInfo.title + ', Olive Tree Interiors) for ' + proj.address + ', ' + proj.postcode + '.',
+                financials: 'Contract Ref: ' + proj.ref + ' • NNDC Building Control Compliant • VAT Reg No: GB 418 7291 04'
+              });
+
+              titleInput.value = '';
+              if (docFileInput) docFileInput.value = '';
+              savePersistedState(proj.id);
+              renderAll();
+              queueNotification('document', 'client', 'New Document — ' + proj.address, leadInfo.name + ' published "' + rawTitle + '" (' + category + ')');
+              showToast('Published "' + rawTitle + '" to Client Vault', 'success');
+            };
+
+            if (docFile) {
+              showToast('Uploading document to Firebase...', 'info');
+              OTI.uploadFileToFirebase(docFile, 'documents', docFile.name, proj.id).then(function (res) {
+                finalizeDoc(res.url || '', res.storagePath || '', Math.max(1, Math.round(docFile.size / 1024)) + ' KB');
+              });
+            } else {
+              finalizeDoc('', '', '840 KB');
+            }
           });
 
           // Firebase Config Form Submit

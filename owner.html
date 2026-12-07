@@ -929,6 +929,7 @@
     var firebaseState = OTI.firebaseState;
     var BUILD_STAGES = OTI.BUILD_STAGES;
     var PHOTO_PRESETS = OTI.PHOTO_PRESETS;
+    var VERIFIED_PHOTOS = OTI.VERIFIED_PHOTOS;
     var SITE_LEAD_AUTO_REPLIES = OTI.SITE_LEAD_AUTO_REPLIES;
     var OWNER_DEMO_PIN = OTI.OWNER_DEMO_PIN;
     var getCurrentProject = OTI.getCurrentProject;
@@ -1709,8 +1710,10 @@
             resetBuilderPayments(65000);
 
             savePersistedState(newId);
+            appState.projectId = newId;
             refreshProjectSelector();
             renderOwnerConsole();
+            renderOwnerHeader();
             showToast('Published full project: ' + address + ' (' + newRef + ')', 'success');
           });
     })();

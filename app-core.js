@@ -616,6 +616,7 @@
           firebaseState.configured = true;
 
           firebaseState.auth.onAuthStateChanged(function (user) {
+            firebaseState.authResolved = true;
             firebaseState.user = user;
             if (user) {
               loadUserRole(user).then(function (role) {
@@ -1190,10 +1191,18 @@
       } else if (action === 'sign-out') {
         clearDemoSession();
         if (firebaseState.auth && firebaseState.user) {
-          firebaseState.auth.signOut().then(function () { showToast('Signed out', 'info'); });
+          firebaseState.auth.signOut().then(function () {
+            if (global.OTI_PAGE && global.OTI_PAGE !== 'client') {
+              window.location.href = './index.html';
+            } else {
+              showToast('Signed out', 'info');
+            }
+          });
         } else {
           updateAuthUI();
-          if (typeof global.onOtiRoleGuard === 'function') {
+          if (global.OTI_PAGE && global.OTI_PAGE !== 'client') {
+            window.location.href = './index.html';
+          } else if (typeof global.onOtiRoleGuard === 'function') {
             global.onOtiRoleGuard(null);
           }
           showToast('Signed out', 'info');

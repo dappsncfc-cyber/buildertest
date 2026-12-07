@@ -776,16 +776,20 @@
       if (googleWrap) googleWrap.classList.toggle('hidden', !firebaseState.auth);
       if (demoWrap) demoWrap.classList.toggle('hidden', !!firebaseState.auth);
 
+      if (firebaseState.authResolved && !firebaseState.user) {
+        window.location.href = './index.html';
+        return;
+      }
+
       var allowed = false;
       var denied = false;
       if (firebaseState.user) {
         if (role === 'builder' || role === 'owner') {
           allowed = true;
         } else if (role === 'client') {
-          denied = true;
+          window.location.href = './index.html';
+          return;
         }
-      } else if (appState.demoRole === 'builder' || appState.demoRole === 'owner') {
-        allowed = true;
       }
 
       if (deniedBox) deniedBox.classList.toggle('hidden', !denied);

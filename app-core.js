@@ -204,7 +204,8 @@
         } catch (err) {}
 
         if (firebaseState.db && firebaseState.configured) {
-          firebaseState.db.collection('profiles').doc('directory').set(profiles, { merge: true }).catch(function (err) {
+          var cleanProfiles = JSON.parse(JSON.stringify(profiles));
+          firebaseState.db.collection('profiles').doc('directory').set(cleanProfiles, { merge: true }).catch(function (err) {
             console.warn('Firestore profiles write error:', err);
             if (err && err.code === 'permission-denied') {
               showToast(firebaseState.user
@@ -829,6 +830,7 @@
       function queueNotification(type, targetRole, title, body) {
         if (!firebaseState.db || !firebaseState.configured) return;
         var proj = getCurrentProject();
+        if (!proj) return;
         firebaseState.db.collection('notifications').add({
           projectId: proj.id,
           projectName: proj.address + ', ' + proj.postcode,

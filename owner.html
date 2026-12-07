@@ -67,6 +67,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-storage-compat.js"></script>
   <style>
     html, body {
       overflow-x: hidden;
@@ -2164,8 +2165,12 @@
     document.getElementById('owner-chat-photo-input').addEventListener('change', function (e) {
       var file = e.target.files[0];
       if (!file) return;
+      var fname = file.name || 'owner_chat.jpg';
       compressImageFile(file, 720, 0.65, function (dataUrl) {
-        sendOwnerChatMessage('Shared a project photo:', dataUrl);
+        showToast('Uploading photo to Firebase...', 'info');
+        OTI.uploadFileToFirebase(dataUrl, 'chat', fname).then(function (res) {
+          sendOwnerChatMessage('Shared a project photo:', res.url || dataUrl);
+        });
       });
       e.target.value = '';
     });

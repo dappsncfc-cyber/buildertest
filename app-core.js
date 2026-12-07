@@ -640,6 +640,7 @@
           }
           firebaseState.auth = window.firebase.auth();
           firebaseState.db = window.firebase.firestore();
+          firebaseState.storage = typeof window.firebase.storage === 'function' ? window.firebase.storage() : null;
           firebaseState.configured = true;
 
           firebaseState.auth.onAuthStateChanged(function (user) {
@@ -867,6 +868,52 @@
               showLocalDeviceNotification(n.title, n.body);
             });
           }, function () {});
+      }
+
+      function dataUrlToBlob(dataUrl) {
+        var parts = dataUrl.split(',');
+        var mimeMatch = parts[0].match(/:(.*?);/);
+        var mime = mimeMatch ? mimeMatch[1] : 'image/jpeg';
+        var bstr = atob(parts[1]);
+        var n = bstr.length;
+        var u8arr = new Uint8Array(n);
+        for (var i = 0; i < n; i++) {
+          u8arr[i] = bstr.charCodeAt(i);
+        }
+        return new Blob([u8arr], { type: mime });
+      }
+
+      function uploadFileToFirebase(fileOrDataUrl, folder, filename, projectId) {
+        var isDataUrl = typeof fileOrDataUrl === 'string' && fileOrDataUrl.indexOf('data:') === 0;
+        if (!firebaseState.storage || !firebaseState.configured || !firebaseState.user) {
+          return Promise.resolve({
+            url: isDataUrl ? fileOrDataUrl : '',
+            storagePath: '',
+            storedInStorage: false
+          });
+        }
+        var pid = projectId || appState.projectId || 'general';
+        var safeName = String(filename || ('file_' + Date.now())).replace(/[^a-zA-Z0-9._-]/g, '_');
+        var refPath = 'projects/' + pid + '/' + (folder || 'uploads') + '/' + Date.now() + '_' + safeName;
+        var blob = isDataUrl ? dataUrlToBlob(fileOrDataUrl) : fileOrDataUrl;
+        var ref = firebaseState.storage.ref().child(refPath);
+        return ref.put(blob).then(function (snapshot) {
+          return snapshot.ref.getDownloadURL().then(function (downloadUrl) {
+            return {
+              url: downloadUrl,
+              storagePath: refPath,
+              storedInStorage: true
+            };
+          });
+        }).catch(function (err) {
+          console.warn('Firebase Storage upload error:', err);
+          return {
+            url: isDataUrl ? fileOrDataUrl : '',
+            storagePath: '',
+            storedInStorage: false,
+            error: err && err.message ? err.message : 'Storage upload failed'
+          };
+        });
       }
 
       function compressImageFile(file, maxWidth, quality, callback) {
@@ -1380,6 +1427,7 @@
     escapeHtml: escapeHtml,
     showToast: showToast,
     compressImageFile: compressImageFile,
+    uploadFileToFirebase: uploadFileToFirebase,
     refreshProjectSelector: refreshProjectSelector,
     provisionFirebaseAuthUser: provisionFirebaseAuthUser,
     seedProjectsToFirestore: seedProjectsToFirestore,

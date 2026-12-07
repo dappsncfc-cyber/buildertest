@@ -33,6 +33,7 @@
         fcmToken: null,
         user: null,
         userRole: null,
+        assignedProjectId: '',
         authMode: 'signin',
         unsubscribeProjects: null,
         unsubscribeNotifications: null,
@@ -337,21 +338,42 @@
         if (resetBtn) resetBtn.classList.toggle('hidden', isClientOnly);
       }
 
+      function getVisibleProjectKeys() {
+        var allKeys = Object.keys(projects);
+        if (firebaseState.user && firebaseState.userRole === 'client') {
+          var emailLower = (firebaseState.user.email || '').toLowerCase();
+          var uid = firebaseState.user.uid;
+          var allowed = {};
+          if (firebaseState.assignedProjectId && projects[firebaseState.assignedProjectId]) {
+            allowed[firebaseState.assignedProjectId] = true;
+          }
+          (profiles.clients || []).forEach(function (c) {
+            var matchEmail = c.email && c.email.toLowerCase() === emailLower;
+            var matchUid = c.authUid && c.authUid === uid;
+            if ((matchEmail || matchUid) && c.projectId && projects[c.projectId]) {
+              allowed[c.projectId] = true;
+            }
+          });
+          return allKeys.filter(function (k) { return !!allowed[k]; });
+        }
+        return allKeys;
+      }
+
       function refreshProjectSelector() {
         var select = document.getElementById('project-selector');
         if (!select) return;
         var currentVal = appState.projectId;
-        var keys = Object.keys(projects);
+        var keys = getVisibleProjectKeys();
         if (!keys.length) {
           appState.projectId = '';
-          select.innerHTML = '<option value="">No projects yet</option>';
+          select.innerHTML = '<option value="">' + (firebaseState.userRole === 'client' ? 'No assigned project' : 'No projects yet') + '</option>';
           return;
         }
         select.innerHTML = keys.map(function (k) {
           var p = projects[k];
           return '<option value="' + escapeHtml(k) + '">' + escapeHtml(p.address + ', ' + p.postcode + ' — ' + p.title) + '</option>';
         }).join('');
-        if (projects[currentVal]) {
+        if (keys.indexOf(currentVal) !== -1 && projects[currentVal]) {
           select.value = currentVal;
         } else {
           appState.projectId = keys[0];
@@ -459,6 +481,21 @@
             var data = doc.data();
             if (data && Array.isArray(data.builders) && Array.isArray(data.clients)) {
               profiles = data;
+              if (firebaseState.user && firebaseState.userRole && firebaseState.userRole !== 'owner') {
+                var uEmail = (firebaseState.user.email || '').toLowerCase();
+                var isListedBuilder = profiles.builders.some(function (b) {
+                  return (b.email && b.email.toLowerCase() === uEmail) || (b.authUid && b.authUid === firebaseState.user.uid);
+                });
+                if (isListedBuilder && firebaseState.userRole !== 'builder') {
+                  firebaseState.userRole = 'builder';
+                  updateAuthUI();
+                  if (typeof global.onOtiRoleGuard === 'function') {
+                    global.onOtiRoleGuard('builder');
+                  }
+                }
+              }
+              refreshProjectSelector();
+              renderAll();
               renderOwnerConsole();
             }
           } else {
@@ -468,12 +505,16 @@
       }
 
       function loadUserRole(user) {
-        if (!user) return Promise.resolve('client');
+        if (!user) {
+          firebaseState.assignedProjectId = '';
+          return Promise.resolve('client');
+        }
         var emailLower = (user.email || '').toLowerCase();
         var isDesignatedOwner = OWNER_EMAILS.some(function (e) { return e.toLowerCase() === emailLower; });
         if (!firebaseState.db) return Promise.resolve(isDesignatedOwner ? 'owner' : 'client');
         var userRef = firebaseState.db.collection('users').doc(user.uid);
         if (isDesignatedOwner) {
+          firebaseState.assignedProjectId = '';
           userRef.set({
             email: user.email || '',
             displayName: user.displayName || 'Chris (Owner)',
@@ -482,16 +523,26 @@
           return Promise.resolve('owner');
         }
         return userRef.get().then(function (doc) {
+          var isListedBuilder = (profiles.builders || []).some(function (b) {
+            return (b.email && b.email.toLowerCase() === emailLower) || (b.authUid && b.authUid === user.uid);
+          });
           if (doc.exists && doc.data().role) {
-            return doc.data().role;
+            var docData = doc.data();
+            firebaseState.assignedProjectId = docData.projectId || '';
+            if (isListedBuilder && docData.role !== 'builder' && docData.role !== 'owner') {
+              userRef.set({ role: 'builder' }, { merge: true }).catch(function () {});
+              return 'builder';
+            }
+            return docData.role;
           }
+          var defaultRole = isListedBuilder ? 'builder' : 'client';
           return userRef.set({
             email: user.email || '',
             displayName: user.displayName || '',
-            role: 'client',
+            role: defaultRole,
             createdAt: new Date().toISOString()
           }, { merge: true }).then(function () {
-            return 'client';
+            return defaultRole;
           });
         }).catch(function () {
           return 'client';
@@ -769,9 +820,11 @@
       }
 
       function getCurrentProject() {
-        if (projects[appState.projectId]) return projects[appState.projectId];
-        var keys = Object.keys(projects);
-        return keys.length ? projects[keys[0]] : null;
+        var visibleKeys = getVisibleProjectKeys();
+        if (visibleKeys.indexOf(appState.projectId) !== -1 && projects[appState.projectId]) {
+          return projects[appState.projectId];
+        }
+        return visibleKeys.length ? projects[visibleKeys[0]] : null;
       }
 
       function getSiteLead(proj) {

@@ -390,6 +390,19 @@
           });
           return activeKeys.filter(function (k) { return !!allowed[k]; });
         }
+        if (firebaseState.user && role === 'builder') {
+          var bEmailLower = (firebaseState.user.email || '').toLowerCase();
+          var bUid = firebaseState.user.uid;
+          var matchedBuilderIds = (profiles.builders || []).filter(function (b) {
+            return (b.email && b.email.toLowerCase() === bEmailLower) || (b.authUid && b.authUid === bUid);
+          }).map(function (b) { return b.id; });
+          if (!matchedBuilderIds.length) return [];
+          return activeKeys.filter(function (k) {
+            var p = projects[k];
+            var assigned = p && Array.isArray(p.assignedBuilders) ? p.assignedBuilders : [];
+            return matchedBuilderIds.some(function (bid) { return assigned.indexOf(bid) !== -1; });
+          });
+        }
         return activeKeys;
       }
 
@@ -400,7 +413,7 @@
         var keys = getVisibleProjectKeys();
         if (!keys.length) {
           appState.projectId = '';
-          select.innerHTML = '<option value="">' + (firebaseState.userRole === 'client' ? 'No assigned project' : 'No projects yet') + '</option>';
+          select.innerHTML = '<option value="">' + (firebaseState.userRole === 'client' ? 'No assigned project' : (firebaseState.userRole === 'builder' ? 'No assigned jobs' : 'No projects yet')) + '</option>';
           return;
         }
         select.innerHTML = keys.map(function (k) {

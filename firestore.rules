@@ -33,6 +33,7 @@ service cloud.firestore {
         || (isSignedIn()
           && request.auth.uid == userId
           && request.resource.data.role == resource.data.role);
+      allow delete: if isOwner();
 
       match /fcmTokens/{tokenId} {
         allow read, write: if isSignedIn() && request.auth.uid == userId;

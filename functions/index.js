@@ -89,3 +89,28 @@ exports.sendPortalPushNotification = onDocumentCreated('notifications/{notificat
     sentAt: admin.firestore.FieldValue.serverTimestamp()
   });
 });
+
+/**
+ * Automatically removes a user's Firestore /users/{uid} document and any matching
+ * builder/client profile in /profiles/directory when deleted in Firebase Auth.
+ */
+exports.cleanupDeletedFirebaseUser = require('firebase-functions/v1').auth.user().onDelete(async (user) => {
+  const db = admin.firestore();
+  const uid = user.uid;
+  const emailLower = (user.email || '').toLowerCase();
+
+  await db.collection('users').doc(uid).delete().catch(() => {});
+
+  const dirRef = db.collection('profiles').doc('directory');
+  const dirSnap = await dirRef.get();
+  if (dirSnap.exists) {
+    const data = dirSnap.data() || {};
+    const builders = Array.isArray(data.builders) ? data.builders : [];
+    const clients = Array.isArray(data.clients) ? data.clients : [];
+    const nextBuilders = builders.filter((b) => b.authUid !== uid && (!emailLower || (b.email || '').toLowerCase() !== emailLower));
+    const nextClients = clients.filter((c) => c.authUid !== uid && (!emailLower || (c.email || '').toLowerCase() !== emailLower));
+    if (nextBuilders.length !== builders.length || nextClients.length !== clients.length) {
+      await dirRef.set({ builders: nextBuilders, clients: nextClients }, { merge: true });
+    }
+  }
+});

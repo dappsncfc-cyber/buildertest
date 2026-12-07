@@ -161,7 +161,8 @@
     html.dark #sign-canvas {
       background-color: #ffffff !important;
     }
-    html.dark #mobile-bottom-nav {
+    html.dark #mobile-bottom-nav,
+    html.dark #owner-mobile-nav {
       background-color: rgba(26, 34, 23, 0.96) !important;
       border-color: #34422E !important;
     }
@@ -461,7 +462,7 @@
       </div>
 
       <!-- PROJECT TEAM & BUILDER ASSIGNMENTS (STAGE & AVAILABILITY) -->
-      <section id="owner-assignments-section" class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+      <section id="owner-assignments-section" class="scroll-mt-20 bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
         <div class="bg-slate-900 text-white px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div>
             <h3 class="font-bold text-sm sm:text-base">Project Team &amp; Builder Assignments</h3>
@@ -475,7 +476,7 @@
       </section>
 
       <!-- CREATE NEW PROJECT (DETAILED TILE BUILDER) -->
-      <section class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+      <section id="owner-project-builder-section" class="scroll-mt-20 bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
         <div class="bg-slate-900 text-white px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div>
             <h3 id="owner-proj-form-heading" class="font-bold text-sm sm:text-base">Build New Project (Customisable Tiles)</h3>
@@ -635,7 +636,7 @@
       </section>
 
       <!-- ISSUE CLIENT SIGN-OFF & PRODUCE DOCUMENT (CHRIS) -->
-      <section id="owner-signoff-section" class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+      <section id="owner-signoff-section" class="scroll-mt-20 bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
         <div class="bg-slate-900 text-white px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div>
             <h3 class="font-bold text-sm sm:text-base">Issue Client Sign-Off &amp; Produce Document</h3>
@@ -675,7 +676,7 @@
       </section>
 
       <!-- CHRIS OWNER LIVE PROJECT CHAT -->
-      <section id="owner-chat-section" class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden flex flex-col">
+      <section id="owner-chat-section" class="scroll-mt-20 bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden flex flex-col">
         <div class="bg-slate-900 text-white px-5 py-4 flex items-center justify-between gap-3">
           <div class="flex items-center gap-3 min-w-0">
             <div class="w-9 h-9 rounded-full bg-amber-600 text-white font-bold text-xs flex items-center justify-center shrink-0">
@@ -723,6 +724,30 @@
     </div>
 
   </main>
+  <!-- OWNER MOBILE BOTTOM NAVIGATION BAR (SMALL SCREENS) -->
+  <nav id="owner-mobile-nav" aria-label="Owner mobile navigation" class="hidden lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-md border-t border-slate-200 shadow-lg px-1.5 py-1.5 flex items-center justify-around">
+    <button type="button" data-action="owner-jump" data-owner-target="owner-profiles-section" class="owner-mob-btn flex flex-col items-center gap-0.5 px-2.5 py-1 rounded-xl text-[11px] font-bold text-amber-800 bg-amber-50">
+      <span class="text-base leading-none">👷</span>
+      <span>Team</span>
+    </button>
+    <button type="button" data-action="owner-jump" data-owner-target="owner-assignments-section" class="owner-mob-btn flex flex-col items-center gap-0.5 px-2.5 py-1 rounded-xl text-[11px] font-medium text-slate-600">
+      <span class="text-base leading-none">🏗️</span>
+      <span>Jobs</span>
+    </button>
+    <button type="button" data-action="owner-jump" data-owner-target="owner-project-builder-section" class="owner-mob-btn flex flex-col items-center gap-0.5 px-2.5 py-1 rounded-xl text-[11px] font-medium text-slate-600">
+      <span class="text-base leading-none">➕</span>
+      <span>New Job</span>
+    </button>
+    <button type="button" data-action="owner-jump" data-owner-target="owner-signoff-section" class="owner-mob-btn flex flex-col items-center gap-0.5 px-2.5 py-1 rounded-xl text-[11px] font-medium text-slate-600">
+      <span class="text-base leading-none">✍️</span>
+      <span>Sign-Offs</span>
+    </button>
+    <button type="button" data-action="owner-jump" data-owner-target="owner-chat-section" class="owner-mob-btn flex flex-col items-center gap-0.5 px-2.5 py-1 rounded-xl text-[11px] font-medium text-slate-600">
+      <span class="text-base leading-none">💬</span>
+      <span>Chat</span>
+    </button>
+  </nav>
+
   <!-- MOBILE PWA INSTALL PROMPT (APPEARS EVERY VISIT ON MOBILE WHEN NOT INSTALLED) -->
   <div id="pwa-install-prompt" class="hidden lg:hidden fixed bottom-16 inset-x-3 z-40 bg-slate-900 text-white rounded-2xl border border-amber-500/50 shadow-2xl p-4 space-y-3">
     <div class="flex items-start justify-between gap-3">
@@ -974,6 +999,8 @@
       if (loginForm) loginForm.classList.toggle('hidden', denied);
       if (gateEl) gateEl.classList.toggle('hidden', unlocked);
       if (viewEl) viewEl.classList.toggle('hidden', !unlocked);
+      var ownerMobNav = document.getElementById('owner-mobile-nav');
+      if (ownerMobNav) ownerMobNav.classList.toggle('hidden', !unlocked);
 
       if (unlocked) {
         renderOwnerConsole();
@@ -1730,7 +1757,19 @@
       if (!trigger) return;
       var action = trigger.dataset.action;
 
-      if (action === 'refresh-owner-users') {
+      if (action === 'owner-jump') {
+        var targetId = trigger.dataset.ownerTarget;
+        var targetEl = targetId ? document.getElementById(targetId) : null;
+        document.querySelectorAll('#owner-mobile-nav .owner-mob-btn').forEach(function (btn) {
+          var isActive = btn === trigger;
+          btn.className = isActive
+            ? 'owner-mob-btn flex flex-col items-center gap-0.5 px-2.5 py-1 rounded-xl text-[11px] font-bold text-amber-800 bg-amber-50'
+            : 'owner-mob-btn flex flex-col items-center gap-0.5 px-2.5 py-1 rounded-xl text-[11px] font-medium text-slate-600';
+        });
+        if (targetEl) {
+          targetEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      } else if (action === 'refresh-owner-users') {
         loadOwnerUsersList();
       } else if (action === 'reset-builder-form') {
               document.getElementById('owner-builder-form').reset();

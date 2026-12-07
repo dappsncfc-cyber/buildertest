@@ -1028,7 +1028,10 @@
   }
 
   var deferredInstallPrompt = null;
+  var pwaDismissed = false;
+
   function initMobileInstallPrompt() {
+    if (pwaDismissed) return;
     var isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
     var isMobileViewport = window.innerWidth < 1024 || /android|iphone|ipad|ipod|mobile/i.test(navigator.userAgent);
     if (isStandalone || !isMobileViewport) return;
@@ -1233,6 +1236,7 @@
           }
         }
       } else if (action === 'dismiss-pwa-install') {
+        pwaDismissed = true;
         var pwaBanner = document.getElementById('pwa-install-prompt');
         if (pwaBanner) pwaBanner.classList.add('hidden');
       }
@@ -1246,15 +1250,19 @@
 
     window.addEventListener('appinstalled', function () {
       deferredInstallPrompt = null;
+      pwaDismissed = true;
       var banner = document.getElementById('pwa-install-prompt');
       if (banner) banner.classList.add('hidden');
       showToast('Olive Tree Interiors App installed!', 'success');
     });
 
+    window.addEventListener('resize', initMobileInstallPrompt);
+
     updateThemeUI();
     updateNotificationBtnUI();
     initFirebaseIfConfigured();
     initMobileInstallPrompt();
+    setTimeout(initMobileInstallPrompt, 400);
   }
 
   function attachImageFallbacks() {

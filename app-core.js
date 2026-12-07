@@ -363,6 +363,12 @@
               allowed[c.projectId] = true;
             }
           });
+          allKeys.forEach(function (k) {
+            var p = projects[k];
+            if (p && p.clientEmail && p.clientEmail.toLowerCase() === emailLower) {
+              allowed[k] = true;
+            }
+          });
           return allKeys.filter(function (k) { return !!allowed[k]; });
         }
         return allKeys;

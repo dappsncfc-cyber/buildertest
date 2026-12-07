@@ -1663,12 +1663,17 @@
               return;
             }
 
+            var linkedCliObj = linkedClientId
+              ? profiles.clients.find(function (c) { return c.id === linkedClientId; })
+              : null;
+
             projects[newId] = {
               id: newId,
               title: title,
               address: address,
               postcode: postcode || 'NR27',
               clientName: clientName,
+              clientEmail: linkedCliObj ? (linkedCliObj.email || '') : '',
               ref: newRef,
               targetHandover: targetHandover || 'TBC 2027',
               baseContractNet: baseNet,
@@ -1694,11 +1699,11 @@
               ]
             };
 
-            if (linkedClientId) {
-              var cliProfile = profiles.clients.find(function (c) { return c.id === linkedClientId; });
-              if (cliProfile) {
-                cliProfile.projectId = newId;
-                savePersistedProfiles();
+            if (linkedCliObj) {
+              linkedCliObj.projectId = newId;
+              savePersistedProfiles();
+              if (linkedCliObj.authUid && firebaseState.db) {
+                firebaseState.db.collection('users').doc(linkedCliObj.authUid).set({ projectId: newId }, { merge: true }).catch(function () {});
               }
             }
 

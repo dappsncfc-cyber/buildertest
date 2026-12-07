@@ -472,6 +472,25 @@
             Stage-Based Allocation
           </span>
         </div>
+        <div class="p-4 sm:px-5 bg-slate-50/80 border-b border-slate-200 grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end">
+          <div class="sm:col-span-5 min-w-0">
+            <label for="quick-assign-job" class="block text-xs font-semibold text-slate-700 mb-1">Select Job / Project</label>
+            <select id="quick-assign-job" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs sm:text-sm text-slate-900 focus:outline-none focus:border-amber-500">
+              <option value="">No jobs yet</option>
+            </select>
+          </div>
+          <div class="sm:col-span-4 min-w-0">
+            <label for="quick-assign-builder" class="block text-xs font-semibold text-slate-700 mb-1">Select Builder</label>
+            <select id="quick-assign-builder" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs sm:text-sm text-slate-900 focus:outline-none focus:border-amber-500">
+              <option value="">No builders yet</option>
+            </select>
+          </div>
+          <div class="sm:col-span-3">
+            <button type="button" data-action="quick-assign-builder" class="w-full py-2 px-4 rounded-xl bg-amber-700 hover:bg-amber-800 text-white text-xs sm:text-sm font-bold shadow-xs transition-colors">
+              + Assign to Job
+            </button>
+          </div>
+        </div>
         <div id="owner-project-assignments-list" class="p-5 grid grid-cols-1 lg:grid-cols-2 gap-4"></div>
       </section>
 
@@ -1352,6 +1371,34 @@
           if (prevVal) clientSel.value = prevVal;
         }
 
+        var quickJobSel = document.getElementById('quick-assign-job');
+        if (quickJobSel) {
+          var prevJob = quickJobSel.value;
+          var pKeys = Object.keys(projects);
+          if (!pKeys.length) {
+            quickJobSel.innerHTML = '<option value="">No jobs yet — create a project below</option>';
+          } else {
+            quickJobSel.innerHTML = pKeys.map(function (k) {
+              var p = projects[k];
+              return '<option value="' + escapeHtml(k) + '">' + escapeHtml(p.address + ', ' + p.postcode + ' — ' + p.title) + '</option>';
+            }).join('');
+            if (prevJob && projects[prevJob]) quickJobSel.value = prevJob;
+          }
+        }
+
+        var quickBuilderSel = document.getElementById('quick-assign-builder');
+        if (quickBuilderSel) {
+          var prevB = quickBuilderSel.value;
+          if (!profiles.builders.length) {
+            quickBuilderSel.innerHTML = '<option value="">No builders yet — add a builder above</option>';
+          } else {
+            quickBuilderSel.innerHTML = profiles.builders.map(function (b) {
+              return '<option value="' + escapeHtml(b.id) + '">' + escapeHtml(b.name + ' — ' + (b.trade || b.title || 'Builder')) + '</option>';
+            }).join('');
+            if (prevB) quickBuilderSel.value = prevB;
+          }
+        }
+
         var builderBox = document.getElementById('owner-proj-builders-checkboxes');
         if (builderBox) {
           if (!profiles.builders.length) {
@@ -1837,6 +1884,30 @@
               showToast('Client profile removed', 'info');
             } else if (action === 'refresh-owner-users') {
               loadOwnerUsersList();
+            } else if (action === 'quick-assign-builder') {
+              var qJobEl = document.getElementById('quick-assign-job');
+              var qBuilderEl = document.getElementById('quick-assign-builder');
+              var qPid = qJobEl ? qJobEl.value : '';
+              var qBid = qBuilderEl ? qBuilderEl.value : '';
+              var qProj = qPid ? projects[qPid] : null;
+              if (!qProj || !qBid) {
+                showToast('Select both a job and a builder first', 'info');
+                return;
+              }
+              if (!Array.isArray(qProj.assignedBuilders)) qProj.assignedBuilders = [];
+              var qBuilderObj = profiles.builders.find(function (b) { return b.id === qBid; });
+              if (qProj.assignedBuilders.indexOf(qBid) !== -1) {
+                showToast((qBuilderObj ? qBuilderObj.name : 'Builder') + ' is already assigned to ' + qProj.address, 'info');
+                return;
+              }
+              qProj.assignedBuilders.push(qBid);
+              savePersistedState(qPid);
+              renderOwnerConsole();
+              renderAll();
+              if (qBuilderObj) {
+                queueNotification('team', 'client', 'Team Update — ' + qProj.address, qBuilderObj.name + ' (' + qBuilderObj.title + ') assigned to your project.');
+                showToast('Assigned ' + qBuilderObj.name + ' to ' + qProj.address, 'success');
+              }
             } else if (action === 'assign-project-builder') {
               var assignPid = trigger.dataset.projId;
               var selEl = document.getElementById('assign-select-' + assignPid);

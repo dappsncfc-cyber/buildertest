@@ -1371,10 +1371,11 @@
                   '<p class="text-xs font-bold text-slate-900">' + escapeHtml(u.displayName || u.email || doc.id) + '</p>' +
                   '<p class="text-[11px] text-slate-500">' + escapeHtml(u.email || doc.id) + '</p>' +
                 '</div>' +
-                '<div class="flex items-center gap-1.5">' +
+                '<div class="flex flex-wrap items-center gap-1.5">' +
                   '<button type="button" data-action="set-user-role" data-uid="' + escapeHtml(doc.id) + '" data-role="client" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold ' + (role === 'client' ? 'bg-sky-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200') + '">Client</button>' +
                   '<button type="button" data-action="set-user-role" data-uid="' + escapeHtml(doc.id) + '" data-role="builder" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold ' + (role === 'builder' ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200') + '">Builder</button>' +
                   '<button type="button" data-action="set-user-role" data-uid="' + escapeHtml(doc.id) + '" data-role="owner" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold ' + (role === 'owner' ? 'bg-amber-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200') + '">Owner</button>' +
+                  '<button type="button" data-action="delete-firebase-user" data-uid="' + escapeHtml(doc.id) + '" data-email="' + escapeHtml(u.email || '') + '" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold border border-rose-200 text-rose-700 hover:bg-rose-50">Remove</button>' +
                 '</div>' +
               '</div>'
             );
@@ -1748,8 +1749,19 @@
                 document.getElementById('owner-builder-submit-btn').textContent = 'Update Builder Profile';
               }
             } else if (action === 'delete-builder') {
+              var removedBuilderObj = profiles.builders.find(function (b) { return b.id === trigger.dataset.builderId; });
               profiles.builders = profiles.builders.filter(function (b) { return b.id !== trigger.dataset.builderId; });
               savePersistedProfiles();
+              if (firebaseState.db && removedBuilderObj) {
+                if (removedBuilderObj.authUid) {
+                  firebaseState.db.collection('users').doc(removedBuilderObj.authUid).delete().then(loadOwnerUsersList).catch(function () {});
+                } else if (removedBuilderObj.email) {
+                  firebaseState.db.collection('users').where('email', '==', removedBuilderObj.email).get().then(function (snap) {
+                    snap.forEach(function (d) { d.ref.delete(); });
+                    loadOwnerUsersList();
+                  }).catch(function () {});
+                }
+              }
               renderOwnerConsole();
               showToast('Builder profile removed', 'info');
             } else if (action === 'reset-client-form') {
@@ -1769,8 +1781,19 @@
                 document.getElementById('owner-client-submit-btn').textContent = 'Update Client Profile';
               }
             } else if (action === 'delete-client') {
+              var removedClientObj = profiles.clients.find(function (c) { return c.id === trigger.dataset.clientId; });
               profiles.clients = profiles.clients.filter(function (c) { return c.id !== trigger.dataset.clientId; });
               savePersistedProfiles();
+              if (firebaseState.db && removedClientObj) {
+                if (removedClientObj.authUid) {
+                  firebaseState.db.collection('users').doc(removedClientObj.authUid).delete().then(loadOwnerUsersList).catch(function () {});
+                } else if (removedClientObj.email) {
+                  firebaseState.db.collection('users').where('email', '==', removedClientObj.email).get().then(function (snap) {
+                    snap.forEach(function (d) { d.ref.delete(); });
+                    loadOwnerUsersList();
+                  }).catch(function () {});
+                }
+              }
               renderOwnerConsole();
               showToast('Client profile removed', 'info');
             } else if (action === 'refresh-owner-users') {
@@ -1908,6 +1931,30 @@
           loadOwnerUsersList();
         }).catch(function (err) {
           showToast('Could not update role: ' + err.message, 'info');
+        });
+      } else if (action === 'delete-firebase-user') {
+        if (!firebaseState.db || firebaseState.userRole !== 'owner') return;
+        var delUid = trigger.dataset.uid;
+        var delEmail = (trigger.dataset.email || '').toLowerCase();
+        if (!delUid) return;
+        if (!window.confirm('Remove "' + (delEmail || delUid) + '" from the app?')) return;
+        firebaseState.db.collection('users').doc(delUid).delete().then(function () {
+          var prevB = profiles.builders.length;
+          var prevC = profiles.clients.length;
+          profiles.builders = profiles.builders.filter(function (b) {
+            return b.authUid !== delUid && (!delEmail || (b.email || '').toLowerCase() !== delEmail);
+          });
+          profiles.clients = profiles.clients.filter(function (c) {
+            return c.authUid !== delUid && (!delEmail || (c.email || '').toLowerCase() !== delEmail);
+          });
+          if (profiles.builders.length !== prevB || profiles.clients.length !== prevC) {
+            savePersistedProfiles();
+            renderOwnerConsole();
+          }
+          loadOwnerUsersList();
+          showToast('Removed user from app', 'info');
+        }).catch(function (err) {
+          showToast('Could not remove user: ' + err.message, 'info');
         });
       }
     });

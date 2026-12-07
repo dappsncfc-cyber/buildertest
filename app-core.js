@@ -1192,20 +1192,10 @@
         clearDemoSession();
         if (firebaseState.auth && firebaseState.user) {
           firebaseState.auth.signOut().then(function () {
-            if (global.OTI_PAGE && global.OTI_PAGE !== 'client') {
-              window.location.href = './index.html';
-            } else {
-              showToast('Signed out', 'info');
-            }
+            window.location.href = './login.html';
           });
         } else {
-          updateAuthUI();
-          if (global.OTI_PAGE && global.OTI_PAGE !== 'client') {
-            window.location.href = './index.html';
-          } else if (typeof global.onOtiRoleGuard === 'function') {
-            global.onOtiRoleGuard(null);
-          }
-          showToast('Signed out', 'info');
+          window.location.href = './login.html';
         }
       } else if (action === 'reset-demo') {
         showToast('Demo mode has been removed. Manage live projects in Owner Console.', 'info');

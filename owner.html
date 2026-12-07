@@ -689,6 +689,46 @@
         </form>
       </section>
 
+      <!-- ISSUE CLIENT SIGN-OFF & PRODUCE DOCUMENT (CHRIS) -->
+      <section id="owner-signoff-section" class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+        <div class="bg-slate-900 text-white px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h3 class="font-bold text-sm sm:text-base">Issue Client Sign-Off &amp; Produce Document</h3>
+            <p id="owner-signoff-subtitle" class="text-xs text-slate-400">Creates a sign-off item &amp; formal PDF-ready document for the selected project</p>
+          </div>
+          <span id="owner-signoff-gross-preview" class="text-xs font-bold text-amber-300 bg-amber-500/20 border border-amber-500/30 px-3 py-1 rounded-full self-start sm:self-center">Net £0 + VAT £0 = £0 inc. VAT</span>
+        </div>
+
+        <div class="p-5 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+          <form id="owner-signoff-form" class="lg:col-span-6 space-y-3.5">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div class="sm:col-span-2">
+                <label for="owner-signoff-title" class="block text-xs font-semibold text-slate-700 mb-1">Sign-Off / Variation Title</label>
+                <input id="owner-signoff-title" type="text" placeholder="e.g. Kitchen Island Quartz Worktop Approval" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2 text-sm text-slate-900 focus:outline-none focus:border-amber-500" required />
+              </div>
+              <div>
+                <label for="owner-signoff-net" class="block text-xs font-semibold text-slate-700 mb-1">Net Amount (£)</label>
+                <input id="owner-signoff-net" type="number" step="1" min="0" value="0" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2 text-sm font-mono text-slate-900 focus:outline-none focus:border-amber-500" required />
+              </div>
+            </div>
+            <div>
+              <label for="owner-signoff-desc" class="block text-xs font-semibold text-slate-700 mb-1">Scope &amp; Terms (Appears on Client Document)</label>
+              <textarea id="owner-signoff-desc" rows="3" placeholder="Describe the specification, materials, or stage milestone for the client to review and digitally sign..." class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2 text-xs sm:text-sm text-slate-900 focus:outline-none focus:border-amber-500"></textarea>
+            </div>
+            <button type="submit" class="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-amber-700 hover:bg-amber-800 text-white text-xs sm:text-sm font-bold shadow-xs transition-colors">
+              Issue Sign-Off &amp; Produce Document
+            </button>
+          </form>
+
+          <div class="lg:col-span-6 space-y-2.5">
+            <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500">Issued Sign-Offs on Selected Project</h4>
+            <div id="owner-signoff-list" class="space-y-2 max-h-[260px] overflow-y-auto pr-1">
+              <p class="text-xs text-slate-500">No sign-offs issued on this project yet.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
       <!-- CHRIS OWNER LIVE PROJECT CHAT -->
       <section id="owner-chat-section" class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden flex flex-col">
         <div class="bg-slate-900 text-white px-5 py-4 flex items-center justify-between gap-3">
@@ -967,7 +1007,7 @@
       if (emailFields) emailFields.classList.toggle('hidden', !isFirebase);
 
       if (firebaseState.authResolved && !firebaseState.user) {
-        window.location.href = './index.html';
+        window.location.href = './login.html';
         return;
       }
 
@@ -1087,11 +1127,48 @@
       showToast('Message sent to ' + proj.clientName, 'success');
     }
 
+    function renderOwnerSignoffs(proj) {
+      var listEl = document.getElementById('owner-signoff-list');
+      var subEl = document.getElementById('owner-signoff-subtitle');
+      if (!listEl) return;
+      if (!proj) {
+        if (subEl) subEl.textContent = 'Create or select a project to issue client sign-offs';
+        listEl.innerHTML = '<p class="text-xs text-slate-500">No project selected.</p>';
+        return;
+      }
+      if (subEl) subEl.textContent = proj.address + ', ' + proj.postcode + ' • Client: ' + proj.clientName;
+      var vars = Array.isArray(proj.variations) ? proj.variations : [];
+      if (!vars.length) {
+        listEl.innerHTML = '<p class="text-xs text-slate-500 bg-slate-50 border border-slate-200 rounded-xl p-3">No sign-offs issued on this project yet.</p>';
+        return;
+      }
+      listEl.innerHTML = vars.map(function (v) {
+        var isApproved = v.status === 'Approved';
+        var badge = isApproved
+          ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">Signed</span>'
+          : '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">Pending</span>';
+        var sigHtml = (isApproved && v.signatureImage)
+          ? '<img src="' + escapeHtml(v.signatureImage) + '" alt="Signature" class="h-8 mt-1.5 bg-white border border-slate-200 rounded px-1.5 py-0.5 object-contain" />'
+          : '';
+        return (
+          '<div class="p-3 rounded-xl border border-slate-200 bg-slate-50/70 space-y-1">' +
+            '<div class="flex items-center justify-between gap-2">' +
+              '<span class="text-xs font-bold text-slate-900 truncate">' + escapeHtml(v.code + ': ' + v.title) + '</span>' +
+              badge +
+            '</div>' +
+            '<p class="text-[11px] text-slate-600">' + formatGBP(v.grossAmount || 0) + ' inc. VAT' + (isApproved && v.signedBy ? ' • Signed by ' + escapeHtml(v.signedBy) + ' (' + escapeHtml(v.signedAt || '') + ')' : '') + '</p>' +
+            sigHtml +
+          '</div>'
+        );
+      }).join('');
+    }
+
     function renderOwnerHeader() {
       var proj = getCurrentProject();
       if (!proj) {
         var hc = document.getElementById('header-context-label');
         if (hc) hc.textContent = "Chris's Owner Console • Ready for Setup";
+        renderOwnerSignoffs(null);
         renderOwnerChat(null);
         return;
       }
@@ -1106,6 +1183,7 @@
       }
       var headerInitials = document.getElementById('header-site-lead-initials');
       if (headerInitials) headerInitials.textContent = siteLead.initials;
+      renderOwnerSignoffs(proj);
       renderOwnerChat(proj);
     }
 
@@ -1921,6 +1999,84 @@
           showToast('Could not update role: ' + err.message, 'info');
         });
       }
+    });
+
+    document.getElementById('owner-signoff-net').addEventListener('input', function (e) {
+      var net = parseFloat(e.target.value) || 0;
+      var vat = Math.round(net * 0.2);
+      var gross = Math.round(net + vat);
+      document.getElementById('owner-signoff-gross-preview').textContent =
+        'Net ' + formatGBP(net) + ' + VAT ' + formatGBP(vat) + ' = ' + formatGBP(gross) + ' inc. VAT';
+    });
+
+    document.getElementById('owner-signoff-form').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var proj = getCurrentProject();
+      if (!proj) {
+        showToast('Create or select a project first', 'info');
+        return;
+      }
+      var title = document.getElementById('owner-signoff-title').value.trim();
+      var netAmount = parseFloat(document.getElementById('owner-signoff-net').value) || 0;
+      var desc = document.getElementById('owner-signoff-desc').value.trim();
+      if (!title) return;
+
+      var vatAmount = Math.round(netAmount * 0.2);
+      var grossAmount = Math.round(netAmount + vatAmount);
+      if (!Array.isArray(proj.variations)) proj.variations = [];
+      if (!Array.isArray(proj.documents)) proj.documents = [];
+      if (!Array.isArray(proj.messages)) proj.messages = [];
+
+      var code = 'SIG-0' + (proj.variations.length + 1);
+      var varId = 'var-' + Date.now();
+      var docId = 'd-' + Date.now();
+      var todayLabel = 'Today, ' + getNowTime24();
+
+      proj.variations.unshift({
+        id: varId,
+        docId: docId,
+        code: code,
+        title: title,
+        description: desc,
+        netAmount: netAmount,
+        vatAmount: vatAmount,
+        grossAmount: grossAmount,
+        raisedDate: todayLabel,
+        raisedBy: 'Chris (Owner)',
+        status: 'Pending Client Approval',
+        signedBy: '',
+        signedAt: ''
+      });
+
+      proj.documents.unshift({
+        id: docId,
+        variationId: varId,
+        title: code + '_' + title.replace(/[^a-zA-Z0-9]+/g, '_').replace(/^_|_$/g, '') + '_SignOff.pdf',
+        category: 'Variations',
+        date: todayLabel,
+        size: '140 KB',
+        status: 'Awaiting Client Signature',
+        ref: code,
+        summary: (desc || title) + ' — Issued by Chris (Owner, Olive Tree Interiors) for client review and digital signature.',
+        financials: 'Net: ' + formatGBP(netAmount) + ' • UK VAT (20%): ' + formatGBP(vatAmount) + ' • Total Gross: ' + formatGBP(grossAmount) + ' inc. VAT'
+      });
+
+      proj.messages.push({
+        id: 'm-' + Date.now(),
+        sender: 'builder',
+        senderName: 'Chris (Owner)',
+        text: 'New sign-off & document issued (' + code + '): "' + title + '"' + (grossAmount > 0 ? ' (+' + formatGBP(grossAmount) + ' inc. VAT)' : '') + '. Please review and sign in your Sign-Offs or Documents tab.',
+        time: getNowTime24()
+      });
+
+      document.getElementById('owner-signoff-form').reset();
+      document.getElementById('owner-signoff-net').value = '0';
+      document.getElementById('owner-signoff-gross-preview').textContent = 'Net £0 + VAT £0 = £0 inc. VAT';
+
+      savePersistedState(proj.id);
+      renderOwnerHeader();
+      queueNotification('variation', 'client', 'New Sign-Off ' + code + ' — ' + proj.address, title);
+      showToast(code + ' & document issued to ' + proj.clientName, 'success');
     });
 
     document.getElementById('owner-chat-form').addEventListener('submit', function (e) {

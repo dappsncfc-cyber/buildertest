@@ -311,6 +311,20 @@
         </div>
       </div>
 
+      <!-- LIVE PROJECTS OVERVIEW (SELECT TO EDIT) -->
+      <section id="owner-live-projects-overview" class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+        <div class="bg-slate-900 text-white px-5 py-3.5 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="font-bold text-sm sm:text-base">Live Projects Overview</h3>
+            <p class="text-[11px] sm:text-xs text-slate-400">Select any live project below to inspect or switch between projects in the editor</p>
+          </div>
+          <button type="button" data-action="reset-project-builder" class="px-3 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-xs font-semibold transition-colors">
+            + New Project
+          </button>
+        </div>
+        <div id="owner-live-projects-grid" class="p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+      </section>
+
       <!-- Two-Column Profile Management: Builders & Clients -->
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <!-- BUILDER PROFILES -->
@@ -498,9 +512,14 @@
             <h3 id="owner-proj-form-heading" class="font-bold text-sm sm:text-base">Build New Project (Customisable Tiles)</h3>
             <p class="text-xs text-slate-400">Configure every portal tile — Hero, Roadmap, Assigned Team, Site Diary, Payment Schedule &amp; Starter Vault</p>
           </div>
-          <button type="button" data-action="reset-project-builder" class="text-xs font-semibold text-amber-400 hover:text-amber-300 self-start sm:self-center">
-            Reset Builder
-          </button>
+          <div class="flex flex-wrap items-center gap-2 self-start sm:self-center">
+            <select id="owner-edit-project-selector" aria-label="Select live project to edit" class="bg-slate-800 text-white text-xs font-medium rounded-xl px-3 py-1.5 border border-slate-700 focus:outline-none focus:border-amber-500 max-w-[240px] truncate cursor-pointer">
+              <option value="">— Create New Project —</option>
+            </select>
+            <button type="button" data-action="reset-project-builder" class="text-xs font-semibold text-amber-400 hover:text-amber-300 px-2 py-1">
+              Reset Builder
+            </button>
+          </div>
         </div>
 
         <form id="owner-project-form" class="p-5 space-y-5">
@@ -1244,6 +1263,47 @@
           }
         }
 
+        var overviewGrid = document.getElementById('owner-live-projects-grid');
+        if (overviewGrid) {
+          var ovKeys = Object.keys(projects);
+          var currentEditId = (document.getElementById('owner-proj-edit-id') ? document.getElementById('owner-proj-edit-id').value.trim() : '');
+          if (!ovKeys.length) {
+            overviewGrid.innerHTML = '<p class="text-xs text-slate-500 col-span-full">No live projects yet — use "+ New Project" or the Project Builder below to create one.</p>';
+          } else {
+            overviewGrid.innerHTML = ovKeys.map(function (pid) {
+              var p = projects[pid];
+              var projStages = OTI.getProjectStages(p);
+              var stageObj = projStages.find(function (s) { return s.num === p.activeStage; }) || projStages[0];
+              var isEditing = currentEditId === pid;
+              var builderCount = Array.isArray(p.assignedBuilders) ? p.assignedBuilders.length : 0;
+              var cardBorder = isEditing
+                ? 'border-amber-500 bg-amber-50/70 ring-2 ring-amber-400/50'
+                : 'border-slate-200 bg-slate-50/60 hover:border-amber-400 hover:bg-white';
+              return (
+                '<button type="button" data-action="select-overview-project" data-proj-id="' + escapeHtml(pid) + '" class="text-left rounded-2xl border p-3.5 transition-all flex flex-col justify-between gap-2.5 ' + cardBorder + '">' +
+                  '<div class="flex items-start justify-between gap-2 w-full">' +
+                    '<div class="min-w-0">' +
+                      '<h4 class="font-bold text-xs sm:text-sm text-slate-900 truncate">' + escapeHtml(p.address + ', ' + p.postcode) + '</h4>' +
+                      '<p class="text-[11px] text-slate-500 truncate">' + escapeHtml(p.title) + '</p>' +
+                    '</div>' +
+                    '<span class="shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-full ' + (isEditing ? 'bg-amber-600 text-white' : 'bg-white border border-slate-300 text-slate-700') + '">' +
+                      (isEditing ? 'Editing' : 'Edit') +
+                    '</span>' +
+                  '</div>' +
+                  '<div class="flex items-center justify-between gap-2 text-[11px] text-slate-600 w-full pt-1.5 border-t border-slate-200/70">' +
+                    '<span class="truncate">Client: <strong class="text-slate-800">' + escapeHtml(p.clientName) + '</strong></span>' +
+                    '<span class="shrink-0 font-semibold text-amber-800">Stage ' + stageObj.num + ' • ' + (p.progress || 0) + '%</span>' +
+                  '</div>' +
+                  '<div class="flex items-center justify-between gap-2 text-[10px] text-slate-500 w-full">' +
+                    '<span>' + builderCount + ' builder' + (builderCount === 1 ? '' : 's') + ' assigned</span>' +
+                    (p.archived ? '<span class="px-1.5 py-0.5 rounded bg-slate-200 text-slate-700 font-bold uppercase">Archived</span>' : '<span class="text-emerald-700 font-semibold">● Live</span>') +
+                  '</div>' +
+                '</button>'
+              );
+            }).join('');
+          }
+        }
+
         var assignmentsList = document.getElementById('owner-project-assignments-list');
         if (assignmentsList) {
           var projKeys = Object.keys(projects);
@@ -1480,8 +1540,105 @@
           }
         }
 
+        var editSel = document.getElementById('owner-edit-project-selector');
+        if (editSel) {
+          var currentEditId = (document.getElementById('owner-proj-edit-id') ? document.getElementById('owner-proj-edit-id').value.trim() : '');
+          var pKeysEdit = Object.keys(projects);
+          editSel.innerHTML = '<option value="">— Create New Project —</option>' +
+            pKeysEdit.map(function (k) {
+              var p = projects[k];
+              return '<option value="' + escapeHtml(k) + '">' + escapeHtml(p.address + ', ' + p.postcode + ' — ' + p.title) + '</option>';
+            }).join('');
+          editSel.value = (currentEditId && projects[currentEditId]) ? currentEditId : '';
+        }
+
         renderBuilderStagesList();
         renderBuilderPaymentsList();
+      }
+
+      function loadProjectIntoEditor(editPid, shouldScroll) {
+        var projects = OTI.getProjects();
+        var ep = projects[editPid];
+        if (!ep) return;
+        document.getElementById('owner-proj-edit-id').value = editPid;
+        document.getElementById('owner-proj-form-heading').textContent = 'Edit Live Project: ' + ep.address;
+        document.getElementById('owner-proj-submit-btn').textContent = 'Update Live Project & Sync';
+        document.getElementById('owner-proj-cancel-edit').classList.remove('hidden');
+
+        document.getElementById('owner-proj-title').value = ep.title || '';
+        document.getElementById('owner-proj-ref').value = ep.ref || '';
+        document.getElementById('owner-proj-address').value = ep.address || '';
+        document.getElementById('owner-proj-postcode').value = ep.postcode || '';
+        document.getElementById('owner-proj-client-name').value = ep.clientName || '';
+        document.getElementById('owner-proj-net').value = String(ep.baseContractNet || 65000);
+        document.getElementById('owner-proj-gross-preview').textContent = 'Gross: ' + formatGBP(Math.round((ep.baseContractNet || 65000) * 1.2)) + ' inc. VAT';
+        document.getElementById('owner-proj-handover').value = ep.targetHandover || '';
+        resetBuilderStages(OTI.getProjectStages(ep));
+        renderBuilderStagesList();
+        syncOwnerStageDropdown(ep.activeStage || 1);
+        document.getElementById('owner-proj-progress').value = String(ep.progress || 0);
+        document.getElementById('owner-proj-progress-display').textContent = (ep.progress || 0) + '%';
+        document.getElementById('owner-proj-weather').value = ep.weather || '';
+        document.getElementById('owner-proj-trades').value = ep.tradesOnSite || '';
+        document.getElementById('owner-proj-diary').value = ep.diaryNote || '';
+
+        var assignedSet = Array.isArray(ep.assignedBuilders) ? ep.assignedBuilders : [];
+        document.querySelectorAll('input[name="owner-proj-builder-chk"]').forEach(function (chk) {
+          chk.checked = assignedSet.indexOf(chk.value) !== -1;
+        });
+
+        if (Array.isArray(ep.payments) && ep.payments.length) {
+          builderPaymentDrafts = ep.payments.map(function (pm) { return Object.assign({}, pm); });
+          renderBuilderPaymentsList();
+        }
+
+        var editSel = document.getElementById('owner-edit-project-selector');
+        if (editSel) editSel.value = editPid;
+
+        if (appState.activeProjectId !== editPid) {
+          appState.activeProjectId = editPid;
+          refreshProjectSelector();
+          renderOwnerHeader();
+        }
+        renderOwnerConsole();
+
+        if (shouldScroll) {
+          document.getElementById('owner-project-builder-section').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+        showToast('Loaded "' + ep.address + '" into Project Editor', 'info');
+      }
+
+      function resetProjectEditor(showMessage) {
+        document.getElementById('owner-proj-edit-id').value = '';
+        document.getElementById('owner-proj-form-heading').textContent = 'Build New Project (Customisable Tiles)';
+        document.getElementById('owner-proj-submit-btn').textContent = 'Create & Publish Full Project';
+        document.getElementById('owner-proj-cancel-edit').classList.add('hidden');
+        document.getElementById('owner-project-form').reset();
+        document.getElementById('owner-proj-net').value = '65000';
+        document.getElementById('owner-proj-gross-preview').textContent = 'Gross: £78,000 inc. VAT';
+        document.getElementById('owner-proj-progress').value = '10';
+        document.getElementById('owner-proj-progress-display').textContent = '10%';
+        resetBuilderStages();
+        resetBuilderPayments(65000);
+        var editSel = document.getElementById('owner-edit-project-selector');
+        if (editSel) editSel.value = '';
+        renderOwnerConsole();
+        if (showMessage) {
+          document.getElementById('owner-project-builder-section').scrollIntoView({ behavior: 'smooth', block: 'start' });
+          showToast('Project builder ready for a new project', 'info');
+        }
+      }
+
+      var ownerEditProjSel = document.getElementById('owner-edit-project-selector');
+      if (ownerEditProjSel) {
+        ownerEditProjSel.addEventListener('change', function (e) {
+          var pid = e.target.value;
+          if (pid) {
+            loadProjectIntoEditor(pid, false);
+          } else {
+            resetProjectEditor(false);
+          }
+        });
       }
 
       function loadOwnerUsersList() {
@@ -2076,59 +2233,10 @@
                 renderOwnerHeader();
                 showToast('Deleted project: ' + delAddr, 'info');
               }
-            } else if (action === 'edit-project') {
-              var editPid = trigger.dataset.projId;
-              var ep = projects[editPid];
-              if (ep) {
-                document.getElementById('owner-proj-edit-id').value = editPid;
-                document.getElementById('owner-proj-form-heading').textContent = 'Edit Live Project: ' + ep.address;
-                document.getElementById('owner-proj-submit-btn').textContent = 'Update Live Project & Sync';
-                document.getElementById('owner-proj-cancel-edit').classList.remove('hidden');
-
-                document.getElementById('owner-proj-title').value = ep.title || '';
-                document.getElementById('owner-proj-ref').value = ep.ref || '';
-                document.getElementById('owner-proj-address').value = ep.address || '';
-                document.getElementById('owner-proj-postcode').value = ep.postcode || '';
-                document.getElementById('owner-proj-client-name').value = ep.clientName || '';
-                document.getElementById('owner-proj-net').value = String(ep.baseContractNet || 65000);
-                document.getElementById('owner-proj-gross-preview').textContent = 'Gross: ' + formatGBP(Math.round((ep.baseContractNet || 65000) * 1.2)) + ' inc. VAT';
-                document.getElementById('owner-proj-handover').value = ep.targetHandover || '';
-                resetBuilderStages(OTI.getProjectStages(ep));
-                renderBuilderStagesList();
-                syncOwnerStageDropdown(ep.activeStage || 1);
-                document.getElementById('owner-proj-progress').value = String(ep.progress || 0);
-                document.getElementById('owner-proj-progress-display').textContent = (ep.progress || 0) + '%';
-                document.getElementById('owner-proj-weather').value = ep.weather || '';
-                document.getElementById('owner-proj-trades').value = ep.tradesOnSite || '';
-                document.getElementById('owner-proj-diary').value = ep.diaryNote || '';
-
-                var assignedSet = Array.isArray(ep.assignedBuilders) ? ep.assignedBuilders : [];
-                document.querySelectorAll('input[name="owner-proj-builder-chk"]').forEach(function (chk) {
-                  chk.checked = assignedSet.indexOf(chk.value) !== -1;
-                });
-
-                if (Array.isArray(ep.payments) && ep.payments.length) {
-                  builderPayments = ep.payments.map(function (pm) { return Object.assign({}, pm); });
-                  renderBuilderPaymentsList();
-                }
-
-                document.getElementById('owner-project-form').scrollIntoView({ behavior: 'smooth', block: 'start' });
-                showToast('Loaded "' + ep.address + '" into Project Editor', 'info');
-              }
+            } else if (action === 'edit-project' || action === 'select-overview-project') {
+              loadProjectIntoEditor(trigger.dataset.projId, true);
             } else if (action === 'reset-project-builder') {
-              document.getElementById('owner-proj-edit-id').value = '';
-              document.getElementById('owner-proj-form-heading').textContent = 'Build New Project (Customisable Tiles)';
-              document.getElementById('owner-proj-submit-btn').textContent = 'Create & Publish Full Project';
-              document.getElementById('owner-proj-cancel-edit').classList.add('hidden');
-              document.getElementById('owner-project-form').reset();
-              document.getElementById('owner-proj-net').value = '65000';
-              document.getElementById('owner-proj-gross-preview').textContent = 'Gross: £78,000 inc. VAT';
-              document.getElementById('owner-proj-progress').value = '10';
-              document.getElementById('owner-proj-progress-display').textContent = '10%';
-              resetBuilderStages();
-              resetBuilderPayments(65000);
-              renderProjectBuilderControls();
-              showToast('Project builder reset to defaults', 'info');
+              resetProjectEditor(true);
             } else if (action === 'add-builder-stage') {
               builderStageDrafts.push({
                 num: builderStageDrafts.length + 1,

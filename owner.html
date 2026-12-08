@@ -657,14 +657,10 @@
             <span class="text-xs font-bold uppercase tracking-wider text-slate-700 block border-b border-slate-200/80 pb-2">5. Starter Vault &amp; Welcome Message</span>
             <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
               <div class="space-y-2">
-                <span class="block text-xs font-semibold text-slate-700">Include Starter Documents &amp; Photos</span>
+                <span class="block text-xs font-semibold text-slate-700">Include Starter Documents</span>
                 <label class="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
                   <input id="owner-proj-inc-docs" type="checkbox" checked class="rounded border-slate-300 text-amber-700 focus:ring-amber-500" />
                   <span>Include standard JCT Contract, NNDC Notice &amp; Insurance Certificates</span>
-                </label>
-                <label class="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
-                  <input id="owner-proj-inc-photos" type="checkbox" checked class="rounded border-slate-300 text-amber-700 focus:ring-amber-500" />
-                  <span>Include starter site setup progress photo</span>
                 </label>
               </div>
               <div>
@@ -988,8 +984,6 @@
     var appState = OTI.appState;
     var firebaseState = OTI.firebaseState;
     var BUILD_STAGES = OTI.BUILD_STAGES;
-    var PHOTO_PRESETS = OTI.PHOTO_PRESETS;
-    var VERIFIED_PHOTOS = OTI.VERIFIED_PHOTOS;
     var SITE_LEAD_AUTO_REPLIES = OTI.SITE_LEAD_AUTO_REPLIES;
     var OWNER_DEMO_PIN = OTI.OWNER_DEMO_PIN;
     var getCurrentProject = OTI.getCurrentProject;
@@ -1891,7 +1885,6 @@
             var tradesOnSite = document.getElementById('owner-proj-trades').value.trim() || 'Site Setup & Setting Out';
             var diaryNote = document.getElementById('owner-proj-diary').value.trim() || 'Project created by Chris (Owner).';
             var incDocs = document.getElementById('owner-proj-inc-docs').checked;
-            var incPhotos = document.getElementById('owner-proj-inc-photos').checked;
             var welcomeMsg = document.getElementById('owner-proj-welcome').value.trim();
             if (!title || !address || !clientName) return;
 
@@ -1955,15 +1948,7 @@
               }
             ] : [];
 
-            var starterPhotos = incPhotos ? [
-              {
-                id: 'p-' + Date.now(),
-                phase: 'Groundworks',
-                caption: 'Initial site setup & setting out at ' + address,
-                date: 'Today, ' + getNowTime24(),
-                url: VERIFIED_PHOTOS.concreteFoundations
-              }
-            ] : [];
+            var starterPhotos = [];
 
             var nonEmptyStages = builderStageDrafts.filter(function (st) { return String(st.label || '').trim().length > 0; });
             var customStagesList = (nonEmptyStages.length ? nonEmptyStages : [{ label: 'Stage 1' }]).map(function (st, idx) {

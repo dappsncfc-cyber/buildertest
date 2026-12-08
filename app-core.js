@@ -60,13 +60,7 @@
         '</svg>'
       );
 
-      var VERIFIED_PHOTOS = {
-        brickworkExtension: 'https://buildaway.co.uk/img/home-extension.webp',
-        firstFixElectrics: 'https://www.brightsparkelectrician.co.uk/uploads/1st%20%26%202nd%20Fix/At%20end%20of%202nd%20fix_Bright_Spark_Electricians.jpg',
-        concreteFoundations: 'https://www.self-build.co.uk/wp-content/uploads/2013/07/foundations-property-self-build-project-2000x1333.jpg',
-        timberTrusses: 'https://mbctimberframe.co.uk/wp-content/uploads/Truss-1-1900-w-7-5.jpg',
-        biFoldExtension: 'https://img.expressbifolds.co.uk/spio/ret_img+q_cdnize+to_auto+s_webp:avif/www.expressbifolds.co.uk/wp-content/uploads/2018/09/img0004High_Res-1920x1128.jpg'
-      };
+      var VERIFIED_PHOTOS = {};
 
       var BUILD_STAGES = [
         { num: 1, label: 'Groundworks & Foundations' },
@@ -77,32 +71,7 @@
         { num: 6, label: 'Snagging & Handover' }
       ];
 
-      var PHOTO_PRESETS = [
-        {
-          label: 'RSJ Steel Beam',
-          phase: 'Brickwork & Steels',
-          caption: '203x203x46 UC RSJ structural steel beam installed on Class B engineering brick padstones and inspected by NNDC Building Control.',
-          url: VERIFIED_PHOTOS.brickworkExtension
-        },
-        {
-          label: 'First Fix Wiring',
-          phase: 'First Fix',
-          caption: 'First fix electrical circuits, consumer unit tails, and kitchen socket back-boxes chased and levelled at 1,150mm AFFL.',
-          url: VERIFIED_PHOTOS.firstFixElectrics
-        },
-        {
-          label: 'Roof Trusses',
-          phase: 'Roofing',
-          caption: 'Engineered C24 treated timber roof trusses craned into position, braced, and strapped ahead of breathable membrane.',
-          url: VERIFIED_PHOTOS.timberTrusses
-        },
-        {
-          label: 'Bi-Fold Glazing',
-          phase: 'First Fix',
-          caption: 'Thermally broken powder-coated aluminium bi-fold doors glazed with Part L solar-control units and flush weathered threshold.',
-          url: VERIFIED_PHOTOS.biFoldExtension
-        }
-      ];
+      var PHOTO_PRESETS = [];
 
       var SITE_LEAD_AUTO_REPLIES = [
         'Thanks for the message! North Norfolk District Council Building Control are booked in for Thursday at 09:30—I will upload the sign-off certificate straight after.',

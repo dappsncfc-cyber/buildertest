@@ -721,6 +721,46 @@
         </div>
       </section>
 
+      <!-- CHRIS OWNER SITE PROGRESS PHOTOS (LIVE GALLERY) -->
+      <section id="owner-photos-section" class="scroll-mt-20 bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+        <div class="bg-slate-900 text-white px-5 py-4 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="font-bold text-sm sm:text-base">Site Progress Photos (Live Gallery)</h3>
+            <p id="owner-photos-subtitle" class="text-xs text-slate-400">Uploaded photos sync immediately across Owner, Builder &amp; Client portals</p>
+          </div>
+          <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 shrink-0">Firebase Storage</span>
+        </div>
+        <div class="p-5 space-y-4">
+          <form id="owner-photo-form" class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end bg-slate-50 border border-slate-200 rounded-2xl p-3.5">
+            <div class="sm:col-span-4">
+              <label for="owner-photo-file" class="block text-xs font-semibold text-slate-700 mb-1">Choose Photo</label>
+              <input id="owner-photo-file" type="file" accept="image/*" class="block w-full text-xs text-slate-500 file:mr-2.5 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-amber-50 file:text-amber-700 hover:file:bg-amber-100 border border-slate-200 rounded-xl p-1 bg-white" required />
+            </div>
+            <div class="sm:col-span-3">
+              <label for="owner-photo-phase" class="block text-xs font-semibold text-slate-700 mb-1">Phase</label>
+              <select id="owner-photo-phase" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs sm:text-sm text-slate-900 focus:outline-none focus:border-amber-500">
+                <option value="Groundworks">Groundworks</option>
+                <option value="Brickwork & Steels">Brickwork &amp; Steels</option>
+                <option value="Roofing">Roofing</option>
+                <option value="First Fix">First Fix</option>
+                <option value="Second Fix">Second Fix</option>
+                <option value="Handover">Handover</option>
+              </select>
+            </div>
+            <div class="sm:col-span-3">
+              <label for="owner-photo-caption" class="block text-xs font-semibold text-slate-700 mb-1">Caption</label>
+              <input id="owner-photo-caption" type="text" placeholder="e.g. Roof weathering complete" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs sm:text-sm text-slate-900 focus:outline-none focus:border-amber-500" required />
+            </div>
+            <div class="sm:col-span-2">
+              <button type="submit" class="w-full px-3 py-2 rounded-xl bg-amber-700 hover:bg-amber-800 text-white text-xs font-bold transition-colors">
+                Upload
+              </button>
+            </div>
+          </form>
+          <div id="owner-photos-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3"></div>
+        </div>
+      </section>
+
       <!-- CHRIS OWNER LIVE PROJECT CHAT -->
       <section id="owner-chat-section" class="scroll-mt-20 bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden flex flex-col">
         <div class="bg-slate-900 text-white px-5 py-4 flex items-center justify-between gap-3">
@@ -1145,12 +1185,45 @@
       }).join('');
     }
 
+    function renderOwnerPhotos(proj) {
+      var grid = document.getElementById('owner-photos-grid');
+      var sub = document.getElementById('owner-photos-subtitle');
+      if (!grid) return;
+      if (!proj) {
+        if (sub) sub.textContent = 'Select a project to view and upload site photos';
+        grid.innerHTML = '<p class="col-span-full text-xs text-slate-500">No project selected.</p>';
+        return;
+      }
+      if (sub) sub.textContent = proj.address + ', ' + proj.postcode + ' • Synced across Owner, Builder & Client';
+      var list = Array.isArray(proj.photos) ? proj.photos : [];
+      if (!list.length) {
+        grid.innerHTML = '<p class="col-span-full text-xs text-slate-500">No site photos uploaded to this project yet.</p>';
+        return;
+      }
+      grid.innerHTML = list.map(function (ph) {
+        return (
+          '<div class="bg-slate-50 border border-slate-200 rounded-xl overflow-hidden flex flex-col">' +
+            '<img src="' + escapeHtml(ph.url) + '" alt="' + escapeHtml(ph.caption || 'Site photo') + '" class="site-photo-img w-full h-28 object-cover" />' +
+            '<div class="p-2.5 flex items-center justify-between gap-2">' +
+              '<div class="min-w-0">' +
+                '<p class="text-[11px] font-bold text-slate-800 truncate">' + escapeHtml(ph.phase || 'Site') + '</p>' +
+                '<p class="text-[10px] text-slate-500 truncate">' + escapeHtml(ph.caption || '') + '</p>' +
+              '</div>' +
+              '<button type="button" data-action="delete-owner-photo" data-photo-id="' + escapeHtml(ph.id) + '" class="px-1.5 py-0.5 rounded border border-rose-200 hover:bg-rose-50 text-[10px] font-bold text-rose-700 shrink-0">&times;</button>' +
+            '</div>' +
+          '</div>'
+        );
+      }).join('');
+      OTI.attachImageFallbacks();
+    }
+
     function renderOwnerHeader() {
       var proj = getCurrentProject();
       if (!proj) {
         var hc = document.getElementById('header-context-label');
         if (hc) hc.textContent = "Chris's Owner Console • Ready for Setup";
         renderOwnerSignoffs(null);
+        renderOwnerPhotos(null);
         renderOwnerChat(null);
         return;
       }
@@ -1166,6 +1239,7 @@
       var headerInitials = document.getElementById('header-site-lead-initials');
       if (headerInitials) headerInitials.textContent = siteLead.initials;
       renderOwnerSignoffs(proj);
+      renderOwnerPhotos(proj);
       renderOwnerChat(proj);
     }
 
@@ -2283,6 +2357,15 @@
               resetBuilderPayments(netVal);
               renderBuilderPaymentsList();
               showToast('Recalculated 20/30/30/20 JCT payment stages', 'info');
+            } else if (action === 'delete-owner-photo') {
+              var projDelPh = getCurrentProject();
+              var delPhotoId = trigger.dataset.photoId;
+              if (projDelPh && Array.isArray(projDelPh.photos)) {
+                projDelPh.photos = projDelPh.photos.filter(function (ph) { return ph.id !== delPhotoId; });
+                savePersistedState(projDelPh.id);
+                renderOwnerHeader();
+                showToast('Removed site photo', 'info');
+              }
             } else if (action === 'trigger-pwa-install') {
       } else if (action === 'set-user-role') {
         if (!firebaseState.db || firebaseState.userRole !== 'owner') return;
@@ -2397,6 +2480,37 @@
       renderOwnerHeader();
       queueNotification('variation', 'client', 'New Sign-Off ' + code + ' — ' + proj.address, title);
       showToast(code + ' & document issued to ' + proj.clientName, 'success');
+    });
+
+    document.getElementById('owner-photo-form').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var proj = getCurrentProject();
+      if (!proj) { showToast('No active project selected', 'info'); return; }
+      var fileInput = document.getElementById('owner-photo-file');
+      var file = fileInput && fileInput.files ? fileInput.files[0] : null;
+      var phase = document.getElementById('owner-photo-phase').value;
+      var caption = document.getElementById('owner-photo-caption').value.trim();
+      if (!file || !caption) return;
+
+      OTI.compressImageFile(file, 960, 0.72, function (dataUrl) {
+        showToast('Uploading site photo to Firebase...', 'info');
+        OTI.uploadFileToFirebase(dataUrl, 'photos', file.name || 'site_photo.jpg', proj.id).then(function (res) {
+          if (!Array.isArray(proj.photos)) proj.photos = [];
+          proj.photos.unshift({
+            id: 'p-' + Date.now(),
+            phase: phase,
+            caption: caption,
+            date: 'Today, ' + getNowTime24(),
+            url: res.url || dataUrl,
+            storagePath: res.storagePath || ''
+          });
+          document.getElementById('owner-photo-form').reset();
+          savePersistedState(proj.id);
+          renderOwnerHeader();
+          queueNotification('photo', 'client', 'New Site Photo — ' + proj.address, phase + ': ' + caption);
+          showToast('Site photo uploaded & synced across portals', 'success');
+        });
+      });
     });
 
     document.getElementById('owner-chat-form').addEventListener('submit', function (e) {

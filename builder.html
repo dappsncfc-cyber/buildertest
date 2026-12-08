@@ -823,13 +823,13 @@
     var builderWeatherManualOverride = {};
     function autoPopulateBuilderWeather(proj, forceRefresh) {
       if (!proj || !proj.postcode || typeof OTI.fetchWeatherByPostcode !== 'function') return;
-      var pid = appState.activeProjectId;
+      var pid = appState.projectId;
       if (!forceRefresh && builderWeatherManualOverride[pid]) return;
       var inputEl = document.getElementById('admin-weather-input');
       var statusEl = document.getElementById('admin-weather-status');
       if (statusEl) statusEl.textContent = 'Checking live weather for ' + proj.postcode + '...';
       OTI.fetchWeatherByPostcode(proj.postcode, forceRefresh).then(function (data) {
-        if (appState.activeProjectId !== pid) return;
+        if (appState.projectId !== pid) return;
         if (!forceRefresh && builderWeatherManualOverride[pid]) return;
         if (inputEl && data && data.weatherText) {
           inputEl.value = data.weatherText;
@@ -1154,7 +1154,7 @@
       } else if (action === 'refresh-weather') {
         var projWx = getCurrentProject();
         if (!projWx) { showToast('No active project selected', 'info'); return; }
-        delete builderWeatherManualOverride[appState.activeProjectId];
+        delete builderWeatherManualOverride[appState.projectId];
         autoPopulateBuilderWeather(projWx, true);
       } else if (action === 'apply-photo-preset') {
         var idx = parseInt(trigger.dataset.presetIndex, 10);
@@ -1174,8 +1174,8 @@
     var adminWeatherEl = document.getElementById('admin-weather-input');
     if (adminWeatherEl) {
       adminWeatherEl.addEventListener('input', function () {
-        if (appState.activeProjectId) {
-          builderWeatherManualOverride[appState.activeProjectId] = true;
+        if (appState.projectId) {
+          builderWeatherManualOverride[appState.projectId] = true;
         }
       });
     }

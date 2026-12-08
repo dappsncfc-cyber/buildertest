@@ -1595,8 +1595,8 @@
         var editSel = document.getElementById('owner-edit-project-selector');
         if (editSel) editSel.value = editPid;
 
-        if (appState.activeProjectId !== editPid) {
-          appState.activeProjectId = editPid;
+        if (appState.projectId !== editPid) {
+          appState.projectId = editPid;
           refreshProjectSelector();
           renderOwnerHeader();
         }
@@ -2002,10 +2002,20 @@
               resetBuilderStages();
               resetBuilderPayments(65000);
 
-              savePersistedState(editId);
+              var updatePromise = savePersistedState(editId);
               refreshProjectSelector();
               renderOwnerConsole();
-              showToast('Updated live project "' + title + '"', 'success');
+              if (updatePromise && typeof updatePromise.then === 'function') {
+                updatePromise.then(function (res) {
+                  if (res && res.savedToFirestore) {
+                    showToast('Updated live project "' + title + '" in Firebase', 'success');
+                  } else if (!res || !res.error) {
+                    showToast('Updated live project "' + title + '"', 'success');
+                  }
+                });
+              } else {
+                showToast('Updated live project "' + title + '"', 'success');
+              }
               return;
             }
 
@@ -2059,14 +2069,25 @@
             document.getElementById('owner-proj-gross-preview').textContent = 'Gross: £78,000 inc. VAT';
             document.getElementById('owner-proj-progress').value = '10';
             document.getElementById('owner-proj-progress-display').textContent = '10%';
+            resetBuilderStages();
             resetBuilderPayments(65000);
 
-            savePersistedState(newId);
+            var createPromise = savePersistedState(newId);
             appState.projectId = newId;
             refreshProjectSelector();
             renderOwnerConsole();
             renderOwnerHeader();
-            showToast('Published full project: ' + address + ' (' + newRef + ')', 'success');
+            if (createPromise && typeof createPromise.then === 'function') {
+              createPromise.then(function (res) {
+                if (res && res.savedToFirestore) {
+                  showToast('Published full project to Firebase: ' + address + ' (' + newRef + ')', 'success');
+                } else if (!res || !res.error) {
+                  showToast('Published full project: ' + address + ' (' + newRef + ')', 'success');
+                }
+              });
+            } else {
+              showToast('Published full project: ' + address + ' (' + newRef + ')', 'success');
+            }
           });
     })();
 

@@ -230,7 +230,11 @@
           var projData = projects[pid];
           if (projData) {
             var cleanPayload = JSON.parse(JSON.stringify(projData));
-            firebaseState.db.collection('projects').doc(pid).set(cleanPayload, { merge: true }).catch(function (err) {
+            cleanPayload.id = pid;
+            cleanPayload.updatedAt = new Date().toISOString();
+            return firebaseState.db.collection('projects').doc(pid).set(cleanPayload, { merge: true }).then(function () {
+              return { savedToFirestore: true, projectId: pid };
+            }).catch(function (err) {
               console.warn('Firestore write error:', err);
               if (err && err.code === 'permission-denied') {
                 showToast(firebaseState.user
@@ -239,9 +243,11 @@
               } else {
                 showToast('Cloud sync failed: ' + (err && err.message ? err.message : 'Unknown error'), 'info');
               }
+              return { savedToFirestore: false, projectId: pid, error: err };
             });
           }
         }
+        return Promise.resolve({ savedToFirestore: false });
       }
 
       function deleteProjectFromFirestore(pid) {

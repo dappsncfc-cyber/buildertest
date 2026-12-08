@@ -489,13 +489,21 @@
           }
           var updated = {};
           snapshot.forEach(function (doc) {
-            updated[doc.id] = doc.data();
+            var d = doc.data() || {};
+            if (!d.id) d.id = doc.id;
+            if (!Array.isArray(d.photos)) d.photos = [];
+            if (!Array.isArray(d.documents)) d.documents = [];
+            if (!Array.isArray(d.variations)) d.variations = [];
+            if (!Array.isArray(d.payments)) d.payments = [];
+            if (!Array.isArray(d.messages)) d.messages = [];
+            updated[doc.id] = d;
           });
           projects = updated;
           firebaseState.connected = true;
           updateDbStatusUI('live', 'Firestore Live');
           refreshProjectSelector();
           renderAll();
+          renderOwnerConsole();
         }, function (err) {
           console.warn('Firestore listener error:', err);
           firebaseState.connected = false;

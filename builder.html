@@ -402,6 +402,11 @@
                 Publish Photo to Client Gallery
               </button>
             </form>
+
+            <div class="pt-3 border-t border-slate-200/80 space-y-2">
+              <span class="block text-xs font-bold uppercase tracking-wider text-slate-500">Uploaded Site Photos on This Project</span>
+              <div id="builder-uploaded-photos-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5"></div>
+            </div>
           </div>
 
           <!-- 3. Raise a New Priced Variation (Auto-calculates 20% UK VAT) -->
@@ -810,6 +815,32 @@
 
       autoPopulateBuilderWeather(proj, false);
       renderBuilderChat(proj);
+      renderBuilderUploadedPhotos(proj);
+    }
+
+    function renderBuilderUploadedPhotos(proj) {
+      var grid = document.getElementById('builder-uploaded-photos-grid');
+      if (!grid) return;
+      var list = Array.isArray(proj.photos) ? proj.photos : [];
+      if (!list.length) {
+        grid.innerHTML = '<p class="col-span-full text-xs text-slate-500">No site photos uploaded to this project yet.</p>';
+        return;
+      }
+      grid.innerHTML = list.map(function (ph) {
+        return (
+          '<div class="bg-slate-50 border border-slate-200 rounded-xl overflow-hidden flex flex-col">' +
+            '<img src="' + escapeHtml(ph.url) + '" alt="' + escapeHtml(ph.caption || 'Site photo') + '" class="site-photo-img w-full h-24 object-cover" />' +
+            '<div class="p-2 flex items-center justify-between gap-1.5">' +
+              '<div class="min-w-0">' +
+                '<p class="text-[11px] font-bold text-slate-800 truncate">' + escapeHtml(ph.phase || 'Site') + '</p>' +
+                '<p class="text-[10px] text-slate-500 truncate">' + escapeHtml(ph.caption || '') + '</p>' +
+              '</div>' +
+              '<button type="button" data-action="delete-builder-photo" data-photo-id="' + escapeHtml(ph.id) + '" class="px-1.5 py-0.5 rounded border border-rose-200 hover:bg-rose-50 text-[10px] font-bold text-rose-700 shrink-0">&times;</button>' +
+            '</div>' +
+          '</div>'
+        );
+      }).join('');
+      attachImageFallbacks();
     }
 
     var builderWeatherManualOverride = {};
@@ -948,6 +979,7 @@
             }
             var isLocalUpload = typeof rawPhoto === 'string' && rawPhoto.indexOf('data:') === 0;
             var finalizePhoto = function (finalUrl, storagePath) {
+              if (!Array.isArray(proj.photos)) proj.photos = [];
               proj.photos.unshift({
                 id: 'p-' + Date.now(),
                 phase: phase,
@@ -1138,6 +1170,15 @@
         if (!projWx) { showToast('No active project selected', 'info'); return; }
         delete builderWeatherManualOverride[appState.projectId];
         autoPopulateBuilderWeather(projWx, true);
+      } else if (action === 'delete-builder-photo') {
+        var projDel = getCurrentProject();
+        var pidDel = trigger.dataset.photoId;
+        if (projDel && Array.isArray(projDel.photos)) {
+          projDel.photos = projDel.photos.filter(function (ph) { return ph.id !== pidDel; });
+          savePersistedState(projDel.id);
+          renderAll();
+          showToast('Removed site photo', 'info');
+        }
       }
     });
 

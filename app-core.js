@@ -981,6 +981,20 @@
         };
       }
 
+      function getProjectStages(proj) {
+        if (proj && Array.isArray(proj.buildStages) && proj.buildStages.length > 0) {
+          return proj.buildStages.map(function (s, idx) {
+            return {
+              num: Number(s && s.num) || (idx + 1),
+              label: String((s && s.label) || ('Stage ' + (idx + 1)))
+            };
+          });
+        }
+        return BUILD_STAGES.map(function (s) {
+          return { num: s.num, label: s.label };
+        });
+      }
+
       function formatGBP(amount) {
         return '£' + Math.round(Number(amount || 0)).toLocaleString('en-GB');
       }
@@ -1515,6 +1529,7 @@
     loadPersistedProfiles: loadPersistedProfiles,
     savePersistedProfiles: savePersistedProfiles,
     getCurrentProject: getCurrentProject,
+    getProjectStages: getProjectStages,
     getSiteLead: getSiteLead,
     getContractTotals: getContractTotals,
     formatGBP: formatGBP,

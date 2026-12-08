@@ -574,6 +574,16 @@
                 </div>
               </div>
               <div>
+                <div class="flex items-center justify-between gap-2 mb-1.5">
+                  <span class="block text-xs font-semibold text-slate-700">Customise Job Stages (Manual per Job)</span>
+                  <div class="flex items-center gap-1.5">
+                    <button type="button" data-action="reset-builder-stages" class="px-2 py-0.5 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 text-[11px] font-semibold text-slate-600">Reset Default</button>
+                    <button type="button" data-action="add-builder-stage" class="px-2 py-0.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-semibold">+ Add Stage</button>
+                  </div>
+                </div>
+                <div id="owner-proj-stages-builder" class="space-y-1.5 max-h-44 overflow-y-auto pr-1"></div>
+              </div>
+              <div>
                 <span class="block text-xs font-semibold text-slate-700 mb-1.5">Assign Builders to Project</span>
                 <div id="owner-proj-builders-checkboxes" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
               </div>
@@ -1242,7 +1252,8 @@
           } else {
             assignmentsList.innerHTML = projKeys.map(function (pid) {
             var p = projects[pid];
-            var stageObj = BUILD_STAGES.find(function (s) { return s.num === p.activeStage; }) || BUILD_STAGES[0];
+            var projStages = OTI.getProjectStages(p);
+            var stageObj = projStages.find(function (s) { return s.num === p.activeStage; }) || projStages[0];
             var assignedIds = Array.isArray(p.assignedBuilders) ? p.assignedBuilders : [];
             var assignedCards = assignedIds.map(function (bid) {
               var b = profiles.builders.find(function (item) { return item.id === bid; });
@@ -1314,6 +1325,50 @@
         }
 
         renderProjectBuilderControls();
+      }
+
+      var builderStageDrafts = [];
+      function resetBuilderStages(customStages) {
+        if (Array.isArray(customStages) && customStages.length) {
+          builderStageDrafts = customStages.map(function (s, idx) {
+            return { num: idx + 1, label: String((s && s.label) || ('Stage ' + (idx + 1))) };
+          });
+        } else {
+          builderStageDrafts = BUILD_STAGES.map(function (s) {
+            return { num: s.num, label: s.label };
+          });
+        }
+      }
+
+      function syncOwnerStageDropdown(selectedVal) {
+        var sel = document.getElementById('owner-proj-stage');
+        if (!sel) return;
+        var prev = selectedVal !== undefined ? String(selectedVal) : sel.value;
+        sel.innerHTML = builderStageDrafts.map(function (st) {
+          return '<option value="' + st.num + '">Stage ' + st.num + ': ' + escapeHtml(st.label) + '</option>';
+        }).join('');
+        var hasPrev = builderStageDrafts.some(function (st) { return String(st.num) === String(prev); });
+        sel.value = hasPrev ? String(prev) : String((builderStageDrafts[0] && builderStageDrafts[0].num) || 1);
+      }
+
+      function renderBuilderStagesList() {
+        var container = document.getElementById('owner-proj-stages-builder');
+        if (!container) return;
+        if (!builderStageDrafts.length) {
+          resetBuilderStages();
+        }
+        container.innerHTML = builderStageDrafts.map(function (st, idx) {
+          return (
+            '<div class="flex items-center gap-1.5 bg-white border border-slate-200 rounded-lg px-2 py-1">' +
+              '<span class="text-[11px] font-bold text-slate-500 w-12 shrink-0">Stage ' + st.num + '</span>' +
+              '<input type="text" data-stage-idx="' + idx + '" value="' + escapeHtml(st.label) + '" placeholder="Stage name..." class="flex-1 min-w-0 bg-slate-50 border border-slate-200 rounded-md px-2 py-1 text-xs text-slate-900 focus:outline-none focus:border-amber-500" />' +
+              (builderStageDrafts.length > 1
+                ? '<button type="button" data-action="remove-builder-stage" data-stage-idx="' + idx + '" title="Remove stage" class="px-1.5 py-0.5 rounded border border-rose-200 hover:bg-rose-50 text-[11px] font-bold text-rose-700">&times;</button>'
+                : '') +
+            '</div>'
+          );
+        }).join('');
+        syncOwnerStageDropdown();
       }
 
       var builderPaymentDrafts = [];
@@ -1426,6 +1481,7 @@
           }
         }
 
+        renderBuilderStagesList();
         renderBuilderPaymentsList();
       }
 
@@ -1615,6 +1671,17 @@
             });
           }
 
+          var ownerStagesBuilderEl = document.getElementById('owner-proj-stages-builder');
+          if (ownerStagesBuilderEl) {
+            ownerStagesBuilderEl.addEventListener('input', function (e) {
+              var sIdx = parseInt(e.target.dataset.stageIdx, 10);
+              if (!isNaN(sIdx) && builderStageDrafts[sIdx]) {
+                builderStageDrafts[sIdx].label = e.target.value;
+                syncOwnerStageDropdown();
+              }
+            });
+          }
+
           document.getElementById('owner-proj-client-select').addEventListener('change', function (e) {
         var projects = OTI.getProjects();
         var profiles = OTI.getProfiles();
@@ -1742,6 +1809,10 @@
               }
             ] : [];
 
+            var customStagesList = builderStageDrafts.map(function (st, idx) {
+              return { num: idx + 1, label: String(st.label || ('Stage ' + (idx + 1))).trim() || ('Stage ' + (idx + 1)) };
+            });
+
             var editId = (document.getElementById('owner-proj-edit-id') ? document.getElementById('owner-proj-edit-id').value.trim() : '');
             if (editId && projects[editId]) {
               var existing = projects[editId];
@@ -1753,6 +1824,7 @@
               existing.targetHandover = targetHandover || existing.targetHandover;
               existing.baseContractNet = baseNet;
               existing.activeStage = activeStage;
+              existing.buildStages = customStagesList;
               existing.assignedBuilders = checkedBuilders;
               existing.progress = progress;
               existing.weather = weather;
@@ -1770,6 +1842,7 @@
               document.getElementById('owner-proj-gross-preview').textContent = 'Gross: £78,000 inc. VAT';
               document.getElementById('owner-proj-progress').value = '10';
               document.getElementById('owner-proj-progress-display').textContent = '10%';
+              resetBuilderStages();
               resetBuilderPayments(65000);
 
               savePersistedState(editId);
@@ -1794,6 +1867,7 @@
               targetHandover: targetHandover || 'TBC 2027',
               baseContractNet: baseNet,
               activeStage: activeStage,
+              buildStages: customStagesList,
               assignedBuilders: checkedBuilders,
               progress: progress,
               weather: weather,
@@ -2019,7 +2093,9 @@
                 document.getElementById('owner-proj-net').value = String(ep.baseContractNet || 65000);
                 document.getElementById('owner-proj-gross-preview').textContent = 'Gross: ' + formatGBP(Math.round((ep.baseContractNet || 65000) * 1.2)) + ' inc. VAT';
                 document.getElementById('owner-proj-handover').value = ep.targetHandover || '';
-                document.getElementById('owner-proj-stage').value = String(ep.activeStage || 1);
+                resetBuilderStages(OTI.getProjectStages(ep));
+                renderBuilderStagesList();
+                syncOwnerStageDropdown(ep.activeStage || 1);
                 document.getElementById('owner-proj-progress').value = String(ep.progress || 0);
                 document.getElementById('owner-proj-progress-display').textContent = (ep.progress || 0) + '%';
                 document.getElementById('owner-proj-weather').value = ep.weather || '';
@@ -2049,9 +2125,29 @@
               document.getElementById('owner-proj-gross-preview').textContent = 'Gross: £78,000 inc. VAT';
               document.getElementById('owner-proj-progress').value = '10';
               document.getElementById('owner-proj-progress-display').textContent = '10%';
+              resetBuilderStages();
               resetBuilderPayments(65000);
               renderProjectBuilderControls();
               showToast('Project builder reset to defaults', 'info');
+            } else if (action === 'add-builder-stage') {
+              builderStageDrafts.push({
+                num: builderStageDrafts.length + 1,
+                label: 'Custom Stage ' + (builderStageDrafts.length + 1)
+              });
+              renderBuilderStagesList();
+            } else if (action === 'remove-builder-stage') {
+              var remStIdx = parseInt(trigger.dataset.stageIdx, 10);
+              if (!isNaN(remStIdx) && builderStageDrafts.length > 1) {
+                builderStageDrafts.splice(remStIdx, 1);
+                builderStageDrafts.forEach(function (st, i) { st.num = i + 1; });
+                renderBuilderStagesList();
+              } else {
+                showToast('A project needs at least 1 build stage', 'info');
+              }
+            } else if (action === 'reset-builder-stages') {
+              resetBuilderStages();
+              renderBuilderStagesList();
+              showToast('Reset job stages to default 6 stages', 'info');
             } else if (action === 'add-builder-payment') {
               builderPaymentDrafts.push({
                 stage: 'Stage ' + (builderPaymentDrafts.length + 1) + ': Custom Milestone',

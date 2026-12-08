@@ -316,6 +316,7 @@
                   <option value="5">5. Plastering &amp; Second Fix</option>
                   <option value="6">6. Snagging &amp; Handover</option>
                 </select>
+                <input id="admin-stage-label-input" type="text" placeholder="Adjust selected stage name..." class="mt-2 w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-1.5 text-xs font-medium text-slate-800 focus:outline-none focus:border-amber-500" />
               </div>
 
               <div>
@@ -794,7 +795,19 @@
 
       document.getElementById('admin-banner-subtitle').textContent =
         'Managing ' + proj.address + ', ' + proj.postcode + ' (' + proj.clientName + ')';
-      document.getElementById('admin-stage-select').value = String(proj.activeStage);
+      var stageSelectEl = document.getElementById('admin-stage-select');
+      var stageLabelEl = document.getElementById('admin-stage-label-input');
+      var projectStages = OTI.getProjectStages(proj);
+      if (stageSelectEl) {
+        stageSelectEl.innerHTML = projectStages.map(function (st) {
+          return '<option value="' + st.num + '">' + st.num + '. ' + escapeHtml(st.label) + '</option>';
+        }).join('');
+        stageSelectEl.value = String(proj.activeStage);
+      }
+      if (stageLabelEl) {
+        var curSt = projectStages.find(function (s) { return s.num === proj.activeStage; }) || projectStages[0];
+        stageLabelEl.value = curSt ? curSt.label : '';
+      }
       document.getElementById('admin-progress-slider').value = String(proj.progress);
       document.getElementById('admin-progress-display').textContent = proj.progress + '%';
       document.getElementById('admin-weather-input').value = proj.weather;
@@ -1112,7 +1125,18 @@
       if (action === 'save-progress') {
         var projSave = getCurrentProject();
         if (!projSave) { showToast('No active project selected', 'info'); return; }
-        projSave.activeStage = parseInt(document.getElementById('admin-stage-select').value, 10) || 1;
+        var selStageNum = parseInt(document.getElementById('admin-stage-select').value, 10) || 1;
+        projSave.activeStage = selStageNum;
+        var stageLabelInput = document.getElementById('admin-stage-label-input');
+        var customStageLabel = stageLabelInput ? stageLabelInput.value.trim() : '';
+        if (customStageLabel) {
+          var stagesCopy = OTI.getProjectStages(projSave);
+          var targetStage = stagesCopy.find(function (s) { return s.num === selStageNum; });
+          if (targetStage) {
+            targetStage.label = customStageLabel;
+            projSave.buildStages = stagesCopy;
+          }
+        }
         projSave.progress = parseInt(document.getElementById('admin-progress-slider').value, 10) || 0;
         var leadVal = document.getElementById('admin-site-lead-input').value.trim();
         var wVal = document.getElementById('admin-weather-input').value.trim();
@@ -1153,6 +1177,18 @@
         if (appState.activeProjectId) {
           builderWeatherManualOverride[appState.activeProjectId] = true;
         }
+      });
+    }
+
+    var adminStageSelEl = document.getElementById('admin-stage-select');
+    if (adminStageSelEl) {
+      adminStageSelEl.addEventListener('change', function () {
+        var proj = getCurrentProject();
+        var stages = OTI.getProjectStages(proj);
+        var selNum = parseInt(adminStageSelEl.value, 10) || 1;
+        var st = stages.find(function (s) { return s.num === selNum; });
+        var labelEl = document.getElementById('admin-stage-label-input');
+        if (labelEl && st) labelEl.value = st.label;
       });
     }
 

@@ -980,7 +980,8 @@
       }
       var profiles = OTI.getProfiles();
       var totals = getContractTotals(proj);
-      var activeStageObj = BUILD_STAGES.find(function (s) { return s.num === proj.activeStage; }) || BUILD_STAGES[0];
+      var projectStages = OTI.getProjectStages(proj);
+      var activeStageObj = projectStages.find(function (s) { return s.num === proj.activeStage; }) || projectStages[0];
       var siteLead = getSiteLead(proj);
 
       var headerContext = document.getElementById('header-context-label');
@@ -1055,7 +1056,8 @@
 
       function renderRoadmap(proj) {
         var container = document.getElementById('build-roadmap-stepper');
-        container.innerHTML = BUILD_STAGES.map(function (stage) {
+        var projectStages = OTI.getProjectStages(proj);
+        container.innerHTML = projectStages.map(function (stage) {
           var isDone = stage.num < proj.activeStage;
           var isCurrent = stage.num === proj.activeStage;
           var cardClass = 'min-w-[142px] sm:min-w-0 shrink-0 snap-start rounded-xl p-2.5 sm:p-3 border text-xs transition-all ';

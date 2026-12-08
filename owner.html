@@ -577,7 +577,7 @@
                 <div class="flex items-center justify-between gap-2 mb-1.5">
                   <span class="block text-xs font-semibold text-slate-700">Customise Job Stages (Manual per Job)</span>
                   <div class="flex items-center gap-1.5">
-                    <button type="button" data-action="reset-builder-stages" class="px-2 py-0.5 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 text-[11px] font-semibold text-slate-600">Reset Default</button>
+                    <button type="button" data-action="reset-builder-stages" class="px-2 py-0.5 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 text-[11px] font-semibold text-slate-600">Load 6 Defaults</button>
                     <button type="button" data-action="add-builder-stage" class="px-2 py-0.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-semibold">+ Add Stage</button>
                   </div>
                 </div>
@@ -1331,12 +1331,10 @@
       function resetBuilderStages(customStages) {
         if (Array.isArray(customStages) && customStages.length) {
           builderStageDrafts = customStages.map(function (s, idx) {
-            return { num: idx + 1, label: String((s && s.label) || ('Stage ' + (idx + 1))) };
+            return { num: idx + 1, label: String((s && s.label) || '') };
           });
         } else {
-          builderStageDrafts = BUILD_STAGES.map(function (s) {
-            return { num: s.num, label: s.label };
-          });
+          builderStageDrafts = [{ num: 1, label: '' }];
         }
       }
 
@@ -1345,7 +1343,8 @@
         if (!sel) return;
         var prev = selectedVal !== undefined ? String(selectedVal) : sel.value;
         sel.innerHTML = builderStageDrafts.map(function (st) {
-          return '<option value="' + st.num + '">Stage ' + st.num + ': ' + escapeHtml(st.label) + '</option>';
+          var lbl = st.label && st.label.trim() ? ': ' + escapeHtml(st.label.trim()) : ' (Untitled)';
+          return '<option value="' + st.num + '">Stage ' + st.num + lbl + '</option>';
         }).join('');
         var hasPrev = builderStageDrafts.some(function (st) { return String(st.num) === String(prev); });
         sel.value = hasPrev ? String(prev) : String((builderStageDrafts[0] && builderStageDrafts[0].num) || 1);
@@ -1361,7 +1360,7 @@
           return (
             '<div class="flex items-center gap-1.5 bg-white border border-slate-200 rounded-lg px-2 py-1">' +
               '<span class="text-[11px] font-bold text-slate-500 w-12 shrink-0">Stage ' + st.num + '</span>' +
-              '<input type="text" data-stage-idx="' + idx + '" value="' + escapeHtml(st.label) + '" placeholder="Stage name..." class="flex-1 min-w-0 bg-slate-50 border border-slate-200 rounded-md px-2 py-1 text-xs text-slate-900 focus:outline-none focus:border-amber-500" />' +
+              '<input type="text" data-stage-idx="' + idx + '" value="' + escapeHtml(st.label) + '" placeholder="Enter stage ' + st.num + ' name..." class="flex-1 min-w-0 bg-slate-50 border border-slate-200 rounded-md px-2 py-1 text-xs text-slate-900 focus:outline-none focus:border-amber-500" />' +
               (builderStageDrafts.length > 1
                 ? '<button type="button" data-action="remove-builder-stage" data-stage-idx="' + idx + '" title="Remove stage" class="px-1.5 py-0.5 rounded border border-rose-200 hover:bg-rose-50 text-[11px] font-bold text-rose-700">&times;</button>'
                 : '') +
@@ -1809,8 +1808,9 @@
               }
             ] : [];
 
-            var customStagesList = builderStageDrafts.map(function (st, idx) {
-              return { num: idx + 1, label: String(st.label || ('Stage ' + (idx + 1))).trim() || ('Stage ' + (idx + 1)) };
+            var nonEmptyStages = builderStageDrafts.filter(function (st) { return String(st.label || '').trim().length > 0; });
+            var customStagesList = (nonEmptyStages.length ? nonEmptyStages : [{ label: 'Stage 1' }]).map(function (st, idx) {
+              return { num: idx + 1, label: String(st.label).trim() };
             });
 
             var editId = (document.getElementById('owner-proj-edit-id') ? document.getElementById('owner-proj-edit-id').value.trim() : '');
@@ -2132,7 +2132,7 @@
             } else if (action === 'add-builder-stage') {
               builderStageDrafts.push({
                 num: builderStageDrafts.length + 1,
-                label: 'Custom Stage ' + (builderStageDrafts.length + 1)
+                label: ''
               });
               renderBuilderStagesList();
             } else if (action === 'remove-builder-stage') {
@@ -2145,9 +2145,9 @@
                 showToast('A project needs at least 1 build stage', 'info');
               }
             } else if (action === 'reset-builder-stages') {
-              resetBuilderStages();
+              resetBuilderStages(BUILD_STAGES);
               renderBuilderStagesList();
-              showToast('Reset job stages to default 6 stages', 'info');
+              showToast('Loaded 6 default build stages', 'info');
             } else if (action === 'add-builder-payment') {
               builderPaymentDrafts.push({
                 stage: 'Stage ' + (builderPaymentDrafts.length + 1) + ': Custom Milestone',

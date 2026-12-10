@@ -2880,18 +2880,28 @@
       if (quotesSubscribed || !firebaseState.db || !firebaseState.user || firebaseState.userRole !== 'owner') return;
       quotesSubscribed = true;
       firebaseState.db.collection('quotes').onSnapshot(function (snap) {
-        var updated = {};
-        snap.forEach(function (doc) {
-          var d = doc.data() || {};
-          d.id = d.id || doc.id;
-          if (!Array.isArray(d.items)) d.items = [];
-          if (!Array.isArray(d.photos)) d.photos = [];
-          updated[doc.id] = d;
-        });
-        ownerQuotes = updated;
-        persistLocalQuotes();
+        if (!snap.empty) {
+          var updated = {};
+          snap.forEach(function (doc) {
+            var d = doc.data() || {};
+            d.id = d.id || doc.id;
+            if (!Array.isArray(d.items)) d.items = [];
+            if (!Array.isArray(d.photos)) d.photos = [];
+            updated[doc.id] = d;
+          });
+          Object.keys(ownerQuotes).forEach(function (localId) {
+            if (!updated[localId] && ownerQuotes[localId] && ownerQuotes[localId]._localOnly) {
+              updated[localId] = ownerQuotes[localId];
+            }
+          });
+          ownerQuotes = updated;
+          persistLocalQuotes();
+        }
         renderQuotesList();
-      }, function () {});
+      }, function (err) {
+        console.warn('Quotes Firestore listener note:', err);
+        renderQuotesList();
+      });
     }
 
     function syncQuoteClientDropdown() {
@@ -3106,10 +3116,14 @@
 
     function renderQuotesList() {
       var listEl = document.getElementById('owner-quotes-list');
-      if (!listEl) return;
       var keys = Object.keys(ownerQuotes).sort(function (a, b) {
         return String((ownerQuotes[b] && ownerQuotes[b].updatedAt) || '').localeCompare(String((ownerQuotes[a] && ownerQuotes[a].updatedAt) || ''));
       });
+      var tabBtnQuotes = document.getElementById('owner-tab-btn-quotes');
+      if (tabBtnQuotes) {
+        tabBtnQuotes.textContent = '📋 Quotes & Estimates' + (keys.length ? ' (' + keys.length + ')' : '');
+      }
+      if (!listEl) return;
       if (!keys.length) {
         listEl.innerHTML = '<p class="text-xs text-slate-500 col-span-full">No quotes created yet. Build your first branded quote below.</p>';
         return;
@@ -3350,26 +3364,39 @@
       });
     }
 
+    function saveQuoteAndSync(quoteObj, quiet) {
+      if (!quoteObj) return;
+      quoteObj._localOnly = !(firebaseState.db && firebaseState.configured);
+      ownerQuotes[quoteObj.id] = quoteObj;
+      persistLocalQuotes();
+      renderQuotesList();
+      document.getElementById('quote-edit-id').value = quoteObj.id;
+      document.getElementById('quote-form-heading').textContent = 'Editing Quote: ' + quoteObj.ref + ' — ' + quoteObj.clientName;
+      document.getElementById('quote-submit-btn').textContent = 'Update Quote in Firebase';
+
+      if (firebaseState.db && firebaseState.configured) {
+        var payload = JSON.parse(JSON.stringify(quoteObj));
+        delete payload._localOnly;
+        firebaseState.db.collection('quotes').doc(quoteObj.id).set(payload, { merge: true }).then(function () {
+          if (ownerQuotes[quoteObj.id]) delete ownerQuotes[quoteObj.id]._localOnly;
+          persistLocalQuotes();
+          if (!quiet) showToast('Quote ' + quoteObj.ref + ' saved to Quotes screen & Firebase', 'success');
+        }).catch(function (err) {
+          if (!quiet) showToast('Quote saved on screen (Firebase: ' + (err && err.message ? err.message : 'sync note') + ')', 'info');
+        });
+      } else if (!quiet) {
+        showToast('Quote ' + quoteObj.ref + ' saved on Quotes screen', 'success');
+      }
+    }
+
     var quoteFormEl = document.getElementById('owner-quote-form');
     if (quoteFormEl) {
       quoteFormEl.addEventListener('submit', function (e) {
         e.preventDefault();
         var quoteObj = collectQuoteFromForm();
-        ownerQuotes[quoteObj.id] = quoteObj;
-        persistLocalQuotes();
-        renderQuotesList();
-        if (firebaseState.db && firebaseState.configured) {
-          firebaseState.db.collection('quotes').doc(quoteObj.id).set(JSON.parse(JSON.stringify(quoteObj)), { merge: true }).then(function () {
-            showToast('Quote ' + quoteObj.ref + ' saved to Firebase', 'success');
-          }).catch(function (err) {
-            showToast('Quote saved locally (Firebase: ' + (err && err.message ? err.message : 'sync note') + ')', 'info');
-          });
-        } else {
-          showToast('Quote ' + quoteObj.ref + ' saved', 'success');
-        }
-        document.getElementById('quote-edit-id').value = quoteObj.id;
-        document.getElementById('quote-form-heading').textContent = 'Editing Quote: ' + quoteObj.ref + ' — ' + quoteObj.clientName;
-        document.getElementById('quote-submit-btn').textContent = 'Update Quote in Firebase';
+        saveQuoteAndSync(quoteObj, false);
+        var quotesListTop = document.getElementById('owner-quotes-list');
+        if (quotesListTop) quotesListTop.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
       });
     }
 
@@ -3505,7 +3532,9 @@
         var qObj = ownerQuotes[trig.dataset.quoteId];
         if (qObj) openBrandedQuoteModal(qObj);
       } else if (act === 'preview-branded-quote') {
-        openBrandedQuoteModal(collectQuoteFromForm());
+        var previewQ = collectQuoteFromForm();
+        saveQuoteAndSync(previewQ, true);
+        openBrandedQuoteModal(previewQ);
       } else if (act === 'convert-quote-to-job') {
         convertQuoteToJob(collectQuoteFromForm());
       } else if (act === 'convert-modal-quote-to-job') {
@@ -3542,6 +3571,7 @@
       renderOwnerConsole();
       subscribeQuotesFromFirestore();
       syncQuoteClientDropdown();
+      renderQuotesList();
     };
     OTI.initSharedUI();
     applyOwnerGuard(firebaseState.userRole);

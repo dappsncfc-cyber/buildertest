@@ -626,7 +626,36 @@
           firebaseState.storage = typeof window.firebase.storage === 'function' ? window.firebase.storage() : null;
           firebaseState.configured = true;
 
+          var keepSignedInOnDevice = false;
+          var hasActiveTabSession = false;
+          try {
+            keepSignedInOnDevice = window.localStorage.getItem('oti_keep_signed_in_v1') === '1';
+            hasActiveTabSession = window.sessionStorage.getItem('oti_active_tab_session_v1') === '1';
+          } catch (e) {}
+
+          if (firebaseState.auth && typeof firebaseState.auth.setPersistence === 'function' && window.firebase.auth && window.firebase.auth.Auth && window.firebase.auth.Auth.Persistence) {
+            var targetPersistence = keepSignedInOnDevice
+              ? window.firebase.auth.Auth.Persistence.LOCAL
+              : window.firebase.auth.Auth.Persistence.SESSION;
+            firebaseState.auth.setPersistence(targetPersistence).catch(function () {});
+          }
+
           firebaseState.auth.onAuthStateChanged(function (user) {
+            var keepNow = false;
+            var tabNow = false;
+            try {
+              keepNow = window.localStorage.getItem('oti_keep_signed_in_v1') === '1';
+              tabNow = window.sessionStorage.getItem('oti_active_tab_session_v1') === '1';
+            } catch (e) {}
+
+            if (user && !keepNow && !tabNow && hasActiveTabSession === false) {
+              firebaseState.auth.signOut().catch(function () {});
+              return;
+            }
+            if (user) {
+              try { window.sessionStorage.setItem('oti_active_tab_session_v1', '1'); } catch (e) {}
+            }
+
             firebaseState.authResolved = true;
             firebaseState.user = user;
             if (user) {
@@ -1273,6 +1302,10 @@
         });
       } else if (action === 'sign-out') {
         clearDemoSession();
+        try {
+          window.localStorage.removeItem('oti_keep_signed_in_v1');
+          window.sessionStorage.removeItem('oti_active_tab_session_v1');
+        } catch (e) {}
         if (firebaseState.auth && firebaseState.user) {
           firebaseState.auth.signOut().then(function () {
             window.location.href = './login.html';

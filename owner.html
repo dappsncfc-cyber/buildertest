@@ -2997,9 +2997,12 @@
         return (
           '<div class="bg-white border border-slate-200 rounded-xl overflow-hidden flex flex-col">' +
             '<img src="' + escapeHtml(ph.url) + '" alt="' + escapeHtml(ph.caption || 'Quote photo') + '" class="site-photo-img w-full h-24 object-cover" />' +
-            '<div class="p-2 flex items-center gap-1.5">' +
-              '<input type="text" data-qphoto-idx="' + idx + '" value="' + escapeHtml(ph.caption || '') + '" placeholder="Caption..." class="flex-1 min-w-0 bg-slate-50 border border-slate-200 rounded px-2 py-1 text-[11px] text-slate-800 focus:outline-none focus:border-amber-500" />' +
-              '<button type="button" data-action="remove-quote-photo" data-qphoto-idx="' + idx + '" class="px-1.5 py-0.5 rounded border border-rose-200 hover:bg-rose-50 text-[11px] font-bold text-rose-700 shrink-0">&times;</button>' +
+            '<div class="p-2 space-y-1.5">' +
+              '<div class="flex items-center gap-1.5">' +
+                '<input type="text" data-qphoto-idx="' + idx + '" data-qphoto-field="caption" value="' + escapeHtml(ph.caption || '') + '" placeholder="Photo title / caption..." class="flex-1 min-w-0 bg-slate-50 border border-slate-200 rounded px-2 py-1 text-[11px] font-semibold text-slate-800 focus:outline-none focus:border-amber-500" />' +
+                '<button type="button" data-action="remove-quote-photo" data-qphoto-idx="' + idx + '" class="px-1.5 py-0.5 rounded border border-rose-200 hover:bg-rose-50 text-[11px] font-bold text-rose-700 shrink-0">&times;</button>' +
+              '</div>' +
+              '<textarea rows="2" data-qphoto-idx="' + idx + '" data-qphoto-field="quoteText" placeholder="Quoted text / specification notes for this image..." class="w-full bg-slate-50 border border-slate-200 rounded px-2 py-1 text-[11px] text-slate-700 focus:outline-none focus:border-amber-500">' + escapeHtml(ph.quoteText || '') + '</textarea>' +
             '</div>' +
           '</div>'
         );
@@ -3066,7 +3069,7 @@
           };
         }),
         photos: quotePhotoDrafts.map(function (ph) {
-          return { id: ph.id || ('qp-' + Date.now()), url: ph.url, caption: ph.caption || '', storagePath: ph.storagePath || '' };
+          return { id: ph.id || ('qp-' + Date.now()), url: ph.url, caption: ph.caption || '', quoteText: ph.quoteText || '', storagePath: ph.storagePath || '' };
         }),
         issuedDate: (editId && ownerQuotes[editId] && ownerQuotes[editId].issuedDate) || new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }),
         updatedAt: new Date().toISOString()
@@ -3170,9 +3173,14 @@
             '<div class="grid grid-cols-1 sm:grid-cols-2 gap-4">' +
               q.photos.map(function (ph) {
                 return (
-                  '<div class="border border-slate-200 rounded-xl overflow-hidden bg-slate-50">' +
+                  '<div class="border border-slate-200 rounded-xl overflow-hidden bg-slate-50" style="break-inside: avoid; page-break-inside: avoid;">' +
                     '<img src="' + escapeHtml(ph.url) + '" alt="' + escapeHtml(ph.caption || 'Site photo') + '" class="w-full h-48 object-cover" />' +
-                    (ph.caption ? '<p class="p-2.5 text-xs font-medium text-slate-700">' + escapeHtml(ph.caption) + '</p>' : '') +
+                    ((ph.caption || ph.quoteText)
+                      ? '<div class="p-3 space-y-1">' +
+                          (ph.caption ? '<p class="text-xs font-bold text-slate-900">' + escapeHtml(ph.caption) + '</p>' : '') +
+                          (ph.quoteText ? '<p class="text-xs text-slate-700 whitespace-pre-line leading-relaxed">' + escapeHtml(ph.quoteText) + '</p>' : '') +
+                        '</div>'
+                      : '') +
                   '</div>'
                 );
               }).join('') +
@@ -3310,8 +3318,9 @@
     if (quotePhotosGridEl) {
       quotePhotosGridEl.addEventListener('input', function (e) {
         var idx = parseInt(e.target.dataset.qphotoIdx, 10);
+        var field = e.target.dataset.qphotoField || 'caption';
         if (!isNaN(idx) && quotePhotoDrafts[idx]) {
-          quotePhotoDrafts[idx].caption = e.target.value;
+          quotePhotoDrafts[idx][field] = e.target.value;
         }
       });
     }

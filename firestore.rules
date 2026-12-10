@@ -52,6 +52,11 @@ service cloud.firestore {
       allow read, write: if isSignedIn();
     }
 
+    // Quotes collection: readable and writable by Chris (Owner).
+    match /quotes/{quoteId} {
+      allow read, write: if isOwner();
+    }
+
     // Notification queue: portal writes events here; Cloud Functions reads/updates via Admin SDK.
     match /notifications/{notificationId} {
       allow read, create: if isSignedIn();

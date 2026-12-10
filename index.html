@@ -167,28 +167,76 @@
       border-color: #34422E !important;
     }
 
+    @page {
+      size: A4 portrait;
+      margin: 12mm;
+    }
+
     @media print {
-      body * {
-        visibility: hidden;
+      html, body {
+        height: auto !important;
+        min-height: 0 !important;
+        background: #ffffff !important;
+        margin: 0 !important;
+        padding: 0 !important;
       }
-      #doc-modal-sheet, #doc-modal-sheet *,
-      #client-quote-sheet, #client-quote-sheet * {
-        visibility: visible;
+      body > #top-control-bar,
+      body > header,
+      body > main,
+      body > nav,
+      body > footer,
+      body > #toast-container,
+      body > #pwa-install-prompt,
+      body > .fixed.hidden {
+        display: none !important;
       }
       .no-print, .no-print * {
         display: none !important;
       }
+      #doc-modal:not(.hidden),
+      #client-quote-modal:not(.hidden) {
+        display: block !important;
+        position: static !important;
+        inset: auto !important;
+        width: 100% !important;
+        height: auto !important;
+        overflow: visible !important;
+        background: #ffffff !important;
+        padding: 0 !important;
+        margin: 0 !important;
+      }
       #doc-modal-sheet,
       #client-quote-sheet {
-        position: absolute;
-        left: 0;
-        top: 0;
-        width: 100%;
-        max-width: 100%;
-        background: white;
-        padding: 16px;
+        position: static !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        background: #ffffff !important;
         box-shadow: none !important;
         border: none !important;
+        overflow: visible !important;
+      }
+      #client-quote-body {
+        padding: 0 !important;
+      }
+      #client-quote-body .overflow-x-auto {
+        overflow: visible !important;
+      }
+      #client-quote-body table {
+        width: 100% !important;
+        font-size: 11px !important;
+        border-collapse: collapse !important;
+      }
+      #client-quote-body th,
+      #client-quote-body td {
+        white-space: normal !important;
+        word-break: break-word !important;
+      }
+      #client-quote-body tr,
+      #client-quote-body img {
+        break-inside: avoid !important;
+        page-break-inside: avoid !important;
       }
     }
   </style>

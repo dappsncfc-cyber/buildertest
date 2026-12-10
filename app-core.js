@@ -420,15 +420,15 @@
 
       function seedProjectsToFirestore() {
         if (!firebaseState.db) {
-          showToast('Connect Firebase first before initializing Firestore', 'info');
+          showToast('Connect Firebase first before initialising Firestore', 'info');
           return Promise.resolve(false);
         }
         return firebaseState.db.collection('profiles').doc('directory').set(profiles, { merge: true }).then(function () {
-          showToast('Firestore workspace initialized. Create your first project in the Owner Console.', 'success');
+          showToast('Firestore workspace initialised. Create your first project in the Owner Console.', 'success');
           return true;
         }).catch(function (err) {
           console.warn('Firestore init error:', err);
-          showToast('Could not initialize Firestore: ' + (err && err.message ? err.message : 'Check security rules / sign in'), 'info');
+          showToast('Could not initialise Firestore: ' + (err && err.message ? err.message : 'Check security rules / sign in'), 'info');
           return false;
         });
       }
@@ -1003,6 +1003,14 @@
         return hh + ':' + mm;
       }
 
+      function formatUKDate(dateInput) {
+        if (!dateInput) return '';
+        var str = String(dateInput).trim();
+        var d = /^\d{4}-\d{2}-\d{2}$/.test(str) ? new Date(str + 'T12:00:00') : new Date(str);
+        if (isNaN(d.getTime())) return str;
+        return d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+      }
+
       function escapeHtml(value) {
         if (value === null || value === undefined) return '';
         return String(value)
@@ -1517,6 +1525,7 @@
     getContractTotals: getContractTotals,
     formatGBP: formatGBP,
     getNowTime24: getNowTime24,
+    formatUKDate: formatUKDate,
     escapeHtml: escapeHtml,
     showToast: showToast,
     compressImageFile: compressImageFile,

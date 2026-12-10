@@ -171,14 +171,24 @@
       body * {
         visibility: hidden;
       }
-      #doc-modal-sheet, #doc-modal-sheet * {
+      #doc-modal-sheet, #doc-modal-sheet *,
+      #client-quote-sheet, #client-quote-sheet * {
         visibility: visible;
       }
-      #doc-modal-sheet {
-        position: fixed;
-        inset: 0;
+      .no-print, .no-print * {
+        display: none !important;
+      }
+      #doc-modal-sheet,
+      #client-quote-sheet {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        max-width: 100%;
         background: white;
-        padding: 24px;
+        padding: 16px;
+        box-shadow: none !important;
+        border: none !important;
       }
     }
   </style>
@@ -356,6 +366,11 @@
               <span id="badge-payments" class="bg-slate-100 text-slate-700 text-xs font-semibold px-2 py-0.5 rounded-full">4</span>
             </button>
 
+            <button type="button" data-action="select-tab" data-tab="quotes" id="tab-btn-quotes" class="py-3.5 px-1 text-xs sm:text-sm font-medium text-slate-500 hover:text-slate-900 border-b-2 border-transparent whitespace-nowrap flex items-center gap-2 transition-colors">
+              <span>Quotes</span>
+              <span id="badge-quotes" class="bg-slate-100 text-slate-700 text-xs font-semibold px-2 py-0.5 rounded-full">0</span>
+            </button>
+
             <button type="button" data-action="select-tab" data-tab="chat" id="tab-btn-chat" class="lg:hidden py-3.5 px-1 text-xs sm:text-sm font-medium text-slate-500 hover:text-slate-900 border-b-2 border-transparent whitespace-nowrap flex items-center gap-2 transition-colors">
               <span>Site Chat</span>
               <span id="badge-chat-sm" class="bg-emerald-100 text-emerald-800 text-xs font-bold px-2 py-0.5 rounded-full">Live</span>
@@ -487,6 +502,19 @@
             <div id="payments-list" class="space-y-3.5"></div>
           </div>
 
+          <!-- TAB 5 PANEL: QUOTES & ESTIMATES -->
+          <div id="panel-quotes" class="hidden space-y-4">
+            <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h3 class="font-bold text-base text-slate-900">Your Olive Tree Interiors Quotations</h3>
+                <p class="text-xs text-slate-500 mt-0.5">Review itemised breakdowns, inspect attached site photos, print PDF copies, and digitally sign to accept.</p>
+              </div>
+              <span id="quotes-summary-badge" class="bg-slate-900 text-amber-400 px-3.5 py-2 rounded-xl text-xs font-bold shrink-0">0 Quotes</span>
+            </div>
+
+            <div id="client-quotes-list" class="space-y-3.5"></div>
+          </div>
+
         </div>
 
         <!-- RIGHT 4 COLUMNS: STICKY LIVE PROJECT CHAT (TABBED ON MOBILE, STICKY ON DESKTOP) -->
@@ -557,11 +585,15 @@
       <span class="text-base leading-none">✍️</span>
       <span>Sign-Offs</span>
     </button>
-    <button type="button" data-action="select-tab" data-tab="payments" id="mob-tab-payments" class="flex flex-col items-center gap-0.5 px-2.5 py-1 rounded-xl text-[11px] font-medium text-slate-600">
+    <button type="button" data-action="select-tab" data-tab="payments" id="mob-tab-payments" class="flex flex-col items-center gap-0.5 px-2 py-1 rounded-xl text-[11px] font-medium text-slate-600">
       <span class="text-base leading-none">💷</span>
       <span>Pay</span>
     </button>
-    <button type="button" data-action="select-tab" data-tab="chat" id="mob-tab-chat" class="flex flex-col items-center gap-0.5 px-2.5 py-1 rounded-xl text-[11px] font-medium text-slate-600">
+    <button type="button" data-action="select-tab" data-tab="quotes" id="mob-tab-quotes" class="flex flex-col items-center gap-0.5 px-2 py-1 rounded-xl text-[11px] font-medium text-slate-600">
+      <span class="text-base leading-none">📋</span>
+      <span>Quotes</span>
+    </button>
+    <button type="button" data-action="select-tab" data-tab="chat" id="mob-tab-chat" class="flex flex-col items-center gap-0.5 px-2 py-1 rounded-xl text-[11px] font-medium text-slate-600">
       <span class="text-base leading-none">💬</span>
       <span>Chat</span>
     </button>
@@ -759,6 +791,55 @@
           </button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       MODAL: BRANDED QUOTE VIEW, DIGITAL SIGNATURE & PRINT PDF
+       ===================================================================== -->
+  <div id="client-quote-modal" class="fixed inset-0 z-50 hidden bg-slate-950/85 backdrop-blur-xs flex items-start justify-center p-2 sm:p-6 overflow-y-auto">
+    <div id="client-quote-sheet" class="bg-white rounded-2xl max-w-4xl w-full shadow-2xl overflow-hidden my-4 border border-slate-200">
+      <div class="no-print bg-slate-900 text-white px-5 py-3.5 flex flex-wrap items-center justify-between gap-2">
+        <span class="text-xs sm:text-sm font-bold text-amber-400">Olive Tree Interiors — Quotation &amp; Digital Acceptance</span>
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" data-action="print-client-quote" class="px-3.5 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold transition-colors">
+            🖨️ Print / Save PDF
+          </button>
+          <button type="button" data-action="close-client-quote-modal" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold transition-colors">
+            Close
+          </button>
+        </div>
+      </div>
+
+      <div id="client-quote-body" class="p-6 sm:p-8 space-y-6 text-slate-900 bg-white"></div>
+
+      <!-- Digital Signature Section (hidden once signed or when printing) -->
+      <div id="client-quote-sign-section" class="no-print border-t border-slate-200 bg-slate-50 p-5 sm:p-6 space-y-4">
+        <div>
+          <h4 class="font-bold text-sm text-slate-900">Digitally Sign &amp; Accept This Quotation</h4>
+          <p class="text-xs text-slate-500">Signing below embeds your digital signature onto the quotation PDF and notifies Olive Tree Interiors.</p>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="quote-signer-name" class="block text-xs font-semibold text-slate-700 mb-1">Full Name of Signatory</label>
+            <input id="quote-signer-name" type="text" placeholder="e.g. Mr & Mrs Davies" class="w-full bg-white border border-slate-300 rounded-xl px-3.5 py-2 text-sm text-slate-900 focus:outline-none focus:border-amber-500" />
+          </div>
+          <div class="flex items-end justify-end">
+            <button type="button" data-action="clear-quote-signature" class="px-3 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-xs font-semibold text-slate-700">
+              Clear Signature
+            </button>
+          </div>
+        </div>
+        <div class="bg-white border border-dashed border-slate-300 rounded-xl p-2">
+          <canvas id="quote-sign-canvas" width="560" height="160" class="w-full h-32 sm:h-36 bg-white rounded-lg cursor-crosshair touch-none block"></canvas>
+          <p class="text-[10px] text-slate-400 text-center mt-1 select-none">Sign above using your finger, stylus, or mouse</p>
+        </div>
+        <div class="flex justify-end">
+          <button type="button" data-action="submit-quote-signature" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold shadow-xs transition-colors">
+            ✓ Accept &amp; Digitally Sign Quote
+          </button>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -967,14 +1048,16 @@
     }
 
     function renderClientPortal() {
+      if (typeof subscribeClientQuotes === 'function') subscribeClientQuotes();
+      if (typeof renderClientQuotes === 'function') renderClientQuotes();
       var proj = getCurrentProject();
       if (!proj) {
         var hc = document.getElementById('header-context-label');
-        if (hc) hc.textContent = 'Client Portal • No Active Projects';
+        if (hc) hc.textContent = 'Client Portal • Quotes & Projects';
         var ht = document.getElementById('hero-title');
-        if (ht) ht.textContent = 'No Assigned Project Found';
+        if (ht) ht.textContent = 'Welcome to Olive Tree Interiors';
         var hm = document.getElementById('hero-meta');
-        if (hm) hm.textContent = 'Your account is not linked to an active project yet. Please contact Olive Tree Interiors.';
+        if (hm) hm.textContent = 'Review your quotations in the Quotes tab or contact Olive Tree Interiors for project updates.';
         return;
       }
       var profiles = OTI.getProfiles();
@@ -1299,7 +1382,7 @@
 
       function selectTab(tabName) {
         appState.activeTab = tabName;
-        var tabKeys = ['photos', 'documents', 'variations', 'payments', 'chat'];
+        var tabKeys = ['photos', 'documents', 'variations', 'payments', 'quotes', 'chat'];
         tabKeys.forEach(function (key) {
           var btn = document.getElementById('tab-btn-' + key);
           var panel = document.getElementById('panel-' + key);
@@ -1683,6 +1766,360 @@
           queueNotification('payment', 'builder', 'BACS Payment Confirmed — ' + projBacs.address, projBacs.clientName + ' confirmed ' + formatGBP(payItem.grossAmount || 0) + ' for ' + payItem.stage);
           showToast('BACS transfer confirmed for ' + payItem.stage, 'success');
         }
+      }
+    });
+
+    var CLIENT_QUOTES_KEY = 'oti_quotes_v1';
+    var clientQuotes = {};
+    var clientQuotesSubscribed = false;
+    var activeClientQuoteId = '';
+    var quoteSignState = { initialized: false, drawing: false, hasStroke: false };
+
+    function loadLocalClientQuotes() {
+      try {
+        var raw = window.localStorage.getItem(CLIENT_QUOTES_KEY);
+        if (raw) {
+          var parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === 'object') clientQuotes = parsed;
+        }
+      } catch (e) {}
+    }
+
+    function persistLocalClientQuotes() {
+      try {
+        window.localStorage.setItem(CLIENT_QUOTES_KEY, JSON.stringify(clientQuotes));
+      } catch (e) {}
+    }
+
+    function subscribeClientQuotes() {
+      if (clientQuotesSubscribed || !firebaseState.db || !firebaseState.user) return;
+      clientQuotesSubscribed = true;
+      firebaseState.db.collection('quotes').onSnapshot(function (snap) {
+        var updated = {};
+        snap.forEach(function (doc) {
+          var d = doc.data() || {};
+          d.id = d.id || doc.id;
+          if (!Array.isArray(d.items)) d.items = [];
+          if (!Array.isArray(d.photos)) d.photos = [];
+          updated[doc.id] = d;
+        });
+        clientQuotes = updated;
+        persistLocalClientQuotes();
+        renderClientQuotes();
+        if (activeClientQuoteId && !document.getElementById('client-quote-modal').classList.contains('hidden')) {
+          openClientQuoteModal(activeClientQuoteId);
+        }
+      }, function () {});
+    }
+
+    function getVisibleClientQuotes() {
+      var keys = Object.keys(clientQuotes);
+      var role = firebaseState.userRole;
+      if (role === 'owner' || role === 'builder') {
+        return keys.map(function (k) { return clientQuotes[k]; });
+      }
+      var uEmail = (firebaseState.user && firebaseState.user.email ? firebaseState.user.email : '').trim().toLowerCase();
+      var proj = getCurrentProject();
+      var projClientEmail = (proj && proj.clientEmail ? proj.clientEmail : '').trim().toLowerCase();
+      var projClientName = (proj && proj.clientName ? proj.clientName : '').trim().toLowerCase();
+      return keys.map(function (k) { return clientQuotes[k]; }).filter(function (q) {
+        var qEmail = String(q.clientEmail || '').trim().toLowerCase();
+        var qName = String(q.clientName || '').trim().toLowerCase();
+        if (uEmail && qEmail && uEmail === qEmail) return true;
+        if (projClientEmail && qEmail && projClientEmail === qEmail) return true;
+        if (projClientName && qName && projClientName === qName) return true;
+        return false;
+      });
+    }
+
+    function renderClientQuotes() {
+      var listEl = document.getElementById('client-quotes-list');
+      var badgeEl = document.getElementById('badge-quotes');
+      var sumBadgeEl = document.getElementById('quotes-summary-badge');
+      var list = getVisibleClientQuotes().sort(function (a, b) {
+        return String(b.updatedAt || '').localeCompare(String(a.updatedAt || ''));
+      });
+      if (badgeEl) badgeEl.textContent = String(list.length);
+      if (sumBadgeEl) sumBadgeEl.textContent = list.length + (list.length === 1 ? ' Quote' : ' Quotes');
+      if (!listEl) return;
+
+      if (!list.length) {
+        listEl.innerHTML =
+          '<div class="bg-white rounded-2xl border border-slate-200 p-8 text-center text-sm text-slate-500">' +
+            'No quotations assigned to your account yet.' +
+          '</div>';
+        return;
+      }
+
+      listEl.innerHTML = list.map(function (q) {
+        var isSigned = !!q.signatureImage;
+        var statusBadge = isSigned
+          ? '<span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">✓ Signed &amp; Accepted</span>'
+          : '<span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800">' + escapeHtml(q.status || 'Sent') + '</span>';
+        var photoCount = Array.isArray(q.photos) ? q.photos.length : 0;
+        return (
+          '<article class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">' +
+            '<div class="space-y-1 min-w-0">' +
+              '<div class="flex flex-wrap items-center gap-2">' +
+                '<span class="text-xs font-mono font-bold text-amber-800">' + escapeHtml(q.ref || q.id) + '</span>' +
+                statusBadge +
+              '</div>' +
+              '<h4 class="font-bold text-sm sm:text-base text-slate-900">' + escapeHtml(q.title || 'Quotation') + '</h4>' +
+              '<p class="text-xs text-slate-500">' + escapeHtml(q.address || '') + ' • ' + (q.items ? q.items.length : 0) + ' line items • ' + photoCount + ' photos</p>' +
+              (isSigned ? '<p class="text-[11px] font-semibold text-emerald-700">Digitally signed by ' + escapeHtml(q.signedBy || q.clientName) + (q.signedAt ? ' on ' + escapeHtml(q.signedAt) : '') + '</p>' : '') +
+            '</div>' +
+            '<div class="flex flex-col sm:items-end gap-2 shrink-0">' +
+              '<p class="text-base font-extrabold font-mono text-slate-900">' + formatGBP(q.grandTotal || 0) + ' <span class="text-xs font-normal text-slate-500">inc. VAT</span></p>' +
+              '<button type="button" data-action="open-client-quote" data-quote-id="' + escapeHtml(q.id) + '" class="px-4 py-2 rounded-xl ' + (isSigned ? 'bg-slate-900 hover:bg-slate-800 text-amber-400' : 'bg-emerald-600 hover:bg-emerald-700 text-white') + ' text-xs font-bold transition-colors">' +
+                (isSigned ? '📄 View / Print Signed PDF' : '✍️ Review &amp; Digitally Sign') +
+              '</button>' +
+            '</div>' +
+          '</article>'
+        );
+      }).join('');
+    }
+
+    function clearQuoteSignCanvas() {
+      var canvas = document.getElementById('quote-sign-canvas');
+      if (!canvas) return;
+      var ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      quoteSignState.hasStroke = false;
+    }
+
+    function initQuoteSignPad() {
+      if (quoteSignState.initialized) return;
+      var canvas = document.getElementById('quote-sign-canvas');
+      if (!canvas) return;
+      quoteSignState.initialized = true;
+      var ctx = canvas.getContext('2d');
+      ctx.lineWidth = 2.5;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.strokeStyle = '#0F172A';
+
+      function getPos(ev) {
+        var rect = canvas.getBoundingClientRect();
+        var clientX = ev.touches ? ev.touches[0].clientX : ev.clientX;
+        var clientY = ev.touches ? ev.touches[0].clientY : ev.clientY;
+        return {
+          x: (clientX - rect.left) * (canvas.width / rect.width),
+          y: (clientY - rect.top) * (canvas.height / rect.height)
+        };
+      }
+
+      function startDraw(ev) {
+        ev.preventDefault();
+        quoteSignState.drawing = true;
+        quoteSignState.hasStroke = true;
+        var p = getPos(ev);
+        ctx.beginPath();
+        ctx.moveTo(p.x, p.y);
+      }
+
+      function moveDraw(ev) {
+        if (!quoteSignState.drawing) return;
+        ev.preventDefault();
+        var p = getPos(ev);
+        ctx.lineTo(p.x, p.y);
+        ctx.stroke();
+      }
+
+      function endDraw() {
+        quoteSignState.drawing = false;
+      }
+
+      canvas.addEventListener('mousedown', startDraw);
+      canvas.addEventListener('mousemove', moveDraw);
+      window.addEventListener('mouseup', endDraw);
+      canvas.addEventListener('touchstart', startDraw, { passive: false });
+      canvas.addEventListener('touchmove', moveDraw, { passive: false });
+      window.addEventListener('touchend', endDraw);
+    }
+
+    function openClientQuoteModal(qid) {
+      var q = clientQuotes[qid];
+      var modal = document.getElementById('client-quote-modal');
+      var body = document.getElementById('client-quote-body');
+      var signSec = document.getElementById('client-quote-sign-section');
+      if (!q || !modal || !body) return;
+      activeClientQuoteId = qid;
+
+      var itemsHtml = (q.items || []).map(function (it, idx) {
+        var lineTotal = (parseFloat(it.qty) || 0) * (parseFloat(it.unitPrice) || 0);
+        return (
+          '<tr class="border-b border-slate-200 text-xs">' +
+            '<td class="py-2.5 px-2 text-slate-500 font-mono">' + String(idx + 1).padStart(2, '0') + '</td>' +
+            '<td class="py-2.5 px-2 font-semibold text-slate-800">' + escapeHtml(it.category || 'General') + '</td>' +
+            '<td class="py-2.5 px-2 text-slate-700">' + escapeHtml(it.description || '—') + '</td>' +
+            '<td class="py-2.5 px-2 text-right font-mono text-slate-700">' + escapeHtml(String(it.qty || 0)) + ' ' + escapeHtml(it.unit || 'item') + '</td>' +
+            '<td class="py-2.5 px-2 text-right font-mono text-slate-700">' + formatGBP(it.unitPrice || 0) + '</td>' +
+            '<td class="py-2.5 px-2 text-right font-mono font-bold text-slate-900">' + formatGBP(lineTotal) + '</td>' +
+          '</tr>'
+        );
+      }).join('');
+
+      var photosHtml = (q.photos && q.photos.length)
+        ? (
+          '<div class="space-y-3 pt-2">' +
+            '<h4 class="text-xs font-bold uppercase tracking-wider text-slate-700 border-b border-slate-200 pb-1.5">Site &amp; Reference Photographs</h4>' +
+            '<div class="grid grid-cols-1 sm:grid-cols-2 gap-4">' +
+              q.photos.map(function (ph) {
+                return (
+                  '<div class="border border-slate-200 rounded-xl overflow-hidden bg-slate-50">' +
+                    '<img src="' + escapeHtml(ph.url) + '" alt="' + escapeHtml(ph.caption || 'Site photo') + '" class="w-full h-48 object-cover" />' +
+                    (ph.caption ? '<p class="p-2.5 text-xs font-medium text-slate-700">' + escapeHtml(ph.caption) + '</p>' : '') +
+                  '</div>'
+                );
+              }).join('') +
+            '</div>' +
+          '</div>'
+        )
+        : '';
+
+      body.innerHTML =
+        '<div class="flex flex-col sm:flex-row sm:items-start justify-between gap-4 border-b-2 border-slate-900 pb-5">' +
+          '<div class="flex items-center gap-3.5">' +
+            '<img src="./logo.png" alt="Olive Tree Interiors" class="w-14 h-14 rounded-2xl object-cover border-2 border-amber-600/70" />' +
+            '<div>' +
+              '<h2 class="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900">OLIVE TREE INTERIORS</h2>' +
+              '<p class="text-xs text-slate-500">North Norfolk Residential Construction &amp; Interiors</p>' +
+              '<p class="text-[11px] text-slate-400">VAT Reg No: GB 418 7291 04 • chris@olivetreeinteriors.co.uk</p>' +
+            '</div>' +
+          '</div>' +
+          '<div class="sm:text-right space-y-1">' +
+            '<span class="inline-block px-3 py-1 rounded-full bg-slate-900 text-amber-400 text-xs font-bold uppercase tracking-wider">Formal Quotation</span>' +
+            '<p class="text-xs font-mono font-bold text-slate-900">Ref: ' + escapeHtml(q.ref || q.id) + '</p>' +
+            '<p class="text-[11px] text-slate-500">Issued: ' + escapeHtml(q.issuedDate || '') + (q.validUntil ? ' • Valid Until: ' + escapeHtml(q.validUntil) : '') + '</p>' +
+          '</div>' +
+        '</div>' +
+
+        '<div class="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-slate-50 border border-slate-200 rounded-2xl p-4">' +
+          '<div>' +
+            '<span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-1">Prepared For</span>' +
+            '<p class="font-bold text-sm text-slate-900">' + escapeHtml(q.clientName || '') + '</p>' +
+            '<p class="text-xs text-slate-600">' + escapeHtml(q.address || '') + '</p>' +
+          '</div>' +
+          '<div>' +
+            '<span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-1">Project Specification</span>' +
+            '<p class="font-bold text-sm text-slate-900">' + escapeHtml(q.title || '') + '</p>' +
+            (q.scope ? '<p class="text-xs text-slate-600 mt-1 leading-relaxed">' + escapeHtml(q.scope) + '</p>' : '') +
+          '</div>' +
+        '</div>' +
+
+        '<div class="overflow-x-auto">' +
+          '<table class="w-full text-left border-collapse">' +
+            '<thead>' +
+              '<tr class="bg-slate-900 text-white text-[11px] uppercase tracking-wider">' +
+                '<th class="py-2.5 px-2 rounded-tl-lg">#</th>' +
+                '<th class="py-2.5 px-2">Trade / Category</th>' +
+                '<th class="py-2.5 px-2">Description of Works</th>' +
+                '<th class="py-2.5 px-2 text-right">Qty</th>' +
+                '<th class="py-2.5 px-2 text-right">Unit Net</th>' +
+                '<th class="py-2.5 px-2 text-right rounded-tr-lg">Total Net</th>' +
+              '</tr>' +
+            '</thead>' +
+            '<tbody>' + itemsHtml + '</tbody>' +
+          '</table>' +
+        '</div>' +
+
+        '<div class="flex justify-end">' +
+          '<div class="w-full sm:w-80 bg-slate-900 text-white rounded-2xl p-4 space-y-2 text-xs">' +
+            '<div class="flex items-center justify-between text-slate-300"><span>Subtotal (Net ex. VAT)</span><span class="font-mono font-semibold">' + formatGBP(q.subtotalNet || 0) + '</span></div>' +
+            '<div class="flex items-center justify-between text-slate-300"><span>UK VAT (' + escapeHtml(String(q.vatRate !== undefined ? q.vatRate : 20)) + '%)</span><span class="font-mono font-semibold">' + formatGBP(q.vatAmount || 0) + '</span></div>' +
+            '<div class="flex items-center justify-between pt-2 border-t border-slate-700 text-sm font-extrabold text-amber-400"><span>Total Quotation (inc. VAT)</span><span class="font-mono">' + formatGBP(q.grandTotal || 0) + '</span></div>' +
+          '</div>' +
+        '</div>' +
+
+        photosHtml +
+
+        (q.notes ? (
+          '<div class="bg-amber-50/70 border border-amber-200 rounded-2xl p-4 space-y-1.5">' +
+            '<h4 class="text-xs font-bold uppercase tracking-wider text-amber-900">Terms, Exclusions &amp; Payment Schedule</h4>' +
+            '<p class="text-xs text-slate-700 whitespace-pre-line leading-relaxed">' + escapeHtml(q.notes) + '</p>' +
+          '</div>'
+        ) : '') +
+
+        '<div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4 border-t border-slate-200 text-xs text-slate-500">' +
+          '<div>' +
+            '<p class="font-bold text-slate-800">Issued By: Chris — Director, Olive Tree Interiors</p>' +
+            '<p class="mt-4 border-b border-slate-300 w-56 pb-1">Signed: Olive Tree Interiors</p>' +
+          '</div>' +
+          '<div>' +
+            '<p class="font-bold text-slate-800">Client Acceptance</p>' +
+            (q.signatureImage
+              ? '<img src="' + escapeHtml(q.signatureImage) + '" alt="Client Digital Signature" class="mt-2 h-14 max-w-[220px] object-contain border border-slate-200 rounded-lg bg-white p-1" />' +
+                '<p class="mt-1 text-[11px] font-semibold text-emerald-700">Digitally signed by ' + escapeHtml(q.signedBy || q.clientName) + (q.signedAt ? ' on ' + escapeHtml(q.signedAt) : '') + '</p>'
+              : '<p class="mt-4 border-b border-slate-300 w-56 pb-1">Awaiting Digital Signature</p>') +
+          '</div>' +
+        '</div>';
+
+      if (signSec) {
+        signSec.classList.toggle('hidden', !!q.signatureImage);
+      }
+      var signerInput = document.getElementById('quote-signer-name');
+      if (signerInput && !signerInput.value) {
+        signerInput.value = q.clientName || '';
+      }
+      modal.classList.remove('hidden');
+      if (!q.signatureImage) {
+        initQuoteSignPad();
+        clearQuoteSignCanvas();
+      }
+    }
+
+    loadLocalClientQuotes();
+
+    document.addEventListener('click', function (e) {
+      var trig = e.target.closest('[data-action]');
+      if (!trig) return;
+      var act = trig.dataset.action;
+      if (act === 'open-client-quote') {
+        openClientQuoteModal(trig.dataset.quoteId);
+      } else if (act === 'close-client-quote-modal') {
+        var cqm = document.getElementById('client-quote-modal');
+        if (cqm) cqm.classList.add('hidden');
+      } else if (act === 'print-client-quote') {
+        window.print();
+      } else if (act === 'clear-quote-signature') {
+        clearQuoteSignCanvas();
+      } else if (act === 'submit-quote-signature') {
+        var q = clientQuotes[activeClientQuoteId];
+        if (!q) return;
+        var signerName = (document.getElementById('quote-signer-name').value || '').trim() || q.clientName || 'Client';
+        if (!quoteSignState.hasStroke) {
+          showToast('Please draw your signature in the signature box first', 'info');
+          return;
+        }
+        var canvas = document.getElementById('quote-sign-canvas');
+        var sigDataUrl = canvas ? canvas.toDataURL('image/png') : '';
+        var signedAtStr = new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) + ' ' + getNowTime24();
+
+        q.signatureImage = sigDataUrl;
+        q.signedBy = signerName;
+        q.signedAt = signedAtStr;
+        q.status = 'Accepted';
+        q.updatedAt = new Date().toISOString();
+        persistLocalClientQuotes();
+        renderClientQuotes();
+        openClientQuoteModal(q.id);
+
+        if (firebaseState.db && firebaseState.configured) {
+          firebaseState.db.collection('quotes').doc(q.id).set({
+            signatureImage: sigDataUrl,
+            signedBy: signerName,
+            signedAt: signedAtStr,
+            status: 'Accepted',
+            updatedAt: q.updatedAt
+          }, { merge: true }).then(function () {
+            showToast('Quotation ' + (q.ref || q.id) + ' digitally signed & saved to Firebase', 'success');
+          }).catch(function (err) {
+            showToast('Signed locally (Firebase: ' + (err && err.message ? err.message : 'sync note') + ')', 'info');
+          });
+        } else {
+          showToast('Quotation ' + (q.ref || q.id) + ' digitally signed', 'success');
+        }
+        queueNotification('variation', 'builder', 'Quote Accepted & Signed — ' + (q.ref || q.id), signerName + ' digitally signed quote ' + (q.ref || q.id));
       }
     });
 

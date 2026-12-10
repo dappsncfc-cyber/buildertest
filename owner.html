@@ -3206,7 +3206,10 @@
           '</div>' +
           '<div>' +
             '<p class="font-bold text-slate-800">Client Acceptance</p>' +
-            '<p class="mt-4 border-b border-slate-300 w-56 pb-1">Signature &amp; Date</p>' +
+            (q.signatureImage
+              ? '<img src="' + escapeHtml(q.signatureImage) + '" alt="Client Digital Signature" class="mt-2 h-14 max-w-[220px] object-contain border border-slate-200 rounded-lg bg-white p-1" />' +
+                '<p class="mt-1 text-[11px] font-semibold text-emerald-700">Digitally signed by ' + escapeHtml(q.signedBy || q.clientName) + (q.signedAt ? ' on ' + escapeHtml(q.signedAt) : '') + '</p>'
+              : '<p class="mt-4 border-b border-slate-300 w-56 pb-1">Signature &amp; Date</p>') +
           '</div>' +
         '</div>';
 

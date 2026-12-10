@@ -989,6 +989,9 @@
               <button type="button" data-action="preview-branded-quote" class="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-amber-400 text-xs sm:text-sm font-bold transition-colors shadow-xs">
                 📄 Preview &amp; Print Branded Quote
               </button>
+              <button type="button" data-action="convert-quote-to-job" class="px-5 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs sm:text-sm font-bold transition-colors shadow-xs">
+                🚀 Convert to Live Job
+              </button>
               <button id="quote-submit-btn" type="submit" class="px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold shadow-xs transition-colors">
                 Save Quote to Firebase
               </button>
@@ -1059,9 +1062,12 @@
        ===================================================================== -->
   <div id="branded-quote-modal" class="fixed inset-0 z-50 hidden bg-slate-950/85 backdrop-blur-xs flex items-start justify-center p-2 sm:p-6 overflow-y-auto">
     <div id="branded-quote-sheet" class="bg-white rounded-2xl max-w-4xl w-full shadow-2xl overflow-hidden my-4 border border-slate-200">
-      <div class="no-print bg-slate-900 text-white px-5 py-3.5 flex items-center justify-between gap-3">
+      <div class="no-print bg-slate-900 text-white px-5 py-3.5 flex flex-wrap items-center justify-between gap-2">
         <span class="text-xs sm:text-sm font-bold text-amber-400">Olive Tree Interiors — Branded Quotation</span>
-        <div class="flex items-center gap-2">
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" data-action="convert-modal-quote-to-job" class="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition-colors">
+            🚀 Convert to Job
+          </button>
           <button type="button" data-action="print-branded-quote" class="px-3.5 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold transition-colors">
             🖨️ Print / Save PDF
           </button>
@@ -2231,7 +2237,19 @@
               }
             ] : [];
 
-            var starterPhotos = [];
+            var starterPhotos = (typeof pendingConvertedQuotePhotos !== 'undefined' && Array.isArray(pendingConvertedQuotePhotos) && pendingConvertedQuotePhotos.length)
+              ? pendingConvertedQuotePhotos.map(function (ph, idx) {
+                  return {
+                    id: ph.id || ('p-' + Date.now() + '-' + idx),
+                    phase: 'Quote / Survey',
+                    caption: ph.caption || 'Survey / Reference Photo',
+                    date: 'Today, ' + getNowTime24(),
+                    url: ph.url,
+                    storagePath: ph.storagePath || ''
+                  };
+                })
+              : [];
+            if (typeof pendingConvertedQuotePhotos !== 'undefined') pendingConvertedQuotePhotos = [];
 
             var nonEmptyStages = builderStageDrafts.filter(function (st) { return String(st.label || '').trim().length > 0; });
             var customStagesList = (nonEmptyStages.length ? nonEmptyStages : [{ label: 'Stage 1' }]).map(function (st, idx) {
@@ -2339,6 +2357,20 @@
             document.getElementById('owner-proj-progress-display').textContent = '10%';
             resetBuilderStages();
             resetBuilderPayments(65000);
+
+            if (typeof pendingConvertedQuoteId !== 'undefined' && pendingConvertedQuoteId && typeof ownerQuotes !== 'undefined' && ownerQuotes[pendingConvertedQuoteId]) {
+              ownerQuotes[pendingConvertedQuoteId].convertedProjectId = newId;
+              ownerQuotes[pendingConvertedQuoteId].status = 'Accepted';
+              if (typeof persistLocalQuotes === 'function') persistLocalQuotes();
+              if (typeof renderQuotesList === 'function') renderQuotesList();
+              if (firebaseState.db && firebaseState.configured) {
+                firebaseState.db.collection('quotes').doc(pendingConvertedQuoteId).set({
+                  convertedProjectId: newId,
+                  status: 'Accepted'
+                }, { merge: true }).catch(function () {});
+              }
+              pendingConvertedQuoteId = '';
+            }
 
             var createPromise = savePersistedState(newId);
             appState.projectId = newId;
@@ -3056,6 +3088,7 @@
             '<div class="flex flex-wrap items-center gap-1.5 pt-2 border-t border-slate-200/80">' +
               '<button type="button" data-action="edit-quote" data-quote-id="' + escapeHtml(qid) + '" class="px-2.5 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-[11px] font-semibold text-slate-700">Edit</button>' +
               '<button type="button" data-action="open-quote-preview" data-quote-id="' + escapeHtml(qid) + '" class="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-amber-400 text-[11px] font-semibold">Branded Quote</button>' +
+              '<button type="button" data-action="convert-saved-quote-to-job" data-quote-id="' + escapeHtml(qid) + '" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold">' + (q.convertedProjectId ? '✓ Re-Convert' : 'Convert to Job') + '</button>' +
               '<button type="button" data-action="delete-quote" data-quote-id="' + escapeHtml(qid) + '" class="ml-auto px-2 py-1 rounded-lg border border-rose-200 hover:bg-rose-50 text-[11px] font-semibold text-rose-700">Delete</button>' +
             '</div>' +
           '</div>'
@@ -3063,10 +3096,12 @@
       }).join('');
     }
 
+    var activeModalQuote = null;
     function openBrandedQuoteModal(q) {
       var modal = document.getElementById('branded-quote-modal');
       var body = document.getElementById('branded-quote-body');
       if (!modal || !body || !q) return;
+      activeModalQuote = q;
 
       var itemsHtml = (q.items || []).map(function (it, idx) {
         var lineTotal = (parseFloat(it.qty) || 0) * (parseFloat(it.unitPrice) || 0);
@@ -3280,6 +3315,106 @@
       });
     }
 
+    var pendingConvertedQuotePhotos = [];
+    var pendingConvertedQuoteId = '';
+
+    function splitUkAddressAndPostcode(fullAddress) {
+      var raw = String(fullAddress || '').trim();
+      if (!raw) return { address: '', postcode: '' };
+      var m = raw.match(/\b([A-Z]{1,2}\d[A-Z\d]?\s*\d[A-Z]{2})\b/i);
+      if (m) {
+        var pc = m[1].toUpperCase().replace(/\s+/, ' ').trim();
+        var addr = raw.replace(m[0], '').replace(/[\s,]+$/, '').trim();
+        return { address: addr || raw, postcode: pc };
+      }
+      var parts = raw.split(',');
+      if (parts.length >= 2) {
+        var last = parts[parts.length - 1].trim();
+        if (last.length <= 9) {
+          return { address: parts.slice(0, -1).join(', ').trim(), postcode: last.toUpperCase() };
+        }
+      }
+      return { address: raw, postcode: '' };
+    }
+
+    function convertQuoteToJob(quoteObj) {
+      if (!quoteObj) return;
+      // Save quote & mark as Accepted
+      quoteObj.status = 'Accepted';
+      ownerQuotes[quoteObj.id] = quoteObj;
+      persistLocalQuotes();
+      renderQuotesList();
+      if (firebaseState.db && firebaseState.configured) {
+        firebaseState.db.collection('quotes').doc(quoteObj.id).set(JSON.parse(JSON.stringify(quoteObj)), { merge: true }).catch(function () {});
+      }
+
+      // Close modal if open and switch to Projects & Team tab
+      var qm = document.getElementById('branded-quote-modal');
+      if (qm) qm.classList.add('hidden');
+      switchOwnerTab('console');
+      resetProjectEditor(false);
+
+      // Carry over quote photos & ID for when Chris publishes the project
+      pendingConvertedQuoteId = quoteObj.id;
+      pendingConvertedQuotePhotos = Array.isArray(quoteObj.photos) ? quoteObj.photos.slice() : [];
+
+      // Prefill Project Builder fields from Quote
+      var splitAddr = splitUkAddressAndPostcode(quoteObj.address);
+      document.getElementById('owner-proj-title').value = quoteObj.title || '';
+      document.getElementById('owner-proj-ref').value = quoteObj.ref || '';
+      document.getElementById('owner-proj-address').value = splitAddr.address || quoteObj.address || '';
+      document.getElementById('owner-proj-postcode').value = splitAddr.postcode || '';
+      document.getElementById('owner-proj-client-name').value = quoteObj.clientName || '';
+
+      // Match existing client profile by email or name
+      var profiles = OTI.getProfiles();
+      var cliSel = document.getElementById('owner-proj-client-select');
+      if (cliSel && Array.isArray(profiles.clients)) {
+        var qEmail = String(quoteObj.clientEmail || '').trim().toLowerCase();
+        var qName = String(quoteObj.clientName || '').trim().toLowerCase();
+        var matchedCli = profiles.clients.find(function (c) {
+          return (qEmail && String(c.email || '').trim().toLowerCase() === qEmail) ||
+                 (qName && String(c.name || '').trim().toLowerCase() === qName);
+        });
+        if (matchedCli) cliSel.value = matchedCli.id;
+      }
+
+      var netAmt = Math.round(Number(quoteObj.subtotalNet) || 65000);
+      if (netAmt < 1000) netAmt = 1000;
+      document.getElementById('owner-proj-net').value = String(netAmt);
+      document.getElementById('owner-proj-gross-preview').textContent = 'Gross: ' + formatGBP(Math.round(netAmt * 1.2)) + ' inc. VAT';
+      document.getElementById('owner-proj-diary').value = quoteObj.scope
+        ? quoteObj.scope
+        : ('Converted from accepted quote ' + quoteObj.ref + ' (' + quoteObj.title + ').');
+
+      // Build job stages from unique quote line item categories/descriptions
+      var stageLabels = [];
+      (quoteObj.items || []).forEach(function (it) {
+        var lbl = String(it.category || '').trim();
+        if (lbl && stageLabels.indexOf(lbl) === -1) {
+          stageLabels.push(lbl);
+        }
+      });
+      if (stageLabels.length) {
+        resetBuilderStages(stageLabels.map(function (lbl, idx) {
+          return { num: idx + 1, label: lbl };
+        }));
+        renderBuilderStagesList();
+      }
+
+      // Recalculate 20/30/30/20 JCT payment stages from quoted net total
+      resetBuilderPayments(netAmt);
+      renderBuilderPaymentsList();
+
+      if (splitAddr.postcode && typeof autoPopulateOwnerWeather === 'function') {
+        autoPopulateOwnerWeather(false);
+      }
+
+      document.getElementById('owner-proj-form-heading').textContent = 'New Job from Accepted Quote: ' + (quoteObj.ref || '');
+      document.getElementById('owner-project-builder-section').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      showToast('Quote ' + quoteObj.ref + ' loaded into Job Builder (' + pendingConvertedQuotePhotos.length + ' photos ready)', 'success');
+    }
+
     document.addEventListener('click', function (e) {
       var trig = e.target.closest('[data-action]');
       if (!trig) return;
@@ -3313,6 +3448,13 @@
         if (qObj) openBrandedQuoteModal(qObj);
       } else if (act === 'preview-branded-quote') {
         openBrandedQuoteModal(collectQuoteFromForm());
+      } else if (act === 'convert-quote-to-job') {
+        convertQuoteToJob(collectQuoteFromForm());
+      } else if (act === 'convert-modal-quote-to-job') {
+        convertQuoteToJob(activeModalQuote || collectQuoteFromForm());
+      } else if (act === 'convert-saved-quote-to-job') {
+        var sq = ownerQuotes[trig.dataset.quoteId];
+        if (sq) convertQuoteToJob(sq);
       } else if (act === 'print-branded-quote') {
         window.print();
       } else if (act === 'close-branded-quote') {

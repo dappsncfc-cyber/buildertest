@@ -2014,9 +2014,14 @@
             '<div class="grid grid-cols-1 sm:grid-cols-2 gap-4">' +
               q.photos.map(function (ph) {
                 return (
-                  '<div class="border border-slate-200 rounded-xl overflow-hidden bg-slate-50">' +
+                  '<div class="border border-slate-200 rounded-xl overflow-hidden bg-slate-50" style="break-inside: avoid; page-break-inside: avoid;">' +
                     '<img src="' + escapeHtml(ph.url) + '" alt="' + escapeHtml(ph.caption || 'Site photo') + '" class="w-full h-48 object-cover" />' +
-                    (ph.caption ? '<p class="p-2.5 text-xs font-medium text-slate-700">' + escapeHtml(ph.caption) + '</p>' : '') +
+                    ((ph.caption || ph.quoteText)
+                      ? '<div class="p-3 space-y-1">' +
+                          (ph.caption ? '<p class="text-xs font-bold text-slate-900">' + escapeHtml(ph.caption) + '</p>' : '') +
+                          (ph.quoteText ? '<p class="text-xs text-slate-700 whitespace-pre-line leading-relaxed">' + escapeHtml(ph.quoteText) + '</p>' : '') +
+                        '</div>'
+                      : '') +
                   '</div>'
                 );
               }).join('') +

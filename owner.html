@@ -172,14 +172,24 @@
       body * {
         visibility: hidden;
       }
-      #doc-modal-sheet, #doc-modal-sheet * {
+      #doc-modal-sheet, #doc-modal-sheet *,
+      #branded-quote-sheet, #branded-quote-sheet * {
         visibility: visible;
       }
-      #doc-modal-sheet {
-        position: fixed;
-        inset: 0;
+      .no-print, .no-print * {
+        display: none !important;
+      }
+      #doc-modal-sheet,
+      #branded-quote-sheet {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        max-width: 100%;
         background: white;
-        padding: 24px;
+        padding: 16px;
+        box-shadow: none !important;
+        border: none !important;
       }
     }
   </style>
@@ -311,6 +321,17 @@
         </div>
       </div>
 
+      <!-- OWNER CONSOLE TOP TABS -->
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="owner-tab-btn-console" type="button" data-action="owner-switch-tab" data-owner-tab="console" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-slate-900 text-amber-400 border border-slate-800 shadow-xs transition-colors">
+          🏗️ Projects &amp; Team
+        </button>
+        <button id="owner-tab-btn-quotes" type="button" data-action="owner-switch-tab" data-owner-tab="quotes" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-white text-slate-700 hover:bg-slate-100 border border-slate-200 shadow-xs transition-colors">
+          📋 Quotes &amp; Estimates
+        </button>
+      </div>
+
+      <div id="owner-tab-console" class="space-y-6">
       <!-- LIVE PROJECTS OVERVIEW (SELECT TO EDIT) -->
       <section id="owner-live-projects-overview" class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
         <div class="bg-slate-900 text-white px-5 py-3.5 flex flex-wrap items-center justify-between gap-2">
@@ -807,28 +828,196 @@
           Connect Firebase &amp; sign in as Chris (Owner) to manage registered Firebase user roles.
         </div>
       </section>
+      </div><!-- /#owner-tab-console -->
+
+      <!-- QUOTES & ESTIMATES TAB -->
+      <div id="owner-tab-quotes" class="hidden space-y-6">
+        <!-- SAVED QUOTES OVERVIEW -->
+        <section class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+          <div class="bg-slate-900 text-white px-5 py-4 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="font-bold text-sm sm:text-base">Saved Quotes &amp; Estimates</h3>
+              <p class="text-xs text-slate-400">Create itemised Olive Tree Interiors quotations, attach site photos, and produce branded PDF quotes</p>
+            </div>
+            <button type="button" data-action="new-quote" class="px-3.5 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold transition-colors">
+              + New Quote
+            </button>
+          </div>
+          <div id="owner-quotes-list" class="p-4 sm:p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            <p class="text-xs text-slate-500 col-span-full">No quotes created yet. Build your first branded quote below.</p>
+          </div>
+        </section>
+
+        <!-- QUOTE BUILDER FORM -->
+        <section id="owner-quote-builder-section" class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+          <div class="bg-slate-900 text-white px-5 py-4 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 id="quote-form-heading" class="font-bold text-sm sm:text-base">Build Branded Olive Tree Interiors Quote</h3>
+              <p class="text-xs text-slate-400">Full itemised breakdown, UK VAT calculation &amp; attached site/reference photos</p>
+            </div>
+            <button type="button" data-action="new-quote" class="text-xs font-semibold text-amber-400 hover:text-amber-300">
+              Reset Quote
+            </button>
+          </div>
+
+          <form id="owner-quote-form" class="p-5 space-y-5">
+            <input type="hidden" id="quote-edit-id" value="" />
+
+            <!-- 1. CLIENT & PROPERTY DETAILS -->
+            <div class="border border-slate-200 rounded-2xl p-4 bg-slate-50/70 space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200/80 pb-2">
+                <span class="text-xs font-bold uppercase tracking-wider text-slate-700">1. Client &amp; Property Details</span>
+                <span id="quote-grand-total-badge" class="text-xs font-bold text-amber-800 bg-amber-50 border border-amber-200 px-2.5 py-0.5 rounded-full">Total: £0 inc. VAT</span>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                <div>
+                  <label for="quote-client-select" class="block text-xs font-semibold text-slate-700 mb-1">Select Existing Client (Optional)</label>
+                  <select id="quote-client-select" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-sm text-slate-900 focus:outline-none focus:border-amber-500">
+                    <option value="">— Custom Client Details —</option>
+                  </select>
+                </div>
+                <div>
+                  <label for="quote-ref" class="block text-xs font-semibold text-slate-700 mb-1">Quote Reference</label>
+                  <input id="quote-ref" type="text" placeholder="OTI-Q-2026-001" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-sm font-mono text-slate-900 focus:outline-none focus:border-amber-500" required />
+                </div>
+                <div>
+                  <label for="quote-status" class="block text-xs font-semibold text-slate-700 mb-1">Quote Status</label>
+                  <select id="quote-status" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-sm text-slate-900 focus:outline-none focus:border-amber-500">
+                    <option value="Draft">Draft</option>
+                    <option value="Sent">Sent to Client</option>
+                    <option value="Accepted">Accepted</option>
+                  </select>
+                </div>
+                <div>
+                  <label for="quote-client-name" class="block text-xs font-semibold text-slate-700 mb-1">Client Name</label>
+                  <input id="quote-client-name" type="text" placeholder="e.g. Mr &amp; Mrs Davies" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-sm text-slate-900 focus:outline-none focus:border-amber-500" required />
+                </div>
+                <div>
+                  <label for="quote-client-email" class="block text-xs font-semibold text-slate-700 mb-1">Client Email</label>
+                  <input id="quote-client-email" type="email" placeholder="client@example.co.uk" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-sm text-slate-900 focus:outline-none focus:border-amber-500" />
+                </div>
+                <div>
+                  <label for="quote-client-phone" class="block text-xs font-semibold text-slate-700 mb-1">Client Phone</label>
+                  <input id="quote-client-phone" type="tel" placeholder="07..." class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-sm text-slate-900 focus:outline-none focus:border-amber-500" />
+                </div>
+                <div class="sm:col-span-2">
+                  <label for="quote-address" class="block text-xs font-semibold text-slate-700 mb-1">Site Address &amp; Postcode</label>
+                  <input id="quote-address" type="text" placeholder="e.g. 14 Cliff Road, Sheringham, NR26 8BJ" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-sm text-slate-900 focus:outline-none focus:border-amber-500" required />
+                </div>
+                <div>
+                  <label for="quote-valid-until" class="block text-xs font-semibold text-slate-700 mb-1">Valid Until</label>
+                  <input id="quote-valid-until" type="date" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-sm text-slate-900 focus:outline-none focus:border-amber-500" />
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label for="quote-title" class="block text-xs font-semibold text-slate-700 mb-1">Project / Quote Title</label>
+                  <input id="quote-title" type="text" placeholder="e.g. Single-Storey Rear Kitchen Extension &amp; Structural Works" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-sm text-slate-900 focus:outline-none focus:border-amber-500" required />
+                </div>
+                <div>
+                  <label for="quote-vat-rate" class="block text-xs font-semibold text-slate-700 mb-1">VAT Rate</label>
+                  <select id="quote-vat-rate" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-sm text-slate-900 focus:outline-none focus:border-amber-500">
+                    <option value="20" selected>20% Standard UK VAT</option>
+                    <option value="5">5% Reduced VAT</option>
+                    <option value="0">0% Zero-Rated / Exempt</option>
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label for="quote-scope" class="block text-xs font-semibold text-slate-700 mb-1">Scope Summary</label>
+                <textarea id="quote-scope" rows="2" placeholder="Summary of works, specification standards, and key inclusions..." class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs sm:text-sm text-slate-900 focus:outline-none focus:border-amber-500"></textarea>
+              </div>
+            </div>
+
+            <!-- 2. FULL ITEMISED BREAKDOWN -->
+            <div class="border border-slate-200 rounded-2xl p-4 bg-slate-50/70 space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200/80 pb-2">
+                <div>
+                  <span class="text-xs font-bold uppercase tracking-wider text-slate-700">2. Itemised Cost Breakdown</span>
+                  <p class="text-[11px] text-slate-500">Add labour, materials, preliminaries, and provisional sums</p>
+                </div>
+                <button type="button" data-action="add-quote-item" class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold">
+                  + Add Line Item
+                </button>
+              </div>
+
+              <div id="quote-items-list" class="space-y-2"></div>
+
+              <div class="bg-white border border-slate-200 rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div class="text-xs text-slate-500">
+                  All rates shown in GBP (£). Totals update automatically.
+                </div>
+                <div class="flex flex-wrap items-center gap-4 text-xs sm:text-sm">
+                  <div><span class="text-slate-500">Subtotal Net:</span> <strong id="quote-subtotal-net" class="font-mono text-slate-900">£0</strong></div>
+                  <div><span class="text-slate-500">VAT:</span> <strong id="quote-vat-amount" class="font-mono text-slate-900">£0</strong></div>
+                  <div class="bg-amber-50 border border-amber-200 px-3 py-1 rounded-lg"><span class="text-amber-900 font-semibold">Grand Total:</span> <strong id="quote-grand-total" class="font-mono text-amber-900">£0</strong></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 3. QUOTE PHOTOS (UPLOADED TO FIREBASE) -->
+            <div class="border border-slate-200 rounded-2xl p-4 bg-slate-50/70 space-y-3">
+              <div class="border-b border-slate-200/80 pb-2">
+                <span class="text-xs font-bold uppercase tracking-wider text-slate-700">3. Site &amp; Reference Photos</span>
+                <p class="text-[11px] text-slate-500">Upload survey photos, inspiration images, or drawings to include in the branded quote</p>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end">
+                <div class="sm:col-span-5">
+                  <label for="quote-photo-input" class="block text-xs font-semibold text-slate-700 mb-1">Choose Photo(s)</label>
+                  <input id="quote-photo-input" type="file" accept="image/*" multiple class="block w-full text-xs text-slate-500 file:mr-2.5 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-amber-50 file:text-amber-700 hover:file:bg-amber-100 border border-slate-200 rounded-xl p-1 bg-white" />
+                </div>
+                <div class="sm:col-span-7">
+                  <label for="quote-photo-caption" class="block text-xs font-semibold text-slate-700 mb-1">Default Photo Caption (Optional)</label>
+                  <input id="quote-photo-caption" type="text" placeholder="e.g. Existing rear elevation / proposed kitchen layout" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs sm:text-sm text-slate-900 focus:outline-none focus:border-amber-500" />
+                </div>
+              </div>
+              <div id="quote-photos-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3"></div>
+            </div>
+
+            <!-- 4. NOTES & PAYMENT TERMS -->
+            <div class="border border-slate-200 rounded-2xl p-4 bg-slate-50/70 space-y-2">
+              <label for="quote-notes" class="block text-xs font-bold uppercase tracking-wider text-slate-700">4. Terms, Exclusions &amp; Payment Schedule</label>
+              <textarea id="quote-notes" rows="3" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs sm:text-sm text-slate-900 focus:outline-none focus:border-amber-500">1. Quotation valid for 30 days from date of issue.
+2. Stage payments: 20% mobilisation deposit, 30% on roof weathering, 30% on first fix sign-off, 20% on practical completion.
+3. All works carried out in accordance with current UK Building Regulations and JCT Minor Works standards.</textarea>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-end gap-2.5 pt-1">
+              <button type="button" data-action="preview-branded-quote" class="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-amber-400 text-xs sm:text-sm font-bold transition-colors shadow-xs">
+                📄 Preview &amp; Print Branded Quote
+              </button>
+              <button id="quote-submit-btn" type="submit" class="px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold shadow-xs transition-colors">
+                Save Quote to Firebase
+              </button>
+            </div>
+          </form>
+        </section>
+      </div><!-- /#owner-tab-quotes -->
     </div>
 
   </main>
   <!-- OWNER MOBILE BOTTOM NAVIGATION BAR (SMALL SCREENS) -->
-  <nav id="owner-mobile-nav" aria-label="Owner mobile navigation" class="hidden lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-md border-t border-slate-200 shadow-lg px-1.5 py-1.5 flex items-center justify-around">
-    <button type="button" data-action="owner-jump" data-owner-target="owner-profiles-section" class="owner-mob-btn flex flex-col items-center gap-0.5 px-2.5 py-1 rounded-xl text-[11px] font-bold text-amber-800 bg-amber-50">
+  <nav id="owner-mobile-nav" aria-label="Owner mobile navigation" class="hidden lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-md border-t border-slate-200 shadow-lg px-1 py-1.5 flex items-center justify-around">
+    <button type="button" data-action="owner-jump" data-owner-target="owner-profiles-section" class="owner-mob-btn flex flex-col items-center gap-0.5 px-2 py-1 rounded-xl text-[11px] font-bold text-amber-800 bg-amber-50">
       <span class="text-base leading-none">👷</span>
       <span>Team</span>
     </button>
-    <button type="button" data-action="owner-jump" data-owner-target="owner-assignments-section" class="owner-mob-btn flex flex-col items-center gap-0.5 px-2.5 py-1 rounded-xl text-[11px] font-medium text-slate-600">
+    <button type="button" data-action="owner-jump" data-owner-target="owner-assignments-section" class="owner-mob-btn flex flex-col items-center gap-0.5 px-2 py-1 rounded-xl text-[11px] font-medium text-slate-600">
       <span class="text-base leading-none">🏗️</span>
       <span>Jobs</span>
     </button>
-    <button type="button" data-action="owner-jump" data-owner-target="owner-project-builder-section" class="owner-mob-btn flex flex-col items-center gap-0.5 px-2.5 py-1 rounded-xl text-[11px] font-medium text-slate-600">
+    <button type="button" data-action="owner-jump" data-owner-target="owner-project-builder-section" class="owner-mob-btn flex flex-col items-center gap-0.5 px-2 py-1 rounded-xl text-[11px] font-medium text-slate-600">
       <span class="text-base leading-none">➕</span>
       <span>New Job</span>
     </button>
-    <button type="button" data-action="owner-jump" data-owner-target="owner-signoff-section" class="owner-mob-btn flex flex-col items-center gap-0.5 px-2.5 py-1 rounded-xl text-[11px] font-medium text-slate-600">
-      <span class="text-base leading-none">✍️</span>
-      <span>Sign-Offs</span>
+    <button type="button" data-action="owner-switch-tab" data-owner-tab="quotes" class="owner-mob-btn flex flex-col items-center gap-0.5 px-2 py-1 rounded-xl text-[11px] font-medium text-slate-600">
+      <span class="text-base leading-none">📋</span>
+      <span>Quotes</span>
     </button>
-    <button type="button" data-action="owner-jump" data-owner-target="owner-chat-section" class="owner-mob-btn flex flex-col items-center gap-0.5 px-2.5 py-1 rounded-xl text-[11px] font-medium text-slate-600">
+    <button type="button" data-action="owner-jump" data-owner-target="owner-chat-section" class="owner-mob-btn flex flex-col items-center gap-0.5 px-2 py-1 rounded-xl text-[11px] font-medium text-slate-600">
       <span class="text-base leading-none">💬</span>
       <span>Chat</span>
     </button>
@@ -862,6 +1051,26 @@
       <button id="btn-pwa-install-action" type="button" data-action="trigger-pwa-install" class="px-4 py-1.5 rounded-xl bg-amber-700 hover:bg-amber-800 text-white text-xs font-bold shadow-xs transition-colors">
         Install App
       </button>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       MODAL: PROFESSIONAL BRANDED QUOTE PREVIEW & PRINT
+       ===================================================================== -->
+  <div id="branded-quote-modal" class="fixed inset-0 z-50 hidden bg-slate-950/85 backdrop-blur-xs flex items-start justify-center p-2 sm:p-6 overflow-y-auto">
+    <div id="branded-quote-sheet" class="bg-white rounded-2xl max-w-4xl w-full shadow-2xl overflow-hidden my-4 border border-slate-200">
+      <div class="no-print bg-slate-900 text-white px-5 py-3.5 flex items-center justify-between gap-3">
+        <span class="text-xs sm:text-sm font-bold text-amber-400">Olive Tree Interiors — Branded Quotation</span>
+        <div class="flex items-center gap-2">
+          <button type="button" data-action="print-branded-quote" class="px-3.5 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold transition-colors">
+            🖨️ Print / Save PDF
+          </button>
+          <button type="button" data-action="close-branded-quote" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold transition-colors">
+            Close
+          </button>
+        </div>
+      </div>
+      <div id="branded-quote-body" class="p-6 sm:p-8 space-y-6 text-slate-900 bg-white"></div>
     </div>
   </div>
 
@@ -2158,13 +2367,14 @@
       var action = trigger.dataset.action;
 
       if (action === 'owner-jump') {
+        if (typeof switchOwnerTab === 'function') switchOwnerTab('console');
         var targetId = trigger.dataset.ownerTarget;
         var targetEl = targetId ? document.getElementById(targetId) : null;
         document.querySelectorAll('#owner-mobile-nav .owner-mob-btn').forEach(function (btn) {
           var isActive = btn === trigger;
           btn.className = isActive
-            ? 'owner-mob-btn flex flex-col items-center gap-0.5 px-2.5 py-1 rounded-xl text-[11px] font-bold text-amber-800 bg-amber-50'
-            : 'owner-mob-btn flex flex-col items-center gap-0.5 px-2.5 py-1 rounded-xl text-[11px] font-medium text-slate-600';
+            ? 'owner-mob-btn flex flex-col items-center gap-0.5 px-2 py-1 rounded-xl text-[11px] font-bold text-amber-800 bg-amber-50'
+            : 'owner-mob-btn flex flex-col items-center gap-0.5 px-2 py-1 rounded-xl text-[11px] font-medium text-slate-600';
         });
         if (targetEl) {
           targetEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -2535,9 +2745,604 @@
       e.target.value = '';
     });
 
+    // =====================================================================
+    // QUOTES & ESTIMATES MODULE (CHRIS OWNER CONSOLE)
+    // =====================================================================
+    var QUOTES_STORAGE_KEY = 'oti_quotes_v1';
+    var ownerQuotes = {};
+    var quoteItemDrafts = [];
+    var quotePhotoDrafts = [];
+    var quotesSubscribed = false;
+
+    function switchOwnerTab(tab) {
+      var isQuotes = tab === 'quotes';
+      var consolePanel = document.getElementById('owner-tab-console');
+      var quotesPanel = document.getElementById('owner-tab-quotes');
+      var btnConsole = document.getElementById('owner-tab-btn-console');
+      var btnQuotes = document.getElementById('owner-tab-btn-quotes');
+      if (consolePanel) consolePanel.classList.toggle('hidden', isQuotes);
+      if (quotesPanel) quotesPanel.classList.toggle('hidden', !isQuotes);
+      if (btnConsole) {
+        btnConsole.className = !isQuotes
+          ? 'px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-slate-900 text-amber-400 border border-slate-800 shadow-xs transition-colors'
+          : 'px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-white text-slate-700 hover:bg-slate-100 border border-slate-200 shadow-xs transition-colors';
+      }
+      if (btnQuotes) {
+        btnQuotes.className = isQuotes
+          ? 'px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-slate-900 text-amber-400 border border-slate-800 shadow-xs transition-colors'
+          : 'px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-white text-slate-700 hover:bg-slate-100 border border-slate-200 shadow-xs transition-colors';
+      }
+      if (isQuotes) {
+        syncQuoteClientDropdown();
+        subscribeQuotesFromFirestore();
+        renderQuotesList();
+        if (!quoteItemDrafts.length) {
+          resetQuoteForm();
+        }
+      }
+    }
+
+    function loadLocalQuotes() {
+      try {
+        var raw = window.localStorage.getItem(QUOTES_STORAGE_KEY);
+        if (raw) {
+          var parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === 'object') ownerQuotes = parsed;
+        }
+      } catch (e) {}
+    }
+
+    function persistLocalQuotes() {
+      try {
+        window.localStorage.setItem(QUOTES_STORAGE_KEY, JSON.stringify(ownerQuotes));
+      } catch (e) {}
+    }
+
+    function subscribeQuotesFromFirestore() {
+      if (quotesSubscribed || !firebaseState.db || !firebaseState.user || firebaseState.userRole !== 'owner') return;
+      quotesSubscribed = true;
+      firebaseState.db.collection('quotes').onSnapshot(function (snap) {
+        var updated = {};
+        snap.forEach(function (doc) {
+          var d = doc.data() || {};
+          d.id = d.id || doc.id;
+          if (!Array.isArray(d.items)) d.items = [];
+          if (!Array.isArray(d.photos)) d.photos = [];
+          updated[doc.id] = d;
+        });
+        ownerQuotes = updated;
+        persistLocalQuotes();
+        renderQuotesList();
+      }, function () {});
+    }
+
+    function syncQuoteClientDropdown() {
+      var sel = document.getElementById('quote-client-select');
+      if (!sel) return;
+      var profiles = OTI.getProfiles();
+      var prev = sel.value;
+      sel.innerHTML = '<option value="">— Custom Client Details —</option>' +
+        (profiles.clients || []).map(function (c) {
+          return '<option value="' + escapeHtml(c.id) + '">' + escapeHtml(c.name + (c.address ? ' (' + c.address + ')' : '')) + '</option>';
+        }).join('');
+      if (prev) sel.value = prev;
+    }
+
+    function getQuoteTotals() {
+      var vatRateEl = document.getElementById('quote-vat-rate');
+      var vatRate = vatRateEl ? parseFloat(vatRateEl.value) : 20;
+      if (isNaN(vatRate)) vatRate = 20;
+      var subtotalNet = quoteItemDrafts.reduce(function (sum, item) {
+        var q = parseFloat(item.qty) || 0;
+        var r = parseFloat(item.unitPrice) || 0;
+        return sum + (q * r);
+      }, 0);
+      var vatAmount = Math.round(subtotalNet * (vatRate / 100) * 100) / 100;
+      var grandTotal = Math.round((subtotalNet + vatAmount) * 100) / 100;
+      return {
+        vatRate: vatRate,
+        subtotalNet: subtotalNet,
+        vatAmount: vatAmount,
+        grandTotal: grandTotal
+      };
+    }
+
+    function updateQuoteTotalsUI() {
+      var t = getQuoteTotals();
+      var netEl = document.getElementById('quote-subtotal-net');
+      var vatEl = document.getElementById('quote-vat-amount');
+      var grossEl = document.getElementById('quote-grand-total');
+      var badgeEl = document.getElementById('quote-grand-total-badge');
+      if (netEl) netEl.textContent = formatGBP(t.subtotalNet);
+      if (vatEl) vatEl.textContent = formatGBP(t.vatAmount) + ' (' + t.vatRate + '%)';
+      if (grossEl) grossEl.textContent = formatGBP(t.grandTotal);
+      if (badgeEl) badgeEl.textContent = 'Total: ' + formatGBP(t.grandTotal) + ' inc. VAT';
+    }
+
+    function renderQuoteItems() {
+      var container = document.getElementById('quote-items-list');
+      if (!container) return;
+      if (!quoteItemDrafts.length) {
+        quoteItemDrafts = [
+          { category: 'Preliminaries', description: 'Site setup, welfare, skip hire & protection', qty: 1, unit: 'item', unitPrice: 0 }
+        ];
+      }
+      var categories = ['Preliminaries', 'Groundworks', 'Brickwork & Steels', 'Roofing', 'Electrics & Plumbing', 'Plastering & Joinery', 'Kitchen & Bathroom', 'Decorating', 'Materials', 'Other'];
+      var units = ['item', 'm²', 'm', 'days', 'hrs'];
+      container.innerHTML = quoteItemDrafts.map(function (row, idx) {
+        var lineTotal = (parseFloat(row.qty) || 0) * (parseFloat(row.unitPrice) || 0);
+        return (
+          '<div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center bg-white border border-slate-200 rounded-xl p-2.5">' +
+            '<div class="sm:col-span-3">' +
+              '<select data-qitem-idx="' + idx + '" data-qitem-field="category" class="w-full bg-slate-50 border border-slate-200 rounded-lg px-2 py-1.5 text-xs text-slate-900 focus:outline-none focus:border-amber-500">' +
+                categories.map(function (cat) {
+                  return '<option value="' + escapeHtml(cat) + '"' + (row.category === cat ? ' selected' : '') + '>' + escapeHtml(cat) + '</option>';
+                }).join('') +
+              '</select>' +
+            '</div>' +
+            '<div class="sm:col-span-4">' +
+              '<input type="text" data-qitem-idx="' + idx + '" data-qitem-field="description" value="' + escapeHtml(row.description || '') + '" placeholder="Work item description..." class="w-full bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs text-slate-900 focus:outline-none focus:border-amber-500" />' +
+            '</div>' +
+            '<div class="sm:col-span-1">' +
+              '<input type="number" min="0" step="0.5" data-qitem-idx="' + idx + '" data-qitem-field="qty" value="' + (row.qty !== undefined ? row.qty : 1) + '" title="Qty" class="w-full bg-slate-50 border border-slate-200 rounded-lg px-2 py-1.5 text-xs font-mono text-slate-900 focus:outline-none focus:border-amber-500" />' +
+            '</div>' +
+            '<div class="sm:col-span-1">' +
+              '<select data-qitem-idx="' + idx + '" data-qitem-field="unit" class="w-full bg-slate-50 border border-slate-200 rounded-lg px-1.5 py-1.5 text-xs text-slate-900 focus:outline-none focus:border-amber-500">' +
+                units.map(function (u) {
+                  return '<option value="' + escapeHtml(u) + '"' + (row.unit === u ? ' selected' : '') + '>' + escapeHtml(u) + '</option>';
+                }).join('') +
+              '</select>' +
+            '</div>' +
+            '<div class="sm:col-span-2">' +
+              '<input type="number" min="0" step="10" data-qitem-idx="' + idx + '" data-qitem-field="unitPrice" value="' + (row.unitPrice !== undefined ? row.unitPrice : 0) + '" placeholder="£ Net" class="w-full bg-slate-50 border border-slate-200 rounded-lg px-2 py-1.5 text-xs font-mono text-slate-900 focus:outline-none focus:border-amber-500" />' +
+            '</div>' +
+            '<div class="sm:col-span-1 flex items-center justify-between sm:justify-end gap-1">' +
+              '<span data-qitem-total-idx="' + idx + '" class="text-[11px] font-bold font-mono text-slate-700">' + formatGBP(lineTotal) + '</span>' +
+              (quoteItemDrafts.length > 1
+                ? '<button type="button" data-action="remove-quote-item" data-qitem-idx="' + idx + '" title="Remove item" class="px-1.5 py-0.5 rounded border border-rose-200 hover:bg-rose-50 text-xs font-bold text-rose-700">&times;</button>'
+                : '') +
+            '</div>' +
+          '</div>'
+        );
+      }).join('');
+      updateQuoteTotalsUI();
+    }
+
+    function renderQuotePhotos() {
+      var grid = document.getElementById('quote-photos-grid');
+      if (!grid) return;
+      if (!quotePhotoDrafts.length) {
+        grid.innerHTML = '<p class="col-span-full text-xs text-slate-500">No photos attached to this quote yet.</p>';
+        return;
+      }
+      grid.innerHTML = quotePhotoDrafts.map(function (ph, idx) {
+        return (
+          '<div class="bg-white border border-slate-200 rounded-xl overflow-hidden flex flex-col">' +
+            '<img src="' + escapeHtml(ph.url) + '" alt="' + escapeHtml(ph.caption || 'Quote photo') + '" class="site-photo-img w-full h-24 object-cover" />' +
+            '<div class="p-2 flex items-center gap-1.5">' +
+              '<input type="text" data-qphoto-idx="' + idx + '" value="' + escapeHtml(ph.caption || '') + '" placeholder="Caption..." class="flex-1 min-w-0 bg-slate-50 border border-slate-200 rounded px-2 py-1 text-[11px] text-slate-800 focus:outline-none focus:border-amber-500" />' +
+              '<button type="button" data-action="remove-quote-photo" data-qphoto-idx="' + idx + '" class="px-1.5 py-0.5 rounded border border-rose-200 hover:bg-rose-50 text-[11px] font-bold text-rose-700 shrink-0">&times;</button>' +
+            '</div>' +
+          '</div>'
+        );
+      }).join('');
+      OTI.attachImageFallbacks();
+    }
+
+    function resetQuoteForm() {
+      var form = document.getElementById('owner-quote-form');
+      if (form) form.reset();
+      var editEl = document.getElementById('quote-edit-id');
+      if (editEl) editEl.value = '';
+      var headingEl = document.getElementById('quote-form-heading');
+      if (headingEl) headingEl.textContent = 'Build Branded Olive Tree Interiors Quote';
+      var submitEl = document.getElementById('quote-submit-btn');
+      if (submitEl) submitEl.textContent = 'Save Quote to Firebase';
+      var count = Object.keys(ownerQuotes).length + 1;
+      var refEl = document.getElementById('quote-ref');
+      if (refEl) refEl.value = 'OTI-Q-2026-' + String(count).padStart(3, '0');
+      var validEl = document.getElementById('quote-valid-until');
+      if (validEl) {
+        var d = new Date();
+        d.setDate(d.getDate() + 30);
+        validEl.value = d.toISOString().slice(0, 10);
+      }
+      quoteItemDrafts = [
+        { category: 'Preliminaries', description: 'Site setup, welfare, skip hire & protection', qty: 1, unit: 'item', unitPrice: 0 }
+      ];
+      quotePhotoDrafts = [];
+      renderQuoteItems();
+      renderQuotePhotos();
+    }
+
+    function collectQuoteFromForm() {
+      var t = getQuoteTotals();
+      var editId = (document.getElementById('quote-edit-id') ? document.getElementById('quote-edit-id').value.trim() : '');
+      var qid = editId || ('quote-' + Date.now());
+      return {
+        id: qid,
+        ref: (document.getElementById('quote-ref').value || '').trim() || ('OTI-Q-2026-' + String(Object.keys(ownerQuotes).length + 1).padStart(3, '0')),
+        status: document.getElementById('quote-status').value || 'Draft',
+        clientName: (document.getElementById('quote-client-name').value || '').trim() || 'Prospective Client',
+        clientEmail: (document.getElementById('quote-client-email').value || '').trim(),
+        clientPhone: (document.getElementById('quote-client-phone').value || '').trim(),
+        address: (document.getElementById('quote-address').value || '').trim() || 'Site Address TBC',
+        validUntil: document.getElementById('quote-valid-until').value || '',
+        title: (document.getElementById('quote-title').value || '').trim() || 'Building & Renovation Quotation',
+        scope: (document.getElementById('quote-scope').value || '').trim(),
+        notes: (document.getElementById('quote-notes').value || '').trim(),
+        vatRate: t.vatRate,
+        subtotalNet: t.subtotalNet,
+        vatAmount: t.vatAmount,
+        grandTotal: t.grandTotal,
+        items: quoteItemDrafts.map(function (it) {
+          var q = parseFloat(it.qty) || 0;
+          var r = parseFloat(it.unitPrice) || 0;
+          return {
+            category: it.category || 'Other',
+            description: String(it.description || '').trim(),
+            qty: q,
+            unit: it.unit || 'item',
+            unitPrice: r,
+            lineTotal: Math.round(q * r * 100) / 100
+          };
+        }),
+        photos: quotePhotoDrafts.map(function (ph) {
+          return { id: ph.id || ('qp-' + Date.now()), url: ph.url, caption: ph.caption || '', storagePath: ph.storagePath || '' };
+        }),
+        issuedDate: (editId && ownerQuotes[editId] && ownerQuotes[editId].issuedDate) || new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }),
+        updatedAt: new Date().toISOString()
+      };
+    }
+
+    function loadQuoteIntoForm(qid) {
+      var q = ownerQuotes[qid];
+      if (!q) return;
+      document.getElementById('quote-edit-id').value = q.id;
+      document.getElementById('quote-form-heading').textContent = 'Editing Quote: ' + q.ref + ' — ' + q.clientName;
+      document.getElementById('quote-submit-btn').textContent = 'Update Quote in Firebase';
+      document.getElementById('quote-ref').value = q.ref || '';
+      document.getElementById('quote-status').value = q.status || 'Draft';
+      document.getElementById('quote-client-name').value = q.clientName || '';
+      document.getElementById('quote-client-email').value = q.clientEmail || '';
+      document.getElementById('quote-client-phone').value = q.clientPhone || '';
+      document.getElementById('quote-address').value = q.address || '';
+      document.getElementById('quote-valid-until').value = q.validUntil || '';
+      document.getElementById('quote-title').value = q.title || '';
+      document.getElementById('quote-vat-rate').value = String(q.vatRate !== undefined ? q.vatRate : 20);
+      document.getElementById('quote-scope').value = q.scope || '';
+      document.getElementById('quote-notes').value = q.notes || '';
+      quoteItemDrafts = (Array.isArray(q.items) && q.items.length)
+        ? q.items.map(function (it) { return Object.assign({}, it); })
+        : [{ category: 'Preliminaries', description: '', qty: 1, unit: 'item', unitPrice: 0 }];
+      quotePhotoDrafts = Array.isArray(q.photos)
+        ? q.photos.map(function (ph) { return Object.assign({}, ph); })
+        : [];
+      renderQuoteItems();
+      renderQuotePhotos();
+      document.getElementById('owner-quote-builder-section').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function renderQuotesList() {
+      var listEl = document.getElementById('owner-quotes-list');
+      if (!listEl) return;
+      var keys = Object.keys(ownerQuotes).sort(function (a, b) {
+        return String((ownerQuotes[b] && ownerQuotes[b].updatedAt) || '').localeCompare(String((ownerQuotes[a] && ownerQuotes[a].updatedAt) || ''));
+      });
+      if (!keys.length) {
+        listEl.innerHTML = '<p class="text-xs text-slate-500 col-span-full">No quotes created yet. Build your first branded quote below.</p>';
+        return;
+      }
+      listEl.innerHTML = keys.map(function (qid) {
+        var q = ownerQuotes[qid];
+        var statusCls = q.status === 'Accepted'
+          ? 'bg-emerald-100 text-emerald-800'
+          : (q.status === 'Sent' ? 'bg-amber-100 text-amber-800' : 'bg-slate-200 text-slate-700');
+        var photoCount = Array.isArray(q.photos) ? q.photos.length : 0;
+        return (
+          '<div class="border border-slate-200 rounded-2xl p-4 bg-slate-50/70 flex flex-col justify-between gap-3">' +
+            '<div class="space-y-1.5">' +
+              '<div class="flex items-center justify-between gap-2">' +
+                '<span class="text-[11px] font-bold font-mono text-amber-800">' + escapeHtml(q.ref || qid) + '</span>' +
+                '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full ' + statusCls + '">' + escapeHtml(q.status || 'Draft') + '</span>' +
+              '</div>' +
+              '<h4 class="font-bold text-sm text-slate-900 truncate">' + escapeHtml(q.title || 'Quotation') + '</h4>' +
+              '<p class="text-xs text-slate-600 truncate">' + escapeHtml(q.clientName) + ' • ' + escapeHtml(q.address) + '</p>' +
+              '<div class="flex items-center justify-between text-xs pt-1">' +
+                '<span class="font-extrabold text-slate-900 font-mono">' + formatGBP(q.grandTotal || 0) + ' inc. VAT</span>' +
+                '<span class="text-[11px] text-slate-500">' + (q.items ? q.items.length : 0) + ' items • ' + photoCount + ' photos</span>' +
+              '</div>' +
+            '</div>' +
+            '<div class="flex flex-wrap items-center gap-1.5 pt-2 border-t border-slate-200/80">' +
+              '<button type="button" data-action="edit-quote" data-quote-id="' + escapeHtml(qid) + '" class="px-2.5 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-[11px] font-semibold text-slate-700">Edit</button>' +
+              '<button type="button" data-action="open-quote-preview" data-quote-id="' + escapeHtml(qid) + '" class="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-amber-400 text-[11px] font-semibold">Branded Quote</button>' +
+              '<button type="button" data-action="delete-quote" data-quote-id="' + escapeHtml(qid) + '" class="ml-auto px-2 py-1 rounded-lg border border-rose-200 hover:bg-rose-50 text-[11px] font-semibold text-rose-700">Delete</button>' +
+            '</div>' +
+          '</div>'
+        );
+      }).join('');
+    }
+
+    function openBrandedQuoteModal(q) {
+      var modal = document.getElementById('branded-quote-modal');
+      var body = document.getElementById('branded-quote-body');
+      if (!modal || !body || !q) return;
+
+      var itemsHtml = (q.items || []).map(function (it, idx) {
+        var lineTotal = (parseFloat(it.qty) || 0) * (parseFloat(it.unitPrice) || 0);
+        return (
+          '<tr class="border-b border-slate-200 text-xs">' +
+            '<td class="py-2.5 px-2 text-slate-500 font-mono">' + String(idx + 1).padStart(2, '0') + '</td>' +
+            '<td class="py-2.5 px-2 font-semibold text-slate-800">' + escapeHtml(it.category || 'General') + '</td>' +
+            '<td class="py-2.5 px-2 text-slate-700">' + escapeHtml(it.description || '—') + '</td>' +
+            '<td class="py-2.5 px-2 text-right font-mono text-slate-700">' + escapeHtml(String(it.qty || 0)) + ' ' + escapeHtml(it.unit || 'item') + '</td>' +
+            '<td class="py-2.5 px-2 text-right font-mono text-slate-700">' + formatGBP(it.unitPrice || 0) + '</td>' +
+            '<td class="py-2.5 px-2 text-right font-mono font-bold text-slate-900">' + formatGBP(lineTotal) + '</td>' +
+          '</tr>'
+        );
+      }).join('');
+
+      var photosHtml = (q.photos && q.photos.length)
+        ? (
+          '<div class="space-y-3 pt-2">' +
+            '<h4 class="text-xs font-bold uppercase tracking-wider text-slate-700 border-b border-slate-200 pb-1.5">Site &amp; Reference Photographs</h4>' +
+            '<div class="grid grid-cols-1 sm:grid-cols-2 gap-4">' +
+              q.photos.map(function (ph) {
+                return (
+                  '<div class="border border-slate-200 rounded-xl overflow-hidden bg-slate-50">' +
+                    '<img src="' + escapeHtml(ph.url) + '" alt="' + escapeHtml(ph.caption || 'Site photo') + '" class="w-full h-48 object-cover" />' +
+                    (ph.caption ? '<p class="p-2.5 text-xs font-medium text-slate-700">' + escapeHtml(ph.caption) + '</p>' : '') +
+                  '</div>'
+                );
+              }).join('') +
+            '</div>' +
+          '</div>'
+        )
+        : '';
+
+      body.innerHTML =
+        '<div class="flex flex-col sm:flex-row sm:items-start justify-between gap-4 border-b-2 border-slate-900 pb-5">' +
+          '<div class="flex items-center gap-3.5">' +
+            '<img src="./logo.png" alt="Olive Tree Interiors" class="w-14 h-14 rounded-2xl object-cover border-2 border-amber-600/70" />' +
+            '<div>' +
+              '<h2 class="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900">OLIVE TREE INTERIORS</h2>' +
+              '<p class="text-xs text-slate-500">North Norfolk Residential Construction &amp; Interiors</p>' +
+              '<p class="text-[11px] text-slate-400">VAT Reg No: GB 418 7291 04 • chris@olivetreeinteriors.co.uk</p>' +
+            '</div>' +
+          '</div>' +
+          '<div class="sm:text-right space-y-1">' +
+            '<span class="inline-block px-3 py-1 rounded-full bg-slate-900 text-amber-400 text-xs font-bold uppercase tracking-wider">Formal Quotation</span>' +
+            '<p class="text-xs font-mono font-bold text-slate-900">Ref: ' + escapeHtml(q.ref) + '</p>' +
+            '<p class="text-[11px] text-slate-500">Issued: ' + escapeHtml(q.issuedDate || '') + (q.validUntil ? ' • Valid Until: ' + escapeHtml(q.validUntil) : '') + '</p>' +
+          '</div>' +
+        '</div>' +
+
+        '<div class="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-slate-50 border border-slate-200 rounded-2xl p-4">' +
+          '<div>' +
+            '<span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-1">Prepared For</span>' +
+            '<p class="font-bold text-sm text-slate-900">' + escapeHtml(q.clientName) + '</p>' +
+            '<p class="text-xs text-slate-600">' + escapeHtml(q.address) + '</p>' +
+            (q.clientEmail || q.clientPhone ? '<p class="text-xs text-slate-500 mt-1">' + escapeHtml([q.clientEmail, q.clientPhone].filter(Boolean).join(' • ')) + '</p>' : '') +
+          '</div>' +
+          '<div>' +
+            '<span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-1">Project Specification</span>' +
+            '<p class="font-bold text-sm text-slate-900">' + escapeHtml(q.title) + '</p>' +
+            (q.scope ? '<p class="text-xs text-slate-600 mt-1 leading-relaxed">' + escapeHtml(q.scope) + '</p>' : '') +
+          '</div>' +
+        '</div>' +
+
+        '<div class="overflow-x-auto">' +
+          '<table class="w-full text-left border-collapse">' +
+            '<thead>' +
+              '<tr class="bg-slate-900 text-white text-[11px] uppercase tracking-wider">' +
+                '<th class="py-2.5 px-2 rounded-tl-lg">#</th>' +
+                '<th class="py-2.5 px-2">Trade / Category</th>' +
+                '<th class="py-2.5 px-2">Description of Works</th>' +
+                '<th class="py-2.5 px-2 text-right">Qty</th>' +
+                '<th class="py-2.5 px-2 text-right">Unit Net</th>' +
+                '<th class="py-2.5 px-2 text-right rounded-tr-lg">Total Net</th>' +
+              '</tr>' +
+            '</thead>' +
+            '<tbody>' + itemsHtml + '</tbody>' +
+          '</table>' +
+        '</div>' +
+
+        '<div class="flex justify-end">' +
+          '<div class="w-full sm:w-80 bg-slate-900 text-white rounded-2xl p-4 space-y-2 text-xs">' +
+            '<div class="flex items-center justify-between text-slate-300"><span>Subtotal (Net ex. VAT)</span><span class="font-mono font-semibold">' + formatGBP(q.subtotalNet) + '</span></div>' +
+            '<div class="flex items-center justify-between text-slate-300"><span>UK VAT (' + escapeHtml(String(q.vatRate)) + '%)</span><span class="font-mono font-semibold">' + formatGBP(q.vatAmount) + '</span></div>' +
+            '<div class="flex items-center justify-between pt-2 border-t border-slate-700 text-sm font-extrabold text-amber-400"><span>Total Quotation (inc. VAT)</span><span class="font-mono">' + formatGBP(q.grandTotal) + '</span></div>' +
+          '</div>' +
+        '</div>' +
+
+        photosHtml +
+
+        (q.notes ? (
+          '<div class="bg-amber-50/70 border border-amber-200 rounded-2xl p-4 space-y-1.5">' +
+            '<h4 class="text-xs font-bold uppercase tracking-wider text-amber-900">Terms, Exclusions &amp; Payment Schedule</h4>' +
+            '<p class="text-xs text-slate-700 whitespace-pre-line leading-relaxed">' + escapeHtml(q.notes) + '</p>' +
+          '</div>'
+        ) : '') +
+
+        '<div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4 border-t border-slate-200 text-xs text-slate-500">' +
+          '<div>' +
+            '<p class="font-bold text-slate-800">Issued By: Chris — Director, Olive Tree Interiors</p>' +
+            '<p class="mt-4 border-b border-slate-300 w-56 pb-1">Signed: Olive Tree Interiors</p>' +
+          '</div>' +
+          '<div>' +
+            '<p class="font-bold text-slate-800">Client Acceptance</p>' +
+            '<p class="mt-4 border-b border-slate-300 w-56 pb-1">Signature &amp; Date</p>' +
+          '</div>' +
+        '</div>';
+
+      modal.classList.remove('hidden');
+    }
+
+    loadLocalQuotes();
+
+    var quoteClientSelEl = document.getElementById('quote-client-select');
+    if (quoteClientSelEl) {
+      quoteClientSelEl.addEventListener('change', function (e) {
+        var profiles = OTI.getProfiles();
+        var cli = (profiles.clients || []).find(function (c) { return c.id === e.target.value; });
+        if (cli) {
+          document.getElementById('quote-client-name').value = cli.name || '';
+          document.getElementById('quote-client-email').value = cli.email || '';
+          document.getElementById('quote-client-phone').value = cli.phone || '';
+          if (cli.address) document.getElementById('quote-address').value = cli.address;
+        }
+      });
+    }
+
+    var quoteVatSelEl = document.getElementById('quote-vat-rate');
+    if (quoteVatSelEl) {
+      quoteVatSelEl.addEventListener('change', updateQuoteTotalsUI);
+    }
+
+    var quoteItemsEl = document.getElementById('quote-items-list');
+    if (quoteItemsEl) {
+      quoteItemsEl.addEventListener('input', function (e) {
+        var idx = parseInt(e.target.dataset.qitemIdx, 10);
+        var field = e.target.dataset.qitemField;
+        if (!isNaN(idx) && field && quoteItemDrafts[idx]) {
+          quoteItemDrafts[idx][field] = e.target.value;
+          var lineTotal = (parseFloat(quoteItemDrafts[idx].qty) || 0) * (parseFloat(quoteItemDrafts[idx].unitPrice) || 0);
+          var totEl = quoteItemsEl.querySelector('[data-qitem-total-idx="' + idx + '"]');
+          if (totEl) totEl.textContent = formatGBP(lineTotal);
+          updateQuoteTotalsUI();
+        }
+      });
+      quoteItemsEl.addEventListener('change', function (e) {
+        var idx = parseInt(e.target.dataset.qitemIdx, 10);
+        var field = e.target.dataset.qitemField;
+        if (!isNaN(idx) && field && quoteItemDrafts[idx]) {
+          quoteItemDrafts[idx][field] = e.target.value;
+          updateQuoteTotalsUI();
+        }
+      });
+    }
+
+    var quotePhotosGridEl = document.getElementById('quote-photos-grid');
+    if (quotePhotosGridEl) {
+      quotePhotosGridEl.addEventListener('input', function (e) {
+        var idx = parseInt(e.target.dataset.qphotoIdx, 10);
+        if (!isNaN(idx) && quotePhotoDrafts[idx]) {
+          quotePhotoDrafts[idx].caption = e.target.value;
+        }
+      });
+    }
+
+    var quotePhotoInputEl = document.getElementById('quote-photo-input');
+    if (quotePhotoInputEl) {
+      quotePhotoInputEl.addEventListener('change', function (e) {
+        var files = Array.prototype.slice.call(e.target.files || []);
+        if (!files.length) return;
+        var defaultCap = (document.getElementById('quote-photo-caption').value || '').trim();
+        var editId = (document.getElementById('quote-edit-id').value || '').trim() || 'draft';
+        files.forEach(function (file) {
+          OTI.compressImageFile(file, 960, 0.72, function (dataUrl) {
+            showToast('Uploading quote photo to Firebase...', 'info');
+            OTI.uploadFileToFirebase(dataUrl, 'quotes/' + editId, file.name || 'quote_photo.jpg', 'quotes').then(function (res) {
+              quotePhotoDrafts.push({
+                id: 'qp-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
+                url: res.url || dataUrl,
+                storagePath: res.storagePath || '',
+                caption: defaultCap || file.name.replace(/\.[^.]+$/, '')
+              });
+              renderQuotePhotos();
+            });
+          });
+        });
+        e.target.value = '';
+      });
+    }
+
+    var quoteFormEl = document.getElementById('owner-quote-form');
+    if (quoteFormEl) {
+      quoteFormEl.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var quoteObj = collectQuoteFromForm();
+        ownerQuotes[quoteObj.id] = quoteObj;
+        persistLocalQuotes();
+        renderQuotesList();
+        if (firebaseState.db && firebaseState.configured) {
+          firebaseState.db.collection('quotes').doc(quoteObj.id).set(JSON.parse(JSON.stringify(quoteObj)), { merge: true }).then(function () {
+            showToast('Quote ' + quoteObj.ref + ' saved to Firebase', 'success');
+          }).catch(function (err) {
+            showToast('Quote saved locally (Firebase: ' + (err && err.message ? err.message : 'sync note') + ')', 'info');
+          });
+        } else {
+          showToast('Quote ' + quoteObj.ref + ' saved', 'success');
+        }
+        document.getElementById('quote-edit-id').value = quoteObj.id;
+        document.getElementById('quote-form-heading').textContent = 'Editing Quote: ' + quoteObj.ref + ' — ' + quoteObj.clientName;
+        document.getElementById('quote-submit-btn').textContent = 'Update Quote in Firebase';
+      });
+    }
+
+    document.addEventListener('click', function (e) {
+      var trig = e.target.closest('[data-action]');
+      if (!trig) return;
+      var act = trig.dataset.action;
+      if (act === 'owner-switch-tab') {
+        switchOwnerTab(trig.dataset.ownerTab || 'console');
+      } else if (act === 'new-quote') {
+        switchOwnerTab('quotes');
+        resetQuoteForm();
+        document.getElementById('owner-quote-builder-section').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      } else if (act === 'add-quote-item') {
+        quoteItemDrafts.push({ category: 'Materials', description: '', qty: 1, unit: 'item', unitPrice: 0 });
+        renderQuoteItems();
+      } else if (act === 'remove-quote-item') {
+        var rIdx = parseInt(trig.dataset.qitemIdx, 10);
+        if (!isNaN(rIdx) && quoteItemDrafts.length > 1) {
+          quoteItemDrafts.splice(rIdx, 1);
+          renderQuoteItems();
+        }
+      } else if (act === 'remove-quote-photo') {
+        var pIdx = parseInt(trig.dataset.qphotoIdx, 10);
+        if (!isNaN(pIdx)) {
+          quotePhotoDrafts.splice(pIdx, 1);
+          renderQuotePhotos();
+        }
+      } else if (act === 'edit-quote') {
+        switchOwnerTab('quotes');
+        loadQuoteIntoForm(trig.dataset.quoteId);
+      } else if (act === 'open-quote-preview') {
+        var qObj = ownerQuotes[trig.dataset.quoteId];
+        if (qObj) openBrandedQuoteModal(qObj);
+      } else if (act === 'preview-branded-quote') {
+        openBrandedQuoteModal(collectQuoteFromForm());
+      } else if (act === 'print-branded-quote') {
+        window.print();
+      } else if (act === 'close-branded-quote') {
+        var qm = document.getElementById('branded-quote-modal');
+        if (qm) qm.classList.add('hidden');
+      } else if (act === 'delete-quote') {
+        var delQid = trig.dataset.quoteId;
+        var delQ = ownerQuotes[delQid];
+        if (delQ && window.confirm('Delete quote "' + (delQ.ref || delQid) + '"?')) {
+          delete ownerQuotes[delQid];
+          persistLocalQuotes();
+          renderQuotesList();
+          if (firebaseState.db && firebaseState.configured) {
+            firebaseState.db.collection('quotes').doc(delQid).delete().catch(function () {});
+          }
+          if (document.getElementById('quote-edit-id').value === delQid) {
+            resetQuoteForm();
+          }
+          showToast('Deleted quote ' + (delQ.ref || delQid), 'info');
+        }
+      }
+    });
+
     window.onOtiRoleGuard = applyOwnerGuard;
     window.onOtiRender = renderOwnerHeader;
-    window.onOtiOwnerRender = renderOwnerConsole;
+    window.onOtiOwnerRender = function () {
+      renderOwnerConsole();
+      subscribeQuotesFromFirestore();
+      syncQuoteClientDropdown();
+    };
     OTI.initSharedUI();
     applyOwnerGuard(firebaseState.userRole);
     OTI.renderAll();

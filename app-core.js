@@ -1304,6 +1304,130 @@
         window.print();
       }
 
+      var DEFAULT_SAVED_QUOTES = {
+        'quote-oti-694538': {
+          id: 'quote-oti-694538',
+          ref: 'OTI-694538',
+          status: 'Sent',
+          clientName: 'Sir',
+          clientEmail: '',
+          clientPhone: '',
+          address: 'Church Street, Hunstanton',
+          issuedDate: '12th November 2026',
+          validUntil: '2026-12-12',
+          title: 'Full House Renovation — Church Street, Hunstanton',
+          salutation: 'Dear Sir,',
+          estimatedWeeks: 6,
+          scope: '',
+          coverLetter:
+            'Thank you for choosing Olive Tree Interiors to quote for your home renovations and we are excited at the prospect of working on your project to transform your existing home.\n\n' +
+            'We organise, monitor, manage and warranty our home improvement services from start to finish. So, you can be assured of the quality of our work and materials and that your new renovation will be delivered on time and to specification.\n\n' +
+            'As a company, run by home improvement experts, we will work on your project with our trusted and experienced tradespeople.\n' +
+            'We have designed our accreditation programme, which includes DBS checks, quality of work checks and is one of the most thorough in the industry.\n\n' +
+            'The Olive Tree Interiors Guarantee.\n\n' +
+            'We guarantee our work for 5 years, we take care of everything to make it easy for you, from state of the art technology, hand-picked tradespeople to our industry leading guarantee.\n\n' +
+            'We are with you every step of the way. Relax and let us take care of everything.\n\n' +
+            'We will even clean when we are done!',
+          notes: '',
+          vatRate: 0,
+          labourTotal: 18000,
+          labourSections: [
+            {
+              area: 'Strip out and Preparation.',
+              details:
+                'Removal of existing kitchen, worktops, appliances, bathroom and floor coverings.\n' +
+                'Removal of old bathroom suite.\n' +
+                'Removal of all outdated fixtures and fittings.\n' +
+                'Strip all wallpaper and make all walls good for plastering.\n' +
+                'Removal of existing hot water cylinder, boiler and pipework.\n' +
+                'Full internal clearance of any items left by previous owner.\n' +
+                'Removal of current ceiling in current bathroom and kitchen.'
+            },
+            {
+              area: 'Kitchen.',
+              details:
+                'Modify pipework and waste for new kitchen install.\n' +
+                'Modify electrics for new kitchen layout.\n' +
+                'Install new kitchen base and wall units (Colour and style to be confirmed)\n' +
+                'Install new worktops, sink and tap and appliances including hob, oven and recirculating extractor.\n' +
+                'Tile splash back (Tile to be confirmed)\n' +
+                'Install new downlights in ceiling.'
+            },
+            {
+              area: 'Bathroom.',
+              details:
+                'Modify pipework and waste for new bathroom fittings.\n' +
+                'Modify electrics for new extractor fan and new lights.\n' +
+                'Install new bathroom suites including bath, vanity unit and W/C\n' +
+                'Fully tile all walls.\n' +
+                'Install mirror in bathroom.\n' +
+                'Prepare and tile floor. (Tile TBC)'
+            },
+            {
+              area: 'Other downstairs areas.',
+              details:
+                'Install new laminate floorings on ground level throughout.\n' +
+                'Plaster walls where necessary ready for decoration.\n' +
+                'Removal of old fireplaces\n' +
+                'Treat all damp areas before plastering starts. (around front window)'
+            },
+            {
+              area: 'Stairs and bedrooms.',
+              details:
+                'Prepare all walls ready for decoration.\n' +
+                'Install neutral carpet on stairs and bedrooms.'
+            },
+            {
+              area: 'Whole House.',
+              details:
+                'Repair all floorings ready for new coverings.\n' +
+                'Replace all internal doors so that they match and install matching door handles in chrome.\n' +
+                'Install new Heating system with new gas combi boiler and radiators throughout property.\n' +
+                'Install smoke alarms and carbon monoxide detectors.\n' +
+                'Paint all internal walls and ceilings and woodwork.\n' +
+                'Complete clean ready for client handover.\n' +
+                'Test and certificate electrics.'
+            },
+            {
+              area: 'Outside.',
+              details:
+                'Remove weeds in front garden and trim existing bush (maybe removal for extra light).\n' +
+                'Make good all external paintwork and repaint building cream with black accent around windows and doors.\n' +
+                'Removal of all weeds, and rubbish to expose back garden.\n' +
+                'Removal of all other rubbish.\n' +
+                'Skip hire/Rubbish man for removal of all waste.'
+            }
+          ],
+          productsTotal: 12862.41,
+          productsText:
+            'New kitchens including base and wall units, appliances, worktops, sink, tap, plinths, and end panels.\n' +
+            'New bathroom suite including bath or shower, vanity unit, W/C, bath shower enclosure and basin taps, shower and screen and wastes.\n' +
+            'Wall and floor tiles for bathroom.\n' +
+            'Kitchen splashback.\n' +
+            'Laminate flooring for downstairs.\n' +
+            'Carpet for stairs and bedrooms.\n' +
+            'Internal doors complete with chrome handles.\n' +
+            'New Gas combi boiler.\n' +
+            'Radiators.',
+          sundriesTotal: 1500,
+          sundriesText: 'This includes paint, timber, screws, adhesives, pipework, electrics, cement, grout, fuseboards, keylocks etc.',
+          stagePayments: [
+            { label: 'Stage payment 1 (15% deposit payment to secure date)', amount: 4854.36 },
+            { label: 'Stage Payment 2 (15% after ripping out)', amount: 4854.36 },
+            { label: 'Stage Payment 3 (First fix Plumbing electrics)', amount: 2500.00 },
+            { label: 'Stage Payment 4 (Property ready for decoration)', amount: 5000.00 },
+            { label: 'Stage Payment 5 (Fix of bathroom and kitchen)', amount: 2500.00 },
+            { label: 'Final Payment (Due on completion of works)', amount: 12653.69 }
+          ],
+          subtotalNet: 32362.41,
+          vatAmount: 0,
+          grandTotal: 32362.41,
+          items: [],
+          photos: [],
+          updatedAt: '2026-11-12T12:00:00.000Z'
+        }
+      };
+
       function getContractTotals(proj) {
         if (!proj) return { approvedVarsNet: 0, totalNet: 0, totalGross: 0 };
         var approvedVarsNet = (proj.variations || [])
@@ -1853,6 +1977,7 @@
     formatGBPExact: formatGBPExact,
     renderBrandedQuoteHtml: renderBrandedQuoteHtml,
     downloadQuotePdf: downloadQuotePdf,
+    DEFAULT_SAVED_QUOTES: DEFAULT_SAVED_QUOTES,
     getNowTime24: getNowTime24,
     formatUKDate: formatUKDate,
     escapeHtml: escapeHtml,

@@ -957,49 +957,121 @@
                 </div>
               </div>
 
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                <div class="sm:col-span-2">
                   <label for="quote-title" class="block text-xs font-semibold text-slate-700 mb-1">Project / Quote Title</label>
-                  <input id="quote-title" type="text" placeholder="e.g. Single-Storey Rear Kitchen Extension &amp; Structural Works" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-sm text-slate-900 focus:outline-none focus:border-amber-500" required />
+                  <input id="quote-title" type="text" placeholder="e.g. Full Home Renovation &amp; Kitchen/Bathroom Refurbishment" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-sm text-slate-900 focus:outline-none focus:border-amber-500" required />
                 </div>
+                <div>
+                  <label for="quote-salutation" class="block text-xs font-semibold text-slate-700 mb-1">Cover Letter Salutation</label>
+                  <input id="quote-salutation" type="text" placeholder="Dear Sir," class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-sm text-slate-900 focus:outline-none focus:border-amber-500" />
+                </div>
+                <div>
+                  <label for="quote-estimated-weeks" class="block text-xs font-semibold text-slate-700 mb-1">Est. Completion (weeks)</label>
+                  <input id="quote-estimated-weeks" type="number" min="1" step="1" value="6" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-sm font-mono text-slate-900 focus:outline-none focus:border-amber-500" />
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label for="quote-vat-rate" class="block text-xs font-semibold text-slate-700 mb-1">VAT Rate</label>
                   <select id="quote-vat-rate" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-sm text-slate-900 focus:outline-none focus:border-amber-500">
-                    <option value="20" selected>20% Standard UK VAT</option>
+                    <option value="20">20% Standard UK VAT</option>
                     <option value="5">5% Reduced VAT</option>
-                    <option value="0">0% Zero-Rated / Exempt</option>
+                    <option value="0" selected>0% Zero-Rated / Exempt</option>
                   </select>
                 </div>
-              </div>
-
-              <div>
-                <label for="quote-scope" class="block text-xs font-semibold text-slate-700 mb-1">Scope Summary</label>
-                <textarea id="quote-scope" rows="2" placeholder="Summary of works, specification standards, and key inclusions..." class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs sm:text-sm text-slate-900 focus:outline-none focus:border-amber-500"></textarea>
+                <div>
+                  <label for="quote-scope" class="block text-xs font-semibold text-slate-700 mb-1">Optional Project Overview Note</label>
+                  <input id="quote-scope" type="text" placeholder="Optional intro line under Project Summary..." class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-sm text-slate-900 focus:outline-none focus:border-amber-500" />
+                </div>
               </div>
             </div>
 
-            <!-- 2. FULL ITEMISED BREAKDOWN -->
-            <div class="border border-slate-200 rounded-2xl p-4 bg-slate-50/70 space-y-3">
+            <!-- 2. PROJECT SUMMARY & INCLUSIVE PRICE (LABOUR, PRODUCTS, SUNDRIES & STAGE PAYMENTS) -->
+            <div class="border border-slate-200 rounded-2xl p-4 bg-slate-50/70 space-y-4">
               <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200/80 pb-2">
                 <div>
-                  <span class="text-xs font-bold uppercase tracking-wider text-slate-700">2. Itemised Cost Breakdown</span>
-                  <p class="text-[11px] text-slate-500">Add labour, materials, preliminaries, and provisional sums</p>
+                  <span class="text-xs font-bold uppercase tracking-wider text-slate-700">2. Project Summary &amp; Inclusive Price Breakdown</span>
+                  <p class="text-[11px] text-slate-500">Structured for the printed Olive Tree Interiors quotation (Labour, Products, Sundries &amp; Stage Payments)</p>
                 </div>
-                <button type="button" data-action="add-quote-item" class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold">
-                  + Add Line Item
-                </button>
               </div>
 
-              <div id="quote-items-list" class="space-y-2"></div>
+              <!-- LABOUR -->
+              <div class="bg-white border border-slate-200 rounded-xl p-3.5 space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div class="flex items-center gap-3">
+                    <span class="text-xs font-bold uppercase tracking-wider text-slate-800">Labour</span>
+                    <div class="flex items-center gap-1.5">
+                      <span class="text-xs text-slate-500">Total (£):</span>
+                      <input id="quote-labour-total" type="number" min="0" step="50" value="0" class="w-32 bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1 text-xs font-mono font-bold text-slate-900 focus:outline-none focus:border-amber-500" />
+                    </div>
+                  </div>
+                  <button type="button" data-action="add-quote-labour-section" class="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-semibold">
+                    + Add Labour Area
+                  </button>
+                </div>
+                <div id="quote-labour-sections-list" class="space-y-2.5"></div>
+              </div>
+
+              <!-- PRODUCTS & SUNDRIES -->
+              <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
+                <div class="bg-white border border-slate-200 rounded-xl p-3.5 space-y-2">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs font-bold uppercase tracking-wider text-slate-800">Products</span>
+                    <div class="flex items-center gap-1.5">
+                      <span class="text-xs text-slate-500">Total (£):</span>
+                      <input id="quote-products-total" type="number" min="0" step="0.01" value="0" class="w-32 bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1 text-xs font-mono font-bold text-slate-900 focus:outline-none focus:border-amber-500" />
+                    </div>
+                  </div>
+                  <textarea id="quote-products-text" rows="5" placeholder="List products included (one per line, e.g.&#10;New kitchen including base and wall units, appliances, worktops, sink, tap...&#10;New bathroom suite including bath or shower, vanity unit, W/C...&#10;New Gas combi boiler)" class="w-full bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-2 text-xs text-slate-800 focus:outline-none focus:border-amber-500"></textarea>
+                </div>
+
+                <div class="bg-white border border-slate-200 rounded-xl p-3.5 space-y-2">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs font-bold uppercase tracking-wider text-slate-800">Sundries</span>
+                    <div class="flex items-center gap-1.5">
+                      <span class="text-xs text-slate-500">Total (£):</span>
+                      <input id="quote-sundries-total" type="number" min="0" step="10" value="0" class="w-32 bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1 text-xs font-mono font-bold text-slate-900 focus:outline-none focus:border-amber-500" />
+                    </div>
+                  </div>
+                  <textarea id="quote-sundries-text" rows="5" placeholder="e.g. This includes paint, timber, screws, adhesives, pipework, electrics, cement, grout, fuseboards, keylocks etc..." class="w-full bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-2 text-xs text-slate-800 focus:outline-none focus:border-amber-500">This includes paint, timber, screws, adhesives, pipework, electrics, cement, grout, fuseboards, keylocks etc.</textarea>
+                </div>
+              </div>
+
+              <!-- STAGE PAYMENTS SCHEDULE -->
+              <div class="bg-white border border-slate-200 rounded-xl p-3.5 space-y-2.5">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <span class="text-xs font-bold uppercase tracking-wider text-slate-800">Stage Payments</span>
+                    <p class="text-[11px] text-slate-500">Deposit, interim stage payments &amp; final completion payment</p>
+                  </div>
+                  <button type="button" data-action="add-quote-stage-payment" class="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-semibold">
+                    + Add Stage Payment
+                  </button>
+                </div>
+                <div id="quote-stage-payments-list" class="space-y-2"></div>
+              </div>
+
+              <!-- OPTIONAL ADDITIONAL ITEMISED LINES -->
+              <div class="bg-white border border-slate-200 rounded-xl p-3.5 space-y-2">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <span class="text-xs font-semibold text-slate-700">Additional Itemised Lines (Optional)</span>
+                  <button type="button" data-action="add-quote-item" class="px-2.5 py-1 rounded-lg border border-slate-300 hover:bg-slate-100 text-slate-700 text-[11px] font-semibold">
+                    + Add Extra Line
+                  </button>
+                </div>
+                <div id="quote-items-list" class="space-y-2"></div>
+              </div>
 
               <div class="bg-white border border-slate-200 rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div class="text-xs text-slate-500">
-                  All rates shown in GBP (£). Totals update automatically.
+                  All rates shown in GBP (£). Sub Total, VAT &amp; Total update automatically.
                 </div>
                 <div class="flex flex-wrap items-center gap-4 text-xs sm:text-sm">
-                  <div><span class="text-slate-500">Subtotal Net:</span> <strong id="quote-subtotal-net" class="font-mono text-slate-900">£0</strong></div>
-                  <div><span class="text-slate-500">VAT:</span> <strong id="quote-vat-amount" class="font-mono text-slate-900">£0</strong></div>
-                  <div class="bg-amber-50 border border-amber-200 px-3 py-1 rounded-lg"><span class="text-amber-900 font-semibold">Grand Total:</span> <strong id="quote-grand-total" class="font-mono text-amber-900">£0</strong></div>
+                  <div><span class="text-slate-500">Sub Total:</span> <strong id="quote-subtotal-net" class="font-mono text-slate-900">£0.00</strong></div>
+                  <div><span class="text-slate-500">VAT:</span> <strong id="quote-vat-amount" class="font-mono text-slate-900">£0.00</strong></div>
+                  <div class="bg-amber-50 border border-amber-200 px-3 py-1 rounded-lg"><span class="text-amber-900 font-semibold">Total Price inc. VAT:</span> <strong id="quote-grand-total" class="font-mono text-amber-900">£0.00</strong></div>
                 </div>
               </div>
             </div>
@@ -1023,12 +1095,16 @@
               <div id="quote-photos-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3"></div>
             </div>
 
-            <!-- 4. NOTES & PAYMENT TERMS -->
-            <div class="border border-slate-200 rounded-2xl p-4 bg-slate-50/70 space-y-2">
-              <label for="quote-notes" class="block text-xs font-bold uppercase tracking-wider text-slate-700">4. Terms, Exclusions &amp; Payment Schedule</label>
-              <textarea id="quote-notes" rows="3" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs sm:text-sm text-slate-900 focus:outline-none focus:border-amber-500">1. Quotation valid for 30 days from date of issue.
-2. Stage payments: 20% mobilisation deposit, 30% on roof weathering, 30% on first fix sign-off, 20% on practical completion.
-3. All works carried out in accordance with current UK Building Regulations and JCT Minor Works standards.</textarea>
+            <!-- 4. COVER LETTER & ADDITIONAL NOTES -->
+            <div class="border border-slate-200 rounded-2xl p-4 bg-slate-50/70 space-y-3">
+              <div>
+                <label for="quote-cover-letter" class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">4. Cover Letter &amp; Olive Tree Interiors Guarantee (Page 1)</label>
+                <textarea id="quote-cover-letter" rows="6" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs sm:text-sm text-slate-900 focus:outline-none focus:border-amber-500"></textarea>
+              </div>
+              <div>
+                <label for="quote-notes" class="block text-xs font-semibold text-slate-700 mb-1">Additional Notes / Exclusions (Optional)</label>
+                <textarea id="quote-notes" rows="2" placeholder="Any extra notes or exclusions..." class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs sm:text-sm text-slate-900 focus:outline-none focus:border-amber-500"></textarea>
+              </div>
             </div>
 
             <div class="flex flex-wrap items-center justify-end gap-2.5 pt-1">
@@ -2916,19 +2992,33 @@
       if (prev) sel.value = prev;
     }
 
+    var quoteLabourSectionDrafts = [];
+    var quoteStagePaymentDrafts = [];
+
     function getQuoteTotals() {
       var vatRateEl = document.getElementById('quote-vat-rate');
-      var vatRate = vatRateEl ? parseFloat(vatRateEl.value) : 20;
-      if (isNaN(vatRate)) vatRate = 20;
-      var subtotalNet = quoteItemDrafts.reduce(function (sum, item) {
+      var vatRate = vatRateEl ? parseFloat(vatRateEl.value) : 0;
+      if (isNaN(vatRate)) vatRate = 0;
+
+      var labourTotal = parseFloat((document.getElementById('quote-labour-total') || {}).value) || 0;
+      var productsTotal = parseFloat((document.getElementById('quote-products-total') || {}).value) || 0;
+      var sundriesTotal = parseFloat((document.getElementById('quote-sundries-total') || {}).value) || 0;
+
+      var extraItemsTotal = quoteItemDrafts.reduce(function (sum, item) {
         var q = parseFloat(item.qty) || 0;
         var r = parseFloat(item.unitPrice) || 0;
         return sum + (q * r);
       }, 0);
+
+      var subtotalNet = Math.round((labourTotal + productsTotal + sundriesTotal + extraItemsTotal) * 100) / 100;
       var vatAmount = Math.round(subtotalNet * (vatRate / 100) * 100) / 100;
       var grandTotal = Math.round((subtotalNet + vatAmount) * 100) / 100;
       return {
         vatRate: vatRate,
+        labourTotal: labourTotal,
+        productsTotal: productsTotal,
+        sundriesTotal: sundriesTotal,
+        extraItemsTotal: extraItemsTotal,
         subtotalNet: subtotalNet,
         vatAmount: vatAmount,
         grandTotal: grandTotal
@@ -2941,19 +3031,63 @@
       var vatEl = document.getElementById('quote-vat-amount');
       var grossEl = document.getElementById('quote-grand-total');
       var badgeEl = document.getElementById('quote-grand-total-badge');
-      if (netEl) netEl.textContent = formatGBP(t.subtotalNet);
-      if (vatEl) vatEl.textContent = formatGBP(t.vatAmount) + ' (' + t.vatRate + '%)';
-      if (grossEl) grossEl.textContent = formatGBP(t.grandTotal);
-      if (badgeEl) badgeEl.textContent = 'Total: ' + formatGBP(t.grandTotal) + ' inc. VAT';
+      if (netEl) netEl.textContent = OTI.formatGBPExact(t.subtotalNet);
+      if (vatEl) vatEl.textContent = OTI.formatGBPExact(t.vatAmount) + ' (' + t.vatRate + '%)';
+      if (grossEl) grossEl.textContent = OTI.formatGBPExact(t.grandTotal);
+      if (badgeEl) badgeEl.textContent = 'Total: ' + OTI.formatGBPExact(t.grandTotal) + ' inc. VAT';
+    }
+
+    function renderQuoteLabourSections() {
+      var container = document.getElementById('quote-labour-sections-list');
+      if (!container) return;
+      if (!quoteLabourSectionDrafts.length) {
+        container.innerHTML = '<p class="text-xs text-slate-500">No labour areas added yet — click "+ Add Labour Area" to add sections (e.g. Strip out and Preparation, Kitchen, Bathroom).</p>';
+        return;
+      }
+      container.innerHTML = quoteLabourSectionDrafts.map(function (sec, idx) {
+        return (
+          '<div class="border border-slate-200 rounded-xl p-2.5 bg-slate-50/70 space-y-1.5">' +
+            '<div class="flex items-center gap-2">' +
+              '<input type="text" data-qlabour-idx="' + idx + '" data-qlabour-field="area" value="' + escapeHtml(sec.area || '') + '" placeholder="Area heading (e.g. Strip out and Preparation. / Kitchen. / Bathroom.)" class="flex-1 min-w-0 bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-slate-900 focus:outline-none focus:border-amber-500" />' +
+              '<button type="button" data-action="remove-quote-labour-section" data-qlabour-idx="' + idx + '" title="Remove area" class="px-2 py-1 rounded-lg border border-rose-200 hover:bg-rose-50 text-xs font-bold text-rose-700">&times;</button>' +
+            '</div>' +
+            '<textarea rows="3" data-qlabour-idx="' + idx + '" data-qlabour-field="details" placeholder="Tasks for this area (one per line)..." class="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs text-slate-800 focus:outline-none focus:border-amber-500">' + escapeHtml(sec.details || '') + '</textarea>' +
+          '</div>'
+        );
+      }).join('');
+    }
+
+    function renderQuoteStagePayments() {
+      var container = document.getElementById('quote-stage-payments-list');
+      if (!container) return;
+      if (!quoteStagePaymentDrafts.length) {
+        container.innerHTML = '<p class="text-xs text-slate-500">No stage payments added yet — click "+ Add Stage Payment".</p>';
+        return;
+      }
+      container.innerHTML = quoteStagePaymentDrafts.map(function (sp, idx) {
+        return (
+          '<div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center bg-slate-50/70 border border-slate-200 rounded-xl p-2">' +
+            '<div class="sm:col-span-8">' +
+              '<input type="text" data-qstage-idx="' + idx + '" data-qstage-field="label" value="' + escapeHtml(sp.label || '') + '" placeholder="e.g. Stage payment 1 (15% deposit payment to secure date)" class="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs text-slate-900 focus:outline-none focus:border-amber-500" />' +
+            '</div>' +
+            '<div class="sm:col-span-3">' +
+              '<input type="number" min="0" step="0.01" data-qstage-idx="' + idx + '" data-qstage-field="amount" value="' + (sp.amount !== undefined ? sp.amount : 0) + '" placeholder="£ Amount" class="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-mono text-slate-900 focus:outline-none focus:border-amber-500" />' +
+            '</div>' +
+            '<div class="sm:col-span-1 flex justify-end">' +
+              '<button type="button" data-action="remove-quote-stage-payment" data-qstage-idx="' + idx + '" title="Remove stage payment" class="px-2 py-1 rounded-lg border border-rose-200 hover:bg-rose-50 text-xs font-bold text-rose-700">&times;</button>' +
+            '</div>' +
+          '</div>'
+        );
+      }).join('');
     }
 
     function renderQuoteItems() {
       var container = document.getElementById('quote-items-list');
       if (!container) return;
       if (!quoteItemDrafts.length) {
-        quoteItemDrafts = [
-          { category: 'Preliminaries', description: 'Site setup, welfare, skip hire & protection', qty: 1, unit: 'item', unitPrice: 0 }
-        ];
+        container.innerHTML = '<p class="text-[11px] text-slate-400">No extra lines added (Labour, Products &amp; Sundries above cover your main quotation).</p>';
+        updateQuoteTotalsUI();
+        return;
       }
       var categories = ['Preliminaries', 'Groundworks', 'Brickwork & Steels', 'Roofing', 'Electrics & Plumbing', 'Plastering & Joinery', 'Kitchen & Bathroom', 'Decorating', 'Materials', 'Other'];
       var units = ['item', 'm²', 'm', 'days', 'hrs'];
@@ -2986,9 +3120,7 @@
             '</div>' +
             '<div class="sm:col-span-1 flex items-center justify-between sm:justify-end gap-1">' +
               '<span data-qitem-total-idx="' + idx + '" class="text-[11px] font-bold font-mono text-slate-700">' + formatGBP(lineTotal) + '</span>' +
-              (quoteItemDrafts.length > 1
-                ? '<button type="button" data-action="remove-quote-item" data-qitem-idx="' + idx + '" title="Remove item" class="px-1.5 py-0.5 rounded border border-rose-200 hover:bg-rose-50 text-xs font-bold text-rose-700">&times;</button>'
-                : '') +
+              '<button type="button" data-action="remove-quote-item" data-qitem-idx="' + idx + '" title="Remove item" class="px-1.5 py-0.5 rounded border border-rose-200 hover:bg-rose-50 text-xs font-bold text-rose-700">&times;</button>' +
             '</div>' +
           '</div>'
         );
@@ -3020,6 +3152,16 @@
       OTI.attachImageFallbacks();
     }
 
+    var DEFAULT_COVER_LETTER_TEXT =
+      'Thank you for choosing Olive Tree Interiors to quote for your home renovations and we are excited at the prospect of working on your project to transform your existing home.\n\n' +
+      'We organise, monitor, manage and warranty our home improvement services from start to finish. So, you can be assured of the quality of our work and materials and that your new renovation will be delivered on time and to specification.\n\n' +
+      'As a company, run by home improvement experts, we will work on your project with our trusted and experienced tradespeople.\n' +
+      'We have designed our accreditation programme, which includes DBS checks, quality of work checks and is one of the most thorough in the industry.\n\n' +
+      'The Olive Tree Interiors Guarantee.\n\n' +
+      'We guarantee our work for 5 years, we take care of everything to make it easy for you, from state of the art technology, hand-picked tradespeople to our industry leading guarantee.\n\n' +
+      'We are with you every step of the way. Relax and let us take care of everything.\n\n' +
+      'We will even clean when we are done!';
+
     function resetQuoteForm() {
       var form = document.getElementById('owner-quote-form');
       if (form) form.reset();
@@ -3031,17 +3173,33 @@
       if (submitEl) submitEl.textContent = 'Save Quote to Firebase';
       var count = Object.keys(ownerQuotes).length + 1;
       var refEl = document.getElementById('quote-ref');
-      if (refEl) refEl.value = 'OTI-Q-2026-' + String(count).padStart(3, '0');
+      if (refEl) refEl.value = 'OTI-' + String(694537 + count);
+      var salEl = document.getElementById('quote-salutation');
+      if (salEl) salEl.value = 'Dear Sir/Madam,';
+      var weeksEl = document.getElementById('quote-estimated-weeks');
+      if (weeksEl) weeksEl.value = '6';
+      var coverEl = document.getElementById('quote-cover-letter');
+      if (coverEl) coverEl.value = DEFAULT_COVER_LETTER_TEXT;
+      var sundriesTextEl = document.getElementById('quote-sundries-text');
+      if (sundriesTextEl) sundriesTextEl.value = 'This includes paint, timber, screws, adhesives, pipework, electrics, cement, grout, fuseboards, keylocks etc.';
       var validEl = document.getElementById('quote-valid-until');
       if (validEl) {
         var d = new Date();
         d.setDate(d.getDate() + 30);
         validEl.value = d.toISOString().slice(0, 10);
       }
-      quoteItemDrafts = [
-        { category: 'Preliminaries', description: 'Site setup, welfare, skip hire & protection', qty: 1, unit: 'item', unitPrice: 0 }
+      quoteLabourSectionDrafts = [
+        { area: 'Strip out and Preparation.', details: '' }
       ];
+      quoteStagePaymentDrafts = [
+        { label: 'Stage payment 1 (15% deposit payment to secure date)', amount: 0 },
+        { label: 'Stage Payment 2 (15% after ripping out)', amount: 0 },
+        { label: 'Final Payment (Due on completion of works)', amount: 0 }
+      ];
+      quoteItemDrafts = [];
       quotePhotoDrafts = [];
+      renderQuoteLabourSections();
+      renderQuoteStagePayments();
       renderQuoteItems();
       renderQuotePhotos();
     }
@@ -3052,17 +3210,31 @@
       var qid = editId || ('quote-' + Date.now());
       return {
         id: qid,
-        ref: (document.getElementById('quote-ref').value || '').trim() || ('OTI-Q-2026-' + String(Object.keys(ownerQuotes).length + 1).padStart(3, '0')),
+        ref: (document.getElementById('quote-ref').value || '').trim() || ('OTI-' + String(694537 + Object.keys(ownerQuotes).length + 1)),
         status: document.getElementById('quote-status').value || 'Draft',
         clientName: (document.getElementById('quote-client-name').value || '').trim() || 'Prospective Client',
         clientEmail: (document.getElementById('quote-client-email').value || '').trim(),
         clientPhone: (document.getElementById('quote-client-phone').value || '').trim(),
         address: (document.getElementById('quote-address').value || '').trim() || 'Site Address TBC',
         validUntil: document.getElementById('quote-valid-until').value || '',
-        title: (document.getElementById('quote-title').value || '').trim() || 'Building & Renovation Quotation',
+        title: (document.getElementById('quote-title').value || '').trim() || 'Home Renovation Quotation',
+        salutation: (document.getElementById('quote-salutation').value || '').trim(),
+        estimatedWeeks: parseInt((document.getElementById('quote-estimated-weeks') || {}).value, 10) || 6,
         scope: (document.getElementById('quote-scope').value || '').trim(),
+        coverLetter: (document.getElementById('quote-cover-letter').value || '').trim(),
         notes: (document.getElementById('quote-notes').value || '').trim(),
         vatRate: t.vatRate,
+        labourTotal: t.labourTotal,
+        labourSections: quoteLabourSectionDrafts.map(function (sec) {
+          return { area: String(sec.area || '').trim(), details: String(sec.details || '').trim() };
+        }),
+        productsTotal: t.productsTotal,
+        productsText: (document.getElementById('quote-products-text').value || '').trim(),
+        sundriesTotal: t.sundriesTotal,
+        sundriesText: (document.getElementById('quote-sundries-text').value || '').trim(),
+        stagePayments: quoteStagePaymentDrafts.map(function (sp) {
+          return { label: String(sp.label || '').trim(), amount: parseFloat(sp.amount) || 0 };
+        }),
         subtotalNet: t.subtotalNet,
         vatAmount: t.vatAmount,
         grandTotal: t.grandTotal,
@@ -3081,7 +3253,7 @@
         photos: quotePhotoDrafts.map(function (ph) {
           return { id: ph.id || ('qp-' + Date.now()), url: ph.url, caption: ph.caption || '', quoteText: ph.quoteText || '', storagePath: ph.storagePath || '' };
         }),
-        issuedDate: (editId && ownerQuotes[editId] && ownerQuotes[editId].issuedDate) || new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }),
+        issuedDate: (editId && ownerQuotes[editId] && ownerQuotes[editId].issuedDate) || new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'long', year: 'numeric' }),
         updatedAt: new Date().toISOString()
       };
     }
@@ -3100,15 +3272,32 @@
       document.getElementById('quote-address').value = q.address || '';
       document.getElementById('quote-valid-until').value = q.validUntil || '';
       document.getElementById('quote-title').value = q.title || '';
-      document.getElementById('quote-vat-rate').value = String(q.vatRate !== undefined ? q.vatRate : 20);
+      document.getElementById('quote-salutation').value = q.salutation || ('Dear ' + (q.clientName || 'Sir/Madam') + ',');
+      document.getElementById('quote-estimated-weeks').value = String(q.estimatedWeeks || 6);
+      document.getElementById('quote-vat-rate').value = String(q.vatRate !== undefined ? q.vatRate : 0);
       document.getElementById('quote-scope').value = q.scope || '';
+      document.getElementById('quote-cover-letter').value = q.coverLetter || DEFAULT_COVER_LETTER_TEXT;
       document.getElementById('quote-notes').value = q.notes || '';
-      quoteItemDrafts = (Array.isArray(q.items) && q.items.length)
+      document.getElementById('quote-labour-total').value = String(q.labourTotal || 0);
+      document.getElementById('quote-products-total').value = String(q.productsTotal || 0);
+      document.getElementById('quote-products-text').value = q.productsText || '';
+      document.getElementById('quote-sundries-total').value = String(q.sundriesTotal || 0);
+      document.getElementById('quote-sundries-text').value = q.sundriesText || '';
+
+      quoteLabourSectionDrafts = Array.isArray(q.labourSections) && q.labourSections.length
+        ? q.labourSections.map(function (s) { return Object.assign({}, s); })
+        : [{ area: 'Strip out and Preparation.', details: '' }];
+      quoteStagePaymentDrafts = Array.isArray(q.stagePayments) && q.stagePayments.length
+        ? q.stagePayments.map(function (sp) { return Object.assign({}, sp); })
+        : [{ label: 'Stage payment 1 (15% deposit payment to secure date)', amount: 0 }];
+      quoteItemDrafts = Array.isArray(q.items)
         ? q.items.map(function (it) { return Object.assign({}, it); })
-        : [{ category: 'Preliminaries', description: '', qty: 1, unit: 'item', unitPrice: 0 }];
+        : [];
       quotePhotoDrafts = Array.isArray(q.photos)
         ? q.photos.map(function (ph) { return Object.assign({}, ph); })
         : [];
+      renderQuoteLabourSections();
+      renderQuoteStagePayments();
       renderQuoteItems();
       renderQuotePhotos();
       document.getElementById('owner-quote-builder-section').scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -3165,122 +3354,7 @@
       var body = document.getElementById('branded-quote-body');
       if (!modal || !body || !q) return;
       activeModalQuote = q;
-
-      var itemsHtml = (q.items || []).map(function (it, idx) {
-        var lineTotal = (parseFloat(it.qty) || 0) * (parseFloat(it.unitPrice) || 0);
-        return (
-          '<tr class="border-b border-slate-200 text-xs">' +
-            '<td class="py-2.5 px-2 text-slate-500 font-mono">' + String(idx + 1).padStart(2, '0') + '</td>' +
-            '<td class="py-2.5 px-2 font-semibold text-slate-800">' + escapeHtml(it.category || 'General') + '</td>' +
-            '<td class="py-2.5 px-2 text-slate-700">' + escapeHtml(it.description || '—') + '</td>' +
-            '<td class="py-2.5 px-2 text-right font-mono text-slate-700">' + escapeHtml(String(it.qty || 0)) + ' ' + escapeHtml(it.unit || 'item') + '</td>' +
-            '<td class="py-2.5 px-2 text-right font-mono text-slate-700">' + formatGBP(it.unitPrice || 0) + '</td>' +
-            '<td class="py-2.5 px-2 text-right font-mono font-bold text-slate-900">' + formatGBP(lineTotal) + '</td>' +
-          '</tr>'
-        );
-      }).join('');
-
-      var photosHtml = (q.photos && q.photos.length)
-        ? (
-          '<div class="space-y-3 pt-2">' +
-            '<h4 class="text-xs font-bold uppercase tracking-wider text-slate-700 border-b border-slate-200 pb-1.5">Site &amp; Reference Photographs</h4>' +
-            '<div class="grid grid-cols-1 sm:grid-cols-2 gap-4">' +
-              q.photos.map(function (ph) {
-                return (
-                  '<div class="border border-slate-200 rounded-xl overflow-hidden bg-slate-50" style="break-inside: avoid; page-break-inside: avoid;">' +
-                    '<img src="' + escapeHtml(ph.url) + '" alt="' + escapeHtml(ph.caption || 'Site photo') + '" class="w-full h-48 object-cover" />' +
-                    ((ph.caption || ph.quoteText)
-                      ? '<div class="p-3 space-y-1">' +
-                          (ph.caption ? '<p class="text-xs font-bold text-slate-900">' + escapeHtml(ph.caption) + '</p>' : '') +
-                          (ph.quoteText ? '<p class="text-xs text-slate-700 whitespace-pre-line leading-relaxed">' + escapeHtml(ph.quoteText) + '</p>' : '') +
-                        '</div>'
-                      : '') +
-                  '</div>'
-                );
-              }).join('') +
-            '</div>' +
-          '</div>'
-        )
-        : '';
-
-      body.innerHTML =
-        '<div class="flex flex-col sm:flex-row sm:items-start justify-between gap-4 border-b-2 border-slate-900 pb-5">' +
-          '<div class="flex items-center gap-3.5">' +
-            '<img src="./logo.png" alt="Olive Tree Interiors" class="w-14 h-14 rounded-2xl object-cover border-2 border-amber-600/70" />' +
-            '<div>' +
-              '<h2 class="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900">OLIVE TREE INTERIORS</h2>' +
-              '<p class="text-xs text-slate-500">North Norfolk Residential Construction &amp; Interiors</p>' +
-              '<p class="text-[11px] text-slate-400">VAT Reg No: GB 418 7291 04 • chris@olivetreeinteriors.co.uk</p>' +
-            '</div>' +
-          '</div>' +
-          '<div class="sm:text-right space-y-1">' +
-            '<span class="inline-block px-3 py-1 rounded-full bg-slate-900 text-amber-400 text-xs font-bold uppercase tracking-wider">Formal Quotation</span>' +
-            '<p class="text-xs font-mono font-bold text-slate-900">Ref: ' + escapeHtml(q.ref) + '</p>' +
-            '<p class="text-[11px] text-slate-500">Issued: ' + escapeHtml(q.issuedDate || '') + (q.validUntil ? ' • Valid Until: ' + escapeHtml(OTI.formatUKDate(q.validUntil)) : '') + '</p>' +
-          '</div>' +
-        '</div>' +
-
-        '<div class="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-slate-50 border border-slate-200 rounded-2xl p-4">' +
-          '<div>' +
-            '<span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-1">Prepared For</span>' +
-            '<p class="font-bold text-sm text-slate-900">' + escapeHtml(q.clientName) + '</p>' +
-            '<p class="text-xs text-slate-600">' + escapeHtml(q.address) + '</p>' +
-            (q.clientEmail || q.clientPhone ? '<p class="text-xs text-slate-500 mt-1">' + escapeHtml([q.clientEmail, q.clientPhone].filter(Boolean).join(' • ')) + '</p>' : '') +
-          '</div>' +
-          '<div>' +
-            '<span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-1">Project Specification</span>' +
-            '<p class="font-bold text-sm text-slate-900">' + escapeHtml(q.title) + '</p>' +
-            (q.scope ? '<p class="text-xs text-slate-600 mt-1 leading-relaxed">' + escapeHtml(q.scope) + '</p>' : '') +
-          '</div>' +
-        '</div>' +
-
-        '<div class="overflow-x-auto">' +
-          '<table class="w-full text-left border-collapse">' +
-            '<thead>' +
-              '<tr class="bg-slate-900 text-white text-[11px] uppercase tracking-wider">' +
-                '<th class="py-2.5 px-2 rounded-tl-lg">#</th>' +
-                '<th class="py-2.5 px-2">Trade / Category</th>' +
-                '<th class="py-2.5 px-2">Description of Works</th>' +
-                '<th class="py-2.5 px-2 text-right">Qty</th>' +
-                '<th class="py-2.5 px-2 text-right">Unit Net</th>' +
-                '<th class="py-2.5 px-2 text-right rounded-tr-lg">Total Net</th>' +
-              '</tr>' +
-            '</thead>' +
-            '<tbody>' + itemsHtml + '</tbody>' +
-          '</table>' +
-        '</div>' +
-
-        '<div class="flex justify-end">' +
-          '<div class="w-full sm:w-80 bg-slate-900 text-white rounded-2xl p-4 space-y-2 text-xs">' +
-            '<div class="flex items-center justify-between text-slate-300"><span>Subtotal (Net ex. VAT)</span><span class="font-mono font-semibold">' + formatGBP(q.subtotalNet) + '</span></div>' +
-            '<div class="flex items-center justify-between text-slate-300"><span>UK VAT (' + escapeHtml(String(q.vatRate)) + '%)</span><span class="font-mono font-semibold">' + formatGBP(q.vatAmount) + '</span></div>' +
-            '<div class="flex items-center justify-between pt-2 border-t border-slate-700 text-sm font-extrabold text-amber-400"><span>Total Quotation (inc. VAT)</span><span class="font-mono">' + formatGBP(q.grandTotal) + '</span></div>' +
-          '</div>' +
-        '</div>' +
-
-        photosHtml +
-
-        (q.notes ? (
-          '<div class="bg-amber-50/70 border border-amber-200 rounded-2xl p-4 space-y-1.5">' +
-            '<h4 class="text-xs font-bold uppercase tracking-wider text-amber-900">Terms, Exclusions &amp; Payment Schedule</h4>' +
-            '<p class="text-xs text-slate-700 whitespace-pre-line leading-relaxed">' + escapeHtml(q.notes) + '</p>' +
-          '</div>'
-        ) : '') +
-
-        '<div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4 border-t border-slate-200 text-xs text-slate-500">' +
-          '<div>' +
-            '<p class="font-bold text-slate-800">Issued By: Chris — Director, Olive Tree Interiors</p>' +
-            '<p class="mt-4 border-b border-slate-300 w-56 pb-1">Signed: Olive Tree Interiors</p>' +
-          '</div>' +
-          '<div>' +
-            '<p class="font-bold text-slate-800">Client Acceptance</p>' +
-            (q.signatureImage
-              ? '<img src="' + escapeHtml(q.signatureImage) + '" alt="Client Digital Signature" class="mt-2 h-14 max-w-[220px] object-contain border border-slate-200 rounded-lg bg-white p-1" />' +
-                '<p class="mt-1 text-[11px] font-semibold text-emerald-700">Digitally signed by ' + escapeHtml(q.signedBy || q.clientName) + (q.signedAt ? ' on ' + escapeHtml(q.signedAt) : '') + '</p>'
-              : '<p class="mt-4 border-b border-slate-300 w-56 pb-1">Signature &amp; Date</p>') +
-          '</div>' +
-        '</div>';
-
+      body.innerHTML = OTI.renderBrandedQuoteHtml(q);
       modal.classList.remove('hidden');
     }
 
@@ -3361,6 +3435,31 @@
           });
         });
         e.target.value = '';
+      });
+    }
+
+    ['quote-labour-total', 'quote-products-total', 'quote-sundries-total'].forEach(function (id) {
+      var el = document.getElementById(id);
+      if (el) el.addEventListener('input', updateQuoteTotalsUI);
+    });
+
+    var quoteLabourListEl = document.getElementById('quote-labour-sections-list');
+    if (quoteLabourListEl) {
+      quoteLabourListEl.addEventListener('input', function (e) {
+        var idx = parseInt(e.target.dataset.qlabourIdx, 10);
+        var field = e.target.dataset.qlabourField;
+        if (isNaN(idx) || !field || !quoteLabourSectionDrafts[idx]) return;
+        quoteLabourSectionDrafts[idx][field] = e.target.value;
+      });
+    }
+
+    var quoteStageListEl = document.getElementById('quote-stage-payments-list');
+    if (quoteStageListEl) {
+      quoteStageListEl.addEventListener('input', function (e) {
+        var idx = parseInt(e.target.dataset.qstageIdx, 10);
+        var field = e.target.dataset.qstageField;
+        if (isNaN(idx) || !field || !quoteStagePaymentDrafts[idx]) return;
+        quoteStagePaymentDrafts[idx][field] = field === 'amount' ? (parseFloat(e.target.value) || 0) : e.target.value;
       });
     }
 
@@ -3472,8 +3571,14 @@
         ? quoteObj.scope
         : ('Converted from accepted quote ' + quoteObj.ref + ' (' + quoteObj.title + ').');
 
-      // Build job stages from unique quote line item categories/descriptions
+      // Build job stages from labour areas first, then any extra quote line item categories
       var stageLabels = [];
+      (quoteObj.labourSections || []).forEach(function (sec) {
+        var lbl = String(sec.area || '').replace(/\.+$/, '').trim();
+        if (lbl && stageLabels.indexOf(lbl) === -1) {
+          stageLabels.push(lbl);
+        }
+      });
       (quoteObj.items || []).forEach(function (it) {
         var lbl = String(it.category || '').trim();
         if (lbl && stageLabels.indexOf(lbl) === -1) {
@@ -3487,8 +3592,22 @@
         renderBuilderStagesList();
       }
 
-      // Recalculate 20/30/30/20 JCT payment stages from quoted net total
-      resetBuilderPayments(netAmt);
+      // Use quoted stagePayments if present; otherwise recalculate 20/30/30/20 JCT payment stages from quoted net total
+      var validQuoteStages = (quoteObj.stagePayments || []).filter(function (sp) {
+        return String(sp.label || '').trim() || (parseFloat(sp.amount) || 0) > 0;
+      });
+      if (validQuoteStages.length) {
+        builderPaymentDrafts = validQuoteStages.map(function (sp, idx) {
+          return {
+            stage: String(sp.label || ('Stage payment ' + (idx + 1))).trim(),
+            dueDate: idx === 0 ? 'On Commencement' : 'Per Schedule',
+            netAmount: Math.round((parseFloat(sp.amount) || 0) * 100) / 100,
+            status: idx === 0 ? 'Due Now' : 'Scheduled'
+          };
+        });
+      } else {
+        resetBuilderPayments(netAmt);
+      }
       renderBuilderPaymentsList();
 
       if (splitAddr.postcode && typeof autoPopulateOwnerWeather === 'function') {
@@ -3510,12 +3629,30 @@
         switchOwnerTab('quotes');
         resetQuoteForm();
         document.getElementById('owner-quote-builder-section').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      } else if (act === 'add-quote-labour-section') {
+        quoteLabourSectionDrafts.push({ area: '', details: '' });
+        renderQuoteLabourSections();
+      } else if (act === 'remove-quote-labour-section') {
+        var lIdx = parseInt(trig.dataset.qlabourIdx, 10);
+        if (!isNaN(lIdx)) {
+          quoteLabourSectionDrafts.splice(lIdx, 1);
+          renderQuoteLabourSections();
+        }
+      } else if (act === 'add-quote-stage-payment') {
+        quoteStagePaymentDrafts.push({ label: 'Stage payment ' + (quoteStagePaymentDrafts.length + 1), amount: 0 });
+        renderQuoteStagePayments();
+      } else if (act === 'remove-quote-stage-payment') {
+        var sIdx = parseInt(trig.dataset.qstageIdx, 10);
+        if (!isNaN(sIdx)) {
+          quoteStagePaymentDrafts.splice(sIdx, 1);
+          renderQuoteStagePayments();
+        }
       } else if (act === 'add-quote-item') {
         quoteItemDrafts.push({ category: 'Materials', description: '', qty: 1, unit: 'item', unitPrice: 0 });
         renderQuoteItems();
       } else if (act === 'remove-quote-item') {
         var rIdx = parseInt(trig.dataset.qitemIdx, 10);
-        if (!isNaN(rIdx) && quoteItemDrafts.length > 1) {
+        if (!isNaN(rIdx)) {
           quoteItemDrafts.splice(rIdx, 1);
           renderQuoteItems();
         }

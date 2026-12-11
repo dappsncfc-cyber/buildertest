@@ -1011,6 +1011,229 @@
         return '£' + Math.round(Number(amount || 0)).toLocaleString('en-GB');
       }
 
+      function formatGBPExact(amount) {
+        return '£' + Number(amount || 0).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      }
+
+      var DEFAULT_QUOTE_COVER_LETTER =
+        'Thank you for choosing Olive Tree Interiors to quote for your home renovations and we are excited at the prospect of working on your project to transform your existing home.\n\n' +
+        'We organise, monitor, manage and warranty our home improvement services from start to finish. So, you can be assured of the quality of our work and materials and that your new renovation will be delivered on time and to specification.\n\n' +
+        'As a company, run by home improvement experts, we will work on your project with our trusted and experienced tradespeople.\n' +
+        'We have designed our accreditation programme, which includes DBS checks, quality of work checks and is one of the most thorough in the industry.\n\n' +
+        'The Olive Tree Interiors Guarantee.\n\n' +
+        'We guarantee our work for 5 years, we take care of everything to make it easy for you, from state of the art technology, hand-picked tradespeople to our industry leading guarantee.\n\n' +
+        'We are with you every step of the way. Relax and let us take care of everything.\n\n' +
+        'We will even clean when we are done!';
+
+      function renderBrandedQuoteHtml(q) {
+        if (!q) return '';
+        var refText = q.ref || q.id || 'OTI-000000';
+        var issuedText = q.issuedDate || new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'long', year: 'numeric' });
+        var salutation = q.salutation || (q.clientName ? ('Dear ' + q.clientName + ',') : 'Dear Sir/Madam,');
+        var coverText = (q.coverLetter && String(q.coverLetter).trim()) ? q.coverLetter : DEFAULT_QUOTE_COVER_LETTER;
+
+        var coverHtml = coverText.split(/\n\n+/).map(function (para) {
+          var trimmed = para.trim();
+          if (!trimmed) return '';
+          if (trimmed === 'The Olive Tree Interiors Guarantee.') {
+            return '<p style="font-weight:700; margin: 14px 0;">' + escapeHtml(trimmed) + '</p>';
+          }
+          return '<p style="margin: 10px 0; line-height: 1.55;">' + escapeHtml(trimmed).replace(/\n/g, '<br/>') + '</p>';
+        }).join('');
+
+        var labourSections = Array.isArray(q.labourSections) ? q.labourSections.filter(function (s) {
+          return (s && ((s.area && s.area.trim()) || (s.details && s.details.trim())));
+        }) : [];
+
+        var labourHtml = labourSections.length
+          ? labourSections.map(function (sec) {
+              var lines = String(sec.details || '').split('\n').map(function (l) { return l.trim(); }).filter(Boolean);
+              return (
+                '<div style="margin-bottom: 14px; break-inside: avoid; page-break-inside: avoid;">' +
+                  (sec.area ? '<p style="text-decoration: underline; margin-bottom: 6px;">' + escapeHtml(sec.area.trim()) + '</p>' : '') +
+                  lines.map(function (l) { return '<p style="margin: 2px 0; line-height: 1.45;">' + escapeHtml(l) + '</p>'; }).join('') +
+                '</div>'
+              );
+            }).join('')
+          : '';
+
+        var legacyItemsHtml = (!labourSections.length && Array.isArray(q.items) && q.items.length)
+          ? q.items.map(function (it) {
+              var lineTotal = (parseFloat(it.qty) || 0) * (parseFloat(it.unitPrice) || 0);
+              return '<p style="margin: 3px 0; line-height: 1.45;">' +
+                escapeHtml((it.category ? it.category + ': ' : '') + (it.description || '—')) +
+                (lineTotal > 0 ? ' — <strong>' + formatGBPExact(lineTotal) + '</strong>' : '') +
+              '</p>';
+            }).join('')
+          : '';
+
+        var productsLines = String(q.productsText || '').split('\n').map(function (l) { return l.trim(); }).filter(Boolean);
+        var productsHtml = productsLines.length
+          ? '<div style="margin-top: 16px; break-inside: avoid; page-break-inside: avoid;">' +
+              '<p style="font-weight:700; text-decoration: underline; margin-bottom: 6px;">Products.</p>' +
+              productsLines.map(function (l) { return '<p style="margin: 2px 0; line-height: 1.45;">' + escapeHtml(l) + '</p>'; }).join('') +
+            '</div>'
+          : '';
+
+        var sundriesText = String(q.sundriesText || '').trim();
+        var sundriesHtml = sundriesText
+          ? '<div style="margin-top: 16px; break-inside: avoid; page-break-inside: avoid;">' +
+              '<p style="font-weight:700; text-decoration: underline; margin-bottom: 6px;">Sundries.</p>' +
+              '<p style="margin: 2px 0; line-height: 1.45;">' + escapeHtml(sundriesText).replace(/\n/g, '<br/>') + '</p>' +
+            '</div>'
+          : '';
+
+        var photosHtml = (Array.isArray(q.photos) && q.photos.length)
+          ? '<div style="margin-top: 20px;">' +
+              '<p style="font-weight:700; text-decoration: underline; margin-bottom: 10px;">Site &amp; Reference Photographs.</p>' +
+              '<div class="grid grid-cols-1 sm:grid-cols-2 gap-4">' +
+                q.photos.map(function (ph) {
+                  return (
+                    '<div class="border border-slate-300 rounded-lg overflow-hidden bg-white" style="break-inside: avoid; page-break-inside: avoid;">' +
+                      '<img src="' + escapeHtml(ph.url) + '" alt="' + escapeHtml(ph.caption || 'Site photo') + '" class="w-full h-48 object-cover" />' +
+                      ((ph.caption || ph.quoteText)
+                        ? '<div style="padding: 8px 10px; font-size: 12px; color: #111827;">' +
+                            (ph.caption ? '<p style="font-weight:700; margin-bottom: 2px;">' + escapeHtml(ph.caption) + '</p>' : '') +
+                            (ph.quoteText ? '<p style="white-space: pre-line; line-height: 1.45; margin: 0;">' + escapeHtml(ph.quoteText) + '</p>' : '') +
+                          '</div>'
+                        : '') +
+                    '</div>'
+                  );
+                }).join('') +
+              '</div>' +
+            '</div>'
+          : '';
+
+        var labourTotal = Number(q.labourTotal || 0);
+        var productsTotal = Number(q.productsTotal || 0);
+        var sundriesTotal = Number(q.sundriesTotal || 0);
+        var extraItemsTotal = (Array.isArray(q.items) ? q.items.reduce(function (s, it) {
+          return s + ((parseFloat(it.qty) || 0) * (parseFloat(it.unitPrice) || 0));
+        }, 0) : 0);
+
+        var hasStructuredPrices = (labourTotal > 0 || productsTotal > 0 || sundriesTotal > 0);
+        var subTotal = Number(q.subtotalNet !== undefined ? q.subtotalNet : (labourTotal + productsTotal + sundriesTotal + extraItemsTotal));
+        var vatAmount = Number(q.vatAmount || 0);
+        var grandTotal = Number(q.grandTotal !== undefined ? q.grandTotal : (subTotal + vatAmount));
+
+        var priceRowsHtml = '';
+        if (hasStructuredPrices) {
+          if (labourTotal > 0 || labourSections.length) {
+            priceRowsHtml += '<tr><td style="padding: 4px 0;">Labour as mentioned above</td><td style="padding: 4px 0; text-align: right; font-variant-numeric: tabular-nums;">' + formatGBPExact(labourTotal) + '</td></tr>';
+          }
+          if (productsTotal > 0 || productsLines.length) {
+            priceRowsHtml += '<tr><td style="padding: 4px 0;">Products as mentioned above</td><td style="padding: 4px 0; text-align: right; font-variant-numeric: tabular-nums;">' + formatGBPExact(productsTotal) + '</td></tr>';
+          }
+          if (sundriesTotal > 0 || sundriesText) {
+            priceRowsHtml += '<tr><td style="padding: 4px 0;">Sundries</td><td style="padding: 4px 0; text-align: right; font-variant-numeric: tabular-nums;">' + formatGBPExact(sundriesTotal) + '</td></tr>';
+          }
+          if (extraItemsTotal > 0) {
+            priceRowsHtml += '<tr><td style="padding: 4px 0;">Additional Itemised Works</td><td style="padding: 4px 0; text-align: right; font-variant-numeric: tabular-nums;">' + formatGBPExact(extraItemsTotal) + '</td></tr>';
+          }
+        } else if (Array.isArray(q.items) && q.items.length) {
+          priceRowsHtml += q.items.map(function (it) {
+            var lt = (parseFloat(it.qty) || 0) * (parseFloat(it.unitPrice) || 0);
+            return '<tr><td style="padding: 4px 0;">' + escapeHtml((it.category ? it.category + ' — ' : '') + (it.description || 'Item')) + '</td><td style="padding: 4px 0; text-align: right; font-variant-numeric: tabular-nums;">' + formatGBPExact(lt) + '</td></tr>';
+          }).join('');
+        }
+
+        var stagePayments = Array.isArray(q.stagePayments) ? q.stagePayments.filter(function (sp) { return sp && (sp.label || Number(sp.amount) > 0); }) : [];
+        var stageRowsHtml = stagePayments.map(function (sp) {
+          return '<tr><td style="padding: 4px 0;">' + escapeHtml(sp.label || 'Stage Payment') + '</td><td style="padding: 4px 0; text-align: right; font-variant-numeric: tabular-nums;">' + formatGBPExact(sp.amount || 0) + '</td></tr>';
+        }).join('');
+
+        var weeksText = q.estimatedWeeks ? String(q.estimatedWeeks) : '';
+        var footerHtml =
+          '<div style="margin-top: 28px; padding-top: 12px; border-top: 1px solid #cbd5e1; text-align: center; font-size: 10.5px; line-height: 1.45; color: #111827; letter-spacing: 0.01em;">' +
+            'COMPANY ADDRESS: H &amp; HR GROUP LTD T/A OLIVE TREE INTERIORS<br/>' +
+            '24 WEST STREET, CROMER, NORFOLK, NR27 9DS TEL: 07777 523987<br/>' +
+            'EMAIL: ENQUIRIES@OTINTERIORS.CO.UK WEB: WWW.OTINTERIORS.CO.UK<br/>' +
+            'COMPANY NUMBER: 17108680 VAT NUMBER: PENDING' +
+          '</div>';
+
+        var headerHtml =
+          '<div style="text-align: center; margin-bottom: 18px;">' +
+            '<h1 style="font-family: Georgia, \'Times New Roman\', serif; font-size: 28px; font-weight: 500; letter-spacing: 0.04em; color: #000; margin: 0;">OLIVE TREE INTERIORS</h1>' +
+          '</div>';
+
+        var signatureBlockHtml =
+          '<div style="margin-top: 18px; padding-top: 12px; border-top: 1px solid #e2e8f0; break-inside: avoid; page-break-inside: avoid;">' +
+            '<p style="margin: 0 0 6px 0;">Yours Sincerely</p>' +
+            '<p style="font-style: italic; font-size: 17px; margin: 0 0 14px 0;">Olive Tree Interiors</p>' +
+            (q.signatureImage
+              ? '<div style="margin-top: 10px; padding: 10px; border: 1px solid #cbd5e1; border-radius: 8px; background: #f8fafc; display: inline-block;">' +
+                  '<p style="font-size: 11px; font-weight: 700; margin: 0 0 4px 0;">Client Acceptance &amp; Digital Signature:</p>' +
+                  '<img src="' + escapeHtml(q.signatureImage) + '" alt="Client Digital Signature" style="height: 54px; max-width: 220px; object-fit: contain; background: #fff; border: 1px solid #e2e8f0; padding: 3px;" />' +
+                  '<p style="font-size: 11px; color: #047857; font-weight: 600; margin: 4px 0 0 0;">Digitally signed by ' + escapeHtml(q.signedBy || q.clientName || 'Client') + (q.signedAt ? ' on ' + escapeHtml(q.signedAt) : '') + '</p>' +
+                '</div>'
+              : '') +
+          '</div>';
+
+        return (
+          '<div class="oti-quote-doc" style="position: relative; font-family: Georgia, \'Times New Roman\', serif; color: #111827; font-size: 13.5px; background: #fff;">' +
+            '<img src="./logo.png" alt="" aria-hidden="true" style="position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 380px; max-width: 75%; opacity: 0.13; pointer-events: none; z-index: 0;" class="hidden print:block" />' +
+            '<div style="position: relative; z-index: 1;">' +
+              // PAGE 1: COVER LETTER
+              '<div style="page-break-after: always; break-after: page; padding-bottom: 12px;">' +
+                headerHtml +
+                '<div style="margin-bottom: 16px; line-height: 1.45;">' +
+                  '<p style="margin: 0;">Quotation Number: <strong>' + escapeHtml(refText) + '</strong></p>' +
+                  (q.address ? '<p style="margin: 0;">' + escapeHtml(q.address) + '</p>' : '') +
+                  '<p style="margin: 0;">Date: ' + escapeHtml(issuedText) + (q.validUntil ? ' &bull; Valid Until: ' + escapeHtml(formatUKDate(q.validUntil)) : '') + '</p>' +
+                '</div>' +
+                '<p style="margin: 0 0 14px 0;">' + escapeHtml(salutation) + '</p>' +
+                coverHtml +
+                '<p style="margin: 20px 0 6px 0;">Yours Sincerely</p>' +
+                '<p style="margin: 0;">Olive Tree Interiors</p>' +
+                footerHtml +
+              '</div>' +
+
+              // PAGES 2-3: PROJECT SUMMARY & PHOTOS
+              '<div style="page-break-after: always; break-after: page; padding-top: 8px; padding-bottom: 12px;">' +
+                headerHtml +
+                '<p style="text-decoration: underline; margin: 0 0 10px 0;">Project Summary</p>' +
+                (q.title ? '<p style="font-weight: 700; margin: 0 0 10px 0;">' + escapeHtml(q.title) + '</p>' : '') +
+                (q.scope ? '<p style="margin: 0 0 12px 0; line-height: 1.5;">' + escapeHtml(q.scope) + '</p>' : '') +
+                (labourHtml || legacyItemsHtml ? '<p style="font-weight: 700; text-decoration: underline; margin: 0 0 10px 0;">Labour:</p>' + (labourHtml || legacyItemsHtml) : '') +
+                productsHtml +
+                sundriesHtml +
+                photosHtml +
+                footerHtml +
+              '</div>' +
+
+              // PAGE 4: PRICING, STAGE PAYMENTS & NEXT STEPS
+              '<div style="padding-top: 8px;">' +
+                headerHtml +
+                '<p style="font-weight: 700; margin: 0 0 8px 0;">Your inclusive price</p>' +
+                '<table style="width: 100%; border-collapse: collapse; margin-bottom: 14px;">' +
+                  '<tbody>' +
+                    priceRowsHtml +
+                    '<tr><td colspan="2" style="padding: 6px 0;"></td></tr>' +
+                    '<tr><td style="padding: 4px 0;">Sub Total</td><td style="padding: 4px 0; text-align: right; font-variant-numeric: tabular-nums;">' + formatGBPExact(subTotal) + '</td></tr>' +
+                    '<tr><td style="padding: 4px 0;">VAT' + (q.vatRate ? ' (' + escapeHtml(String(q.vatRate)) + '%)' : '') + '</td><td style="padding: 4px 0; text-align: right; font-variant-numeric: tabular-nums;">' + formatGBPExact(vatAmount) + '</td></tr>' +
+                    '<tr><td style="padding: 6px 0; font-weight: 700;">Total Price including VAT</td><td style="padding: 6px 0; text-align: right; font-weight: 700; font-variant-numeric: tabular-nums;">' + formatGBPExact(grandTotal) + '</td></tr>' +
+                    (stageRowsHtml ? '<tr><td colspan="2" style="padding: 8px 0;"></td></tr>' + stageRowsHtml : '') +
+                    (weeksText ? '<tr><td colspan="2" style="padding: 8px 0;"></td></tr><tr><td style="padding: 4px 0;">Estimated time for completion of work (weeks)</td><td style="padding: 4px 0; text-align: right;">' + escapeHtml(weeksText) + '</td></tr>' : '') +
+                  '</tbody>' +
+                '</table>' +
+
+                '<div style="margin-top: 18px; break-inside: avoid; page-break-inside: avoid;">' +
+                  '<p style="font-weight: 700; margin: 0 0 10px 0;">What do I do next?</p>' +
+                  '<p style="margin: 0 0 10px 0; line-height: 1.5;">If you are happy to proceed, simply register your acceptance via email, telephone, or digital signature and we shall secure your start date.</p>' +
+                  '<p style="margin: 0 0 10px 0; line-height: 1.5;">We shall send you an invoice for your deposit as well as a contract giving your start date and stage payments if needed.</p>' +
+                  '<p style="margin: 0 0 10px 0; line-height: 1.5;">Remember your job reference number is <strong>' + escapeHtml(refText) + '</strong>, and all quotes are valid for 30 days.</p>' +
+                '</div>' +
+
+                (q.notes ? '<div style="margin-top: 12px; font-size: 12px; color: #374151; white-space: pre-line; line-height: 1.45;">' + escapeHtml(q.notes) + '</div>' : '') +
+
+                signatureBlockHtml +
+                footerHtml +
+              '</div>' +
+            '</div>' +
+          '</div>'
+        );
+      }
+
       function getContractTotals(proj) {
         if (!proj) return { approvedVarsNet: 0, totalNet: 0, totalGross: 0 };
         var approvedVarsNet = (proj.variations || [])
@@ -1557,6 +1780,8 @@
     getSiteLead: getSiteLead,
     getContractTotals: getContractTotals,
     formatGBP: formatGBP,
+    formatGBPExact: formatGBPExact,
+    renderBrandedQuoteHtml: renderBrandedQuoteHtml,
     getNowTime24: getNowTime24,
     formatUKDate: formatUKDate,
     escapeHtml: escapeHtml,

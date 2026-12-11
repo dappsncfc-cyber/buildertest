@@ -15,6 +15,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js" defer></script>
   <script>
     tailwind.config = {
       darkMode: 'class',
@@ -850,8 +851,11 @@
       <div class="no-print bg-slate-900 text-white px-5 py-3.5 flex flex-wrap items-center justify-between gap-2">
         <span class="text-xs sm:text-sm font-bold text-amber-400">Olive Tree Interiors — Quotation &amp; Digital Acceptance</span>
         <div class="flex flex-wrap items-center gap-2">
-          <button type="button" data-action="print-client-quote" class="px-3.5 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold transition-colors">
-            🖨️ Print / Save PDF
+          <button type="button" data-action="save-client-quote-pdf" class="px-3.5 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold transition-colors">
+            ⬇️ Save PDF
+          </button>
+          <button type="button" data-action="print-client-quote" class="px-3 py-1.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-white text-xs font-semibold transition-colors">
+            🖨️ Print
           </button>
           <button type="button" data-action="close-client-quote-modal" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold transition-colors">
             Close
@@ -1993,7 +1997,13 @@
       if (!q || !modal || !body) return;
       activeClientQuoteId = qid;
 
-      body.innerHTML = OTI.renderBrandedQuoteHtml(q);
+      try {
+        body.innerHTML = OTI.renderBrandedQuoteHtml(q);
+      } catch (err) {
+        console.error('Failed to render client quote:', err);
+        showToast('Could not render quote preview', 'info');
+        return;
+      }
 
       if (signSec) {
         signSec.classList.toggle('hidden', !!q.signatureImage);
@@ -2003,6 +2013,8 @@
         signerInput.value = q.clientName || '';
       }
       modal.classList.remove('hidden');
+      modal.style.display = 'flex';
+      modal.scrollTop = 0;
       if (!q.signatureImage) {
         initQuoteSignPad();
         clearQuoteSignCanvas();
@@ -2019,7 +2031,13 @@
         openClientQuoteModal(trig.dataset.quoteId);
       } else if (act === 'close-client-quote-modal') {
         var cqm = document.getElementById('client-quote-modal');
-        if (cqm) cqm.classList.add('hidden');
+        if (cqm) {
+          cqm.classList.add('hidden');
+          cqm.style.display = '';
+        }
+      } else if (act === 'save-client-quote-pdf') {
+        var cqBody = document.getElementById('client-quote-body');
+        OTI.downloadQuotePdf(cqBody, clientQuotes[activeClientQuoteId]);
       } else if (act === 'print-client-quote') {
         window.print();
       } else if (act === 'clear-quote-signature') {

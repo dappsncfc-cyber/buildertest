@@ -15,6 +15,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js" defer></script>
   <script>
     tailwind.config = {
       darkMode: 'class',
@@ -1190,8 +1191,11 @@
           <button type="button" data-action="convert-modal-quote-to-job" class="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition-colors">
             🚀 Convert to Job
           </button>
-          <button type="button" data-action="print-branded-quote" class="px-3.5 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold transition-colors">
-            🖨️ Print / Save PDF
+          <button type="button" data-action="save-branded-quote-pdf" class="px-3.5 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold transition-colors">
+            ⬇️ Save PDF
+          </button>
+          <button type="button" data-action="print-branded-quote" class="px-3 py-1.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-white text-xs font-semibold transition-colors">
+            🖨️ Print
           </button>
           <button type="button" data-action="close-branded-quote" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold transition-colors">
             Close
@@ -3354,8 +3358,16 @@
       var body = document.getElementById('branded-quote-body');
       if (!modal || !body || !q) return;
       activeModalQuote = q;
-      body.innerHTML = OTI.renderBrandedQuoteHtml(q);
+      try {
+        body.innerHTML = OTI.renderBrandedQuoteHtml(q);
+      } catch (err) {
+        console.error('Failed to render branded quote:', err);
+        showToast('Could not render quote preview: ' + (err && err.message ? err.message : 'unknown error'), 'info');
+        return;
+      }
       modal.classList.remove('hidden');
+      modal.style.display = 'flex';
+      modal.scrollTop = 0;
     }
 
     loadLocalQuotes();
@@ -3534,7 +3546,10 @@
 
       // Close modal if open and switch to Projects & Team tab
       var qm = document.getElementById('branded-quote-modal');
-      if (qm) qm.classList.add('hidden');
+      if (qm) {
+        qm.classList.add('hidden');
+        qm.style.display = '';
+      }
       switchOwnerTab('console');
       resetProjectEditor(false);
 
@@ -3679,11 +3694,17 @@
       } else if (act === 'convert-saved-quote-to-job') {
         var sq = ownerQuotes[trig.dataset.quoteId];
         if (sq) convertQuoteToJob(sq);
+      } else if (act === 'save-branded-quote-pdf') {
+        var bqBody = document.getElementById('branded-quote-body');
+        OTI.downloadQuotePdf(bqBody, activeModalQuote);
       } else if (act === 'print-branded-quote') {
         window.print();
       } else if (act === 'close-branded-quote') {
         var qm = document.getElementById('branded-quote-modal');
-        if (qm) qm.classList.add('hidden');
+        if (qm) {
+          qm.classList.add('hidden');
+          qm.style.display = '';
+        }
       } else if (act === 'delete-quote') {
         var delQid = trig.dataset.quoteId;
         var delQ = ownerQuotes[delQid];

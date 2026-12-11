@@ -1028,7 +1028,20 @@
       function renderBrandedQuoteHtml(q) {
         if (!q) return '';
         var refText = q.ref || q.id || 'OTI-000000';
-        var issuedText = q.issuedDate || new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'long', year: 'numeric' });
+        var rawIssued = q.issuedDate;
+        var issuedText = '';
+        if (rawIssued && typeof rawIssued === 'object') {
+          if (typeof rawIssued.toDate === 'function') {
+            issuedText = rawIssued.toDate().toLocaleDateString('en-GB', { day: '2-digit', month: 'long', year: 'numeric' });
+          } else if (typeof rawIssued.seconds === 'number') {
+            issuedText = new Date(rawIssued.seconds * 1000).toLocaleDateString('en-GB', { day: '2-digit', month: 'long', year: 'numeric' });
+          }
+        } else if (rawIssued) {
+          issuedText = String(rawIssued);
+        }
+        if (!issuedText) {
+          issuedText = new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'long', year: 'numeric' });
+        }
         var salutation = q.salutation || (q.clientName ? ('Dear ' + q.clientName + ',') : 'Dear Sir/Madam,');
         var coverText = (q.coverLetter && String(q.coverLetter).trim()) ? q.coverLetter : DEFAULT_QUOTE_COVER_LETTER;
 
@@ -1232,6 +1245,37 @@
             '</div>' +
           '</div>'
         );
+      }
+
+      function downloadQuotePdf(element, quoteObj) {
+        var refText = (quoteObj && (quoteObj.ref || quoteObj.id)) ? String(quoteObj.ref || quoteObj.id) : 'Olive-Tree-Interiors-Quote';
+        var safeName = refText.replace(/[^a-zA-Z0-9_-]+/g, '_') + '.pdf';
+        if (!element) {
+          window.print();
+          return;
+        }
+        if (typeof global.html2pdf === 'function') {
+          try {
+            showToast('Preparing PDF ' + safeName + '...', 'info');
+          } catch (e) {}
+          var opt = {
+            margin: [10, 10, 12, 10],
+            filename: safeName,
+            image: { type: 'jpeg', quality: 0.96 },
+            html2canvas: { scale: 2, useCORS: true, allowTaint: true, backgroundColor: '#ffffff', scrollY: 0 },
+            jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
+            pagebreak: { mode: ['css', 'legacy'] }
+          };
+          return global.html2pdf().set(opt).from(element).save().then(function () {
+            try {
+              showToast('Saved PDF: ' + safeName, 'success');
+            } catch (e) {}
+          }).catch(function (err) {
+            console.warn('html2pdf failed, falling back to print:', err);
+            window.print();
+          });
+        }
+        window.print();
       }
 
       function getContractTotals(proj) {
@@ -1782,6 +1826,7 @@
     formatGBP: formatGBP,
     formatGBPExact: formatGBPExact,
     renderBrandedQuoteHtml: renderBrandedQuoteHtml,
+    downloadQuotePdf: downloadQuotePdf,
     getNowTime24: getNowTime24,
     formatUKDate: formatUKDate,
     escapeHtml: escapeHtml,

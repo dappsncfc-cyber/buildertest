@@ -2382,9 +2382,63 @@
               return { num: idx + 1, label: String(st.label).trim() };
             });
 
+            function issueStageInvoicesForProject(proj) {
+              if (!proj || !Array.isArray(proj.payments)) return [];
+              if (!Array.isArray(proj.documents)) proj.documents = [];
+              if (!Array.isArray(proj.messages)) proj.messages = [];
+              var issued = [];
+              var todayLabel = new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) + ' ' + getNowTime24();
+              proj.payments.forEach(function (pay, idx) {
+                if (!pay || pay.status !== 'Due Now') return;
+                var stageKey = String(idx + 1) + ':' + String(pay.stage || '').trim().toLowerCase();
+                var alreadyIssued = proj.documents.some(function (doc) {
+                  return doc && (doc.invoiceStageKey === stageKey || (doc.category === 'Valuations & Invoices' && doc.ref && pay.ref && doc.ref === pay.ref));
+                });
+                if (alreadyIssued) return;
+                var invRef = pay.ref || ('INV-' + String(proj.ref || 'OTI').replace(/[^A-Z0-9-]/gi, '') + '-S' + (idx + 1));
+                pay.ref = invRef;
+                var safeStage = String(pay.stage || ('Stage_' + (idx + 1))).replace(/[^a-zA-Z0-9]+/g, '_').replace(/^_|_$/g, '');
+                proj.documents.unshift({
+                  id: 'inv-doc-' + Date.now() + '-' + idx,
+                  invoiceStageKey: stageKey,
+                  title: 'Invoice_' + invRef + '_' + safeStage + '.pdf',
+                  category: 'Valuations & Invoices',
+                  date: todayLabel,
+                  size: '145 KB',
+                  status: 'Due Now',
+                  ref: invRef,
+                  summary: 'Stage payment invoice for "' + (pay.stage || ('Stage ' + (idx + 1))) + '" (' + (pay.dueDate || 'Due Now') + ') at ' + (proj.address || proj.title) + '. Issued by Chris (Owner, Olive Tree Interiors). Please pay via BACS using reference ' + invRef + '.',
+                  financials: 'Net: ' + formatGBP(pay.netAmount) + ' • UK VAT (20%): ' + formatGBP(pay.vatAmount) + ' • Total Due: ' + formatGBP(pay.grossAmount) + ' inc. VAT'
+                });
+                proj.messages.push({
+                  id: 'm-inv-' + Date.now() + '-' + idx,
+                  sender: 'builder',
+                  senderName: 'Chris (Owner)',
+                  text: 'Invoice ' + invRef + ' issued for ' + (pay.stage || ('Stage ' + (idx + 1))) + ' (' + formatGBP(pay.grossAmount) + ' inc. VAT). Added to your Documents.',
+                  time: getNowTime24()
+                });
+                queueNotification(
+                  'invoice',
+                  'client',
+                  'Invoice Issued (' + invRef + ') — ' + (proj.address || proj.title),
+                  (pay.stage || ('Stage ' + (idx + 1))) + ' is now due (' + formatGBP(pay.grossAmount) + ' inc. VAT). Added to your Documents.',
+                  proj
+                );
+                issued.push(invRef);
+              });
+              return issued;
+            }
+
             var editId = (document.getElementById('owner-proj-edit-id') ? document.getElementById('owner-proj-edit-id').value.trim() : '');
             if (editId && projects[editId]) {
               var existing = projects[editId];
+              var prevPays = Array.isArray(existing.payments) ? existing.payments : [];
+              paymentsList = paymentsList.map(function (pm, idx) {
+                var prev = prevPays[idx];
+                if (prev && prev.id) pm.id = prev.id;
+                if (prev && prev.ref) pm.ref = prev.ref;
+                return pm;
+              });
               existing.title = title;
               existing.address = address;
               existing.postcode = postcode || existing.postcode || 'NR27';
@@ -2401,6 +2455,7 @@
               existing.diaryNote = diaryNote;
               existing.payments = paymentsList;
               existing.lastUpdated = 'Today, ' + getNowTime24();
+              var issuedOnUpdate = issueStageInvoicesForProject(existing);
 
               document.getElementById('owner-proj-edit-id').value = '';
               document.getElementById('owner-proj-form-heading').textContent = 'Build New Project (Customisable Tiles)';
@@ -2419,14 +2474,16 @@
               renderOwnerConsole();
               if (updatePromise && typeof updatePromise.then === 'function') {
                 updatePromise.then(function (res) {
-                  if (res && res.savedToFirestore) {
+                  if (issuedOnUpdate.length) {
+                    showToast('Updated "' + title + '" & auto-issued invoice(s) ' + issuedOnUpdate.join(', ') + ' to client documents', 'success');
+                  } else if (res && res.savedToFirestore) {
                     showToast('Updated live project "' + title + '" in Firebase', 'success');
                   } else if (!res || !res.error) {
                     showToast('Updated live project "' + title + '"', 'success');
                   }
                 });
               } else {
-                showToast('Updated live project "' + title + '"', 'success');
+                showToast(issuedOnUpdate.length ? ('Auto-issued invoice(s) ' + issuedOnUpdate.join(', ')) : ('Updated live project "' + title + '"'), 'success');
               }
               return;
             }
@@ -2467,6 +2524,7 @@
                 }
               ]
             };
+            issueStageInvoicesForProject(projects[newId]);
 
             if (linkedCliObj) {
               linkedCliObj.projectId = newId;

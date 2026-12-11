@@ -840,9 +840,9 @@
         });
       }
 
-      function queueNotification(type, targetRole, title, body) {
+      function queueNotification(type, targetRole, title, body, projectOverride) {
         if (!firebaseState.db || !firebaseState.configured) return;
-        var proj = getCurrentProject();
+        var proj = projectOverride || getCurrentProject();
         if (!proj) return;
         firebaseState.db.collection('notifications').add({
           projectId: proj.id,

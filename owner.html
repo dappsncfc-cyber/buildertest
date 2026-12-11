@@ -3023,6 +3023,11 @@
         ownerQuotes = updated;
         persistLocalQuotes();
         renderQuotesList();
+        var editIdEl = document.getElementById('quote-edit-id');
+        var refInputEl = document.getElementById('quote-ref');
+        if (editIdEl && !editIdEl.value.trim() && refInputEl && (!refInputEl.value.trim() || isQuoteRefTaken(refInputEl.value, ''))) {
+          refInputEl.value = getNextQuoteRef();
+        }
       }, function (err) {
         console.warn('Quotes Firestore listener note:', err);
         renderQuotesList();
@@ -3211,6 +3216,30 @@
       'We are with you every step of the way. Relax and let us take care of everything.\n\n' +
       'We will even clean when we are done!';
 
+    function getNextQuoteRef() {
+      var maxNum = 694538;
+      Object.keys(ownerQuotes).forEach(function (k) {
+        var q = ownerQuotes[k];
+        if (!q || !q.ref) return;
+        var m = String(q.ref).trim().match(/^OTI-(\d+)$/i);
+        if (m) {
+          var n = parseInt(m[1], 10);
+          if (!isNaN(n) && n > maxNum) maxNum = n;
+        }
+      });
+      return 'OTI-' + String(maxNum + 1);
+    }
+
+    function isQuoteRefTaken(ref, excludeId) {
+      var target = String(ref || '').trim().toUpperCase();
+      if (!target) return false;
+      return Object.keys(ownerQuotes).some(function (k) {
+        if (excludeId && k === excludeId) return false;
+        var q = ownerQuotes[k];
+        return q && String(q.ref || '').trim().toUpperCase() === target;
+      });
+    }
+
     function resetQuoteForm() {
       var form = document.getElementById('owner-quote-form');
       if (form) form.reset();
@@ -3220,9 +3249,8 @@
       if (headingEl) headingEl.textContent = 'Build Branded Olive Tree Interiors Quote';
       var submitEl = document.getElementById('quote-submit-btn');
       if (submitEl) submitEl.textContent = 'Save Quote to Firebase';
-      var count = Object.keys(ownerQuotes).length + 1;
       var refEl = document.getElementById('quote-ref');
-      if (refEl) refEl.value = 'OTI-' + String(694537 + count);
+      if (refEl) refEl.value = getNextQuoteRef();
       var salEl = document.getElementById('quote-salutation');
       if (salEl) salEl.value = 'Dear Sir/Madam,';
       var weeksEl = document.getElementById('quote-estimated-weeks');
@@ -3257,9 +3285,13 @@
       var t = getQuoteTotals();
       var editId = (document.getElementById('quote-edit-id') ? document.getElementById('quote-edit-id').value.trim() : '');
       var qid = editId || ('quote-' + Date.now());
+      var rawRef = (document.getElementById('quote-ref').value || '').trim();
+      var resolvedRef = (!rawRef || (!editId && isQuoteRefTaken(rawRef, ''))) ? getNextQuoteRef() : rawRef;
+      var refEl = document.getElementById('quote-ref');
+      if (refEl && refEl.value.trim() !== resolvedRef) refEl.value = resolvedRef;
       return {
         id: qid,
-        ref: (document.getElementById('quote-ref').value || '').trim() || ('OTI-' + String(694537 + Object.keys(ownerQuotes).length + 1)),
+        ref: resolvedRef,
         status: document.getElementById('quote-status').value || 'Draft',
         clientName: (document.getElementById('quote-client-name').value || '').trim() || 'Prospective Client',
         clientEmail: (document.getElementById('quote-client-email').value || '').trim(),

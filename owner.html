@@ -1356,7 +1356,7 @@
   </div>
 
 
-  <script src="./app-core.js?v=20261211b"></script>
+  <script src="./app-core.js?v=20261211c"></script>
   <script>
   (function () {
     'use strict';
@@ -2934,10 +2934,42 @@
         syncQuoteClientDropdown();
         subscribeQuotesFromFirestore();
         renderQuotesList();
-        if (!quoteItemDrafts.length) {
+        if (!quoteLabourSectionDrafts.length && !quoteStagePaymentDrafts.length && !quoteItemDrafts.length) {
           resetQuoteForm();
         }
       }
+    }
+
+    var DELETED_SEED_QUOTES_KEY = 'oti_deleted_seed_quotes_v1';
+    function getDeletedSeedQuotes() {
+      try {
+        var raw = window.localStorage.getItem(DELETED_SEED_QUOTES_KEY);
+        var arr = raw ? JSON.parse(raw) : [];
+        return Array.isArray(arr) ? arr : [];
+      } catch (e) {
+        return [];
+      }
+    }
+    function markSeedQuoteDeleted(qid) {
+      try {
+        var arr = getDeletedSeedQuotes();
+        if (arr.indexOf(qid) === -1) {
+          arr.push(qid);
+          window.localStorage.setItem(DELETED_SEED_QUOTES_KEY, JSON.stringify(arr));
+        }
+      } catch (e) {}
+    }
+    function ensureSeedQuotes(targetMap) {
+      var seeds = (OTI && OTI.DEFAULT_SAVED_QUOTES) ? OTI.DEFAULT_SAVED_QUOTES : {};
+      var deleted = getDeletedSeedQuotes();
+      var added = [];
+      Object.keys(seeds).forEach(function (qid) {
+        if (!targetMap[qid] && deleted.indexOf(qid) === -1) {
+          targetMap[qid] = JSON.parse(JSON.stringify(seeds[qid]));
+          added.push(qid);
+        }
+      });
+      return added;
     }
 
     function loadLocalQuotes() {
@@ -2948,6 +2980,9 @@
           if (parsed && typeof parsed === 'object') ownerQuotes = parsed;
         }
       } catch (e) {}
+      if (ensureSeedQuotes(ownerQuotes).length) {
+        persistLocalQuotes();
+      }
     }
 
     function persistLocalQuotes() {
@@ -2960,8 +2995,8 @@
       if (quotesSubscribed || !firebaseState.db || !firebaseState.user || firebaseState.userRole !== 'owner') return;
       quotesSubscribed = true;
       firebaseState.db.collection('quotes').onSnapshot(function (snap) {
+        var updated = {};
         if (!snap.empty) {
-          var updated = {};
           snap.forEach(function (doc) {
             var d = doc.data() || {};
             d.id = d.id || doc.id;
@@ -2974,9 +3009,19 @@
               updated[localId] = ownerQuotes[localId];
             }
           });
-          ownerQuotes = updated;
-          persistLocalQuotes();
+        } else {
+          updated = Object.assign({}, ownerQuotes);
         }
+        var seededIds = ensureSeedQuotes(updated);
+        seededIds.forEach(function (sid) {
+          if (firebaseState.db && firebaseState.configured) {
+            var payload = JSON.parse(JSON.stringify(updated[sid]));
+            delete payload._localOnly;
+            firebaseState.db.collection('quotes').doc(sid).set(payload, { merge: true }).catch(function () {});
+          }
+        });
+        ownerQuotes = updated;
+        persistLocalQuotes();
         renderQuotesList();
       }, function (err) {
         console.warn('Quotes Firestore listener note:', err);
@@ -3710,6 +3755,7 @@
         var delQ = ownerQuotes[delQid];
         if (delQ && window.confirm('Delete quote "' + (delQ.ref || delQid) + '"?')) {
           delete ownerQuotes[delQid];
+          markSeedQuoteDeleted(delQid);
           persistLocalQuotes();
           renderQuotesList();
           if (firebaseState.db && firebaseState.configured) {

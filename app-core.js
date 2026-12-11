@@ -1157,26 +1157,31 @@
 
         var weeksText = q.estimatedWeeks ? String(q.estimatedWeeks) : '';
         var footerHtml =
-          '<div style="margin-top: 28px; padding-top: 12px; border-top: 1px solid #cbd5e1; text-align: center; font-size: 10.5px; line-height: 1.45; color: #111827; letter-spacing: 0.01em;">' +
-            'COMPANY ADDRESS: H &amp; HR GROUP LTD T/A OLIVE TREE INTERIORS<br/>' +
-            '24 WEST STREET, CROMER, NORFOLK, NR27 9DS TEL: 07777 523987<br/>' +
-            'EMAIL: ENQUIRIES@OTINTERIORS.CO.UK WEB: WWW.OTINTERIORS.CO.UK<br/>' +
-            'COMPANY NUMBER: 17108680 VAT NUMBER: PENDING' +
+          '<div style="margin-top: 28px; padding-top: 10px; border-top: 1.5px solid #C5A059; text-align: center; font-size: 10px; line-height: 1.5; color: #3D4735; letter-spacing: 0.03em;">' +
+            '<strong style="color: #232D1E;">COMPANY ADDRESS:</strong> H &amp; HR GROUP LTD T/A OLIVE TREE INTERIORS<br/>' +
+            '24 WEST STREET, CROMER, NORFOLK, NR27 9DS &bull; TEL: 07777 523987<br/>' +
+            'EMAIL: ENQUIRIES@OTINTERIORS.CO.UK &bull; WEB: WWW.OTINTERIORS.CO.UK<br/>' +
+            'COMPANY NUMBER: 17108680 &bull; VAT NUMBER: PENDING' +
           '</div>';
 
         var headerHtml =
-          '<div style="text-align: center; margin-bottom: 18px;">' +
-            '<h1 style="font-family: Georgia, \'Times New Roman\', serif; font-size: 28px; font-weight: 500; letter-spacing: 0.04em; color: #000; margin: 0;">OLIVE TREE INTERIORS</h1>' +
+          '<div style="display: flex; flex-direction: column; align-items: center; text-align: center; margin-bottom: 18px; padding-bottom: 12px; border-bottom: 2px solid #232D1E; box-shadow: 0 3px 0 0 #fff, 0 4.5px 0 0 #C5A059;">' +
+            '<img src="./logo.png" alt="Olive Tree Interiors Logo" style="width: 56px; height: 56px; border-radius: 9999px; object-fit: cover; border: 2px solid #C5A059; margin-bottom: 8px; background: #fff;" />' +
+            '<h1 style="font-family: Georgia, \'Times New Roman\', serif; font-size: 26px; font-weight: 600; letter-spacing: 0.08em; color: #232D1E; margin: 0;">OLIVE TREE INTERIORS</h1>' +
+            '<p style="font-family: Inter, system-ui, sans-serif; font-size: 9.5px; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: #8A6D3B; margin: 4px 0 0 0;">Bespoke Residential Construction &amp; Interiors &bull; North Norfolk</p>' +
           '</div>';
 
+        var pageWatermarkHtml =
+          '<img src="./logo.png" alt="" aria-hidden="true" style="position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 320px; max-width: 70%; opacity: 0.055; pointer-events: none; z-index: 0; border-radius: 9999px;" />';
+
         var signatureBlockHtml =
-          '<div style="margin-top: 18px; padding-top: 12px; border-top: 1px solid #e2e8f0; break-inside: avoid; page-break-inside: avoid;">' +
+          '<div style="margin-top: 18px; padding-top: 12px; border-top: 1px solid #DFD7C5; break-inside: avoid; page-break-inside: avoid;">' +
             '<p style="margin: 0 0 6px 0;">Yours Sincerely</p>' +
-            '<p style="font-style: italic; font-size: 17px; margin: 0 0 14px 0;">Olive Tree Interiors</p>' +
+            '<p style="font-style: italic; font-size: 18px; color: #232D1E; margin: 0 0 14px 0;">Olive Tree Interiors</p>' +
             (q.signatureImage
-              ? '<div style="margin-top: 10px; padding: 10px; border: 1px solid #cbd5e1; border-radius: 8px; background: #f8fafc; display: inline-block;">' +
-                  '<p style="font-size: 11px; font-weight: 700; margin: 0 0 4px 0;">Client Acceptance &amp; Digital Signature:</p>' +
-                  '<img src="' + escapeHtml(q.signatureImage) + '" alt="Client Digital Signature" style="height: 54px; max-width: 220px; object-fit: contain; background: #fff; border: 1px solid #e2e8f0; padding: 3px;" />' +
+              ? '<div style="margin-top: 10px; padding: 10px 12px; border: 1px solid #C5A059; border-radius: 8px; background: #FAF8F3; display: inline-block;">' +
+                  '<p style="font-size: 11px; font-weight: 700; color: #232D1E; margin: 0 0 4px 0;">Client Acceptance &amp; Digital Signature:</p>' +
+                  '<img src="' + escapeHtml(q.signatureImage) + '" alt="Client Digital Signature" style="height: 54px; max-width: 220px; object-fit: contain; background: #fff; border: 1px solid #DFD7C5; padding: 3px;" />' +
                   '<p style="font-size: 11px; color: #047857; font-weight: 600; margin: 4px 0 0 0;">Digitally signed by ' + escapeHtml(q.signedBy || q.clientName || 'Client') + (q.signedAt ? ' on ' + escapeHtml(q.signedAt) : '') + '</p>' +
                 '</div>'
               : '') +
@@ -1184,63 +1189,71 @@
 
         return (
           '<div class="oti-quote-doc" style="position: relative; font-family: Georgia, \'Times New Roman\', serif; color: #111827; font-size: 13.5px; background: #fff;">' +
-            '<img src="./logo.png" alt="" aria-hidden="true" style="position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 380px; max-width: 75%; opacity: 0.13; pointer-events: none; z-index: 0;" class="hidden print:block" />' +
             '<div style="position: relative; z-index: 1;">' +
               // PAGE 1: COVER LETTER
-              '<div style="page-break-after: always; break-after: page; padding-bottom: 12px;">' +
-                headerHtml +
-                '<div style="margin-bottom: 16px; line-height: 1.45;">' +
-                  '<p style="margin: 0;">Quotation Number: <strong>' + escapeHtml(refText) + '</strong></p>' +
-                  (q.address ? '<p style="margin: 0;">' + escapeHtml(q.address) + '</p>' : '') +
-                  '<p style="margin: 0;">Date: ' + escapeHtml(issuedText) + (q.validUntil ? ' &bull; Valid Until: ' + escapeHtml(formatUKDate(q.validUntil)) : '') + '</p>' +
+              '<div style="position: relative; overflow: hidden; page-break-after: always; break-after: page; padding-bottom: 12px;">' +
+                pageWatermarkHtml +
+                '<div style="position: relative; z-index: 1;">' +
+                  headerHtml +
+                  '<div style="margin-bottom: 16px; padding: 10px 14px; background: #FAF8F3; border: 1px solid #DFD7C5; border-left: 4px solid #232D1E; border-radius: 4px; line-height: 1.55;">' +
+                    '<p style="margin: 0; color: #232D1E;">Quotation Number: <strong>' + escapeHtml(refText) + '</strong></p>' +
+                    (q.address ? '<p style="margin: 0;">Site Address: ' + escapeHtml(q.address) + '</p>' : '') +
+                    '<p style="margin: 0;">Date: ' + escapeHtml(issuedText) + (q.validUntil ? ' &bull; Valid Until: ' + escapeHtml(formatUKDate(q.validUntil)) : '') + '</p>' +
+                  '</div>' +
+                  '<p style="margin: 0 0 14px 0; font-weight: 600; color: #232D1E;">' + escapeHtml(salutation) + '</p>' +
+                  coverHtml +
+                  '<p style="margin: 20px 0 6px 0;">Yours Sincerely</p>' +
+                  '<p style="margin: 0; font-style: italic; font-size: 17px; color: #232D1E;">Olive Tree Interiors</p>' +
+                  footerHtml +
                 '</div>' +
-                '<p style="margin: 0 0 14px 0;">' + escapeHtml(salutation) + '</p>' +
-                coverHtml +
-                '<p style="margin: 20px 0 6px 0;">Yours Sincerely</p>' +
-                '<p style="margin: 0;">Olive Tree Interiors</p>' +
-                footerHtml +
               '</div>' +
 
               // PAGES 2-3: PROJECT SUMMARY & PHOTOS
-              '<div style="page-break-after: always; break-after: page; padding-top: 8px; padding-bottom: 12px;">' +
-                headerHtml +
-                '<p style="text-decoration: underline; margin: 0 0 10px 0;">Project Summary</p>' +
-                (q.title ? '<p style="font-weight: 700; margin: 0 0 10px 0;">' + escapeHtml(q.title) + '</p>' : '') +
-                (q.scope ? '<p style="margin: 0 0 12px 0; line-height: 1.5;">' + escapeHtml(q.scope) + '</p>' : '') +
-                (labourHtml || legacyItemsHtml ? '<p style="font-weight: 700; text-decoration: underline; margin: 0 0 10px 0;">Labour:</p>' + (labourHtml || legacyItemsHtml) : '') +
-                productsHtml +
-                sundriesHtml +
-                photosHtml +
-                footerHtml +
+              '<div style="position: relative; overflow: hidden; page-break-after: always; break-after: page; padding-top: 8px; padding-bottom: 12px;">' +
+                pageWatermarkHtml +
+                '<div style="position: relative; z-index: 1;">' +
+                  headerHtml +
+                  '<p style="font-size: 15px; font-weight: 700; color: #232D1E; border-bottom: 1.5px solid #C5A059; display: inline-block; padding-bottom: 2px; margin: 0 0 10px 0;">Project Summary</p>' +
+                  (q.title ? '<p style="font-weight: 700; color: #232D1E; margin: 0 0 10px 0;">' + escapeHtml(q.title) + '</p>' : '') +
+                  (q.scope ? '<p style="margin: 0 0 12px 0; line-height: 1.5;">' + escapeHtml(q.scope) + '</p>' : '') +
+                  (labourHtml || legacyItemsHtml ? '<p style="font-weight: 700; text-decoration: underline; color: #232D1E; margin: 0 0 10px 0;">Labour:</p>' + (labourHtml || legacyItemsHtml) : '') +
+                  productsHtml +
+                  sundriesHtml +
+                  photosHtml +
+                  footerHtml +
+                '</div>' +
               '</div>' +
 
               // PAGE 4: PRICING, STAGE PAYMENTS & NEXT STEPS
-              '<div style="padding-top: 8px;">' +
-                headerHtml +
-                '<p style="font-weight: 700; margin: 0 0 8px 0;">Your inclusive price</p>' +
-                '<table style="width: 100%; border-collapse: collapse; margin-bottom: 14px;">' +
-                  '<tbody>' +
-                    priceRowsHtml +
-                    '<tr><td colspan="2" style="padding: 6px 0;"></td></tr>' +
-                    '<tr><td style="padding: 4px 0;">Sub Total</td><td style="padding: 4px 0; text-align: right; font-variant-numeric: tabular-nums;">' + formatGBPExact(subTotal) + '</td></tr>' +
-                    '<tr><td style="padding: 4px 0;">VAT' + (q.vatRate ? ' (' + escapeHtml(String(q.vatRate)) + '%)' : '') + '</td><td style="padding: 4px 0; text-align: right; font-variant-numeric: tabular-nums;">' + formatGBPExact(vatAmount) + '</td></tr>' +
-                    '<tr><td style="padding: 6px 0; font-weight: 700;">Total Price including VAT</td><td style="padding: 6px 0; text-align: right; font-weight: 700; font-variant-numeric: tabular-nums;">' + formatGBPExact(grandTotal) + '</td></tr>' +
-                    (stageRowsHtml ? '<tr><td colspan="2" style="padding: 8px 0;"></td></tr>' + stageRowsHtml : '') +
-                    (weeksText ? '<tr><td colspan="2" style="padding: 8px 0;"></td></tr><tr><td style="padding: 4px 0;">Estimated time for completion of work (weeks)</td><td style="padding: 4px 0; text-align: right;">' + escapeHtml(weeksText) + '</td></tr>' : '') +
-                  '</tbody>' +
-                '</table>' +
+              '<div style="position: relative; overflow: hidden; padding-top: 8px;">' +
+                pageWatermarkHtml +
+                '<div style="position: relative; z-index: 1;">' +
+                  headerHtml +
+                  '<p style="font-size: 15px; font-weight: 700; color: #232D1E; border-bottom: 1.5px solid #C5A059; display: inline-block; padding-bottom: 2px; margin: 0 0 10px 0;">Your inclusive price</p>' +
+                  '<table style="width: 100%; border-collapse: collapse; margin-bottom: 14px;">' +
+                    '<tbody>' +
+                      priceRowsHtml +
+                      '<tr><td colspan="2" style="padding: 4px 0;"></td></tr>' +
+                      '<tr style="border-top: 1px solid #DFD7C5;"><td style="padding: 5px 0;">Sub Total</td><td style="padding: 5px 0; text-align: right; font-variant-numeric: tabular-nums;">' + formatGBPExact(subTotal) + '</td></tr>' +
+                      '<tr><td style="padding: 4px 0;">VAT' + (q.vatRate ? ' (' + escapeHtml(String(q.vatRate)) + '%)' : '') + '</td><td style="padding: 4px 0; text-align: right; font-variant-numeric: tabular-nums;">' + formatGBPExact(vatAmount) + '</td></tr>' +
+                      '<tr style="background: #FAF8F3; border-top: 2px solid #232D1E; border-bottom: 2px solid #232D1E;"><td style="padding: 8px 6px; font-weight: 700; color: #232D1E;">Total Price including VAT</td><td style="padding: 8px 6px; text-align: right; font-weight: 700; color: #232D1E; font-variant-numeric: tabular-nums;">' + formatGBPExact(grandTotal) + '</td></tr>' +
+                      (stageRowsHtml ? '<tr><td colspan="2" style="padding: 8px 0;"></td></tr>' + stageRowsHtml : '') +
+                      (weeksText ? '<tr><td colspan="2" style="padding: 6px 0;"></td></tr><tr style="border-top: 1px solid #EFE9DC;"><td style="padding: 5px 0; font-weight: 600;">Estimated time for completion of work (weeks)</td><td style="padding: 5px 0; text-align: right; font-weight: 700; color: #232D1E;">' + escapeHtml(weeksText) + '</td></tr>' : '') +
+                    '</tbody>' +
+                  '</table>' +
 
-                '<div style="margin-top: 18px; break-inside: avoid; page-break-inside: avoid;">' +
-                  '<p style="font-weight: 700; margin: 0 0 10px 0;">What do I do next?</p>' +
-                  '<p style="margin: 0 0 10px 0; line-height: 1.5;">If you are happy to proceed, simply register your acceptance via email, telephone, or digital signature and we shall secure your start date.</p>' +
-                  '<p style="margin: 0 0 10px 0; line-height: 1.5;">We shall send you an invoice for your deposit as well as a contract giving your start date and stage payments if needed.</p>' +
-                  '<p style="margin: 0 0 10px 0; line-height: 1.5;">Remember your job reference number is <strong>' + escapeHtml(refText) + '</strong>, and all quotes are valid for 30 days.</p>' +
+                  '<div style="margin-top: 18px; break-inside: avoid; page-break-inside: avoid;">' +
+                    '<p style="font-weight: 700; color: #232D1E; margin: 0 0 10px 0;">What do I do next?</p>' +
+                    '<p style="margin: 0 0 10px 0; line-height: 1.5;">If you are happy to proceed, simply register your acceptance via email, telephone, or digital signature and we shall secure your start date.</p>' +
+                    '<p style="margin: 0 0 10px 0; line-height: 1.5;">We shall send you an invoice for your deposit as well as a contract giving your start date and stage payments if needed.</p>' +
+                    '<p style="margin: 0 0 10px 0; line-height: 1.5;">Remember your job reference number is <strong>' + escapeHtml(refText) + '</strong>, and all quotes are valid for 30 days.</p>' +
+                  '</div>' +
+
+                  (q.notes ? '<div style="margin-top: 12px; font-size: 12px; color: #374151; white-space: pre-line; line-height: 1.45;">' + escapeHtml(q.notes) + '</div>' : '') +
+
+                  signatureBlockHtml +
+                  footerHtml +
                 '</div>' +
-
-                (q.notes ? '<div style="margin-top: 12px; font-size: 12px; color: #374151; white-space: pre-line; line-height: 1.45;">' + escapeHtml(q.notes) + '</div>' : '') +
-
-                signatureBlockHtml +
-                footerHtml +
               '</div>' +
             '</div>' +
           '</div>'

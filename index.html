@@ -1873,11 +1873,19 @@
       } else if (action === 'confirm-bacs') {
         var projBacs = getCurrentProject();
         if (!projBacs) return;
-        var payItem = (projBacs.payments || []).find(function (p) { return p.id === trigger.dataset.payId; });
+        var payList = Array.isArray(projBacs.payments) ? projBacs.payments : [];
+        var payIdx = payList.findIndex(function (p) { return p.id === trigger.dataset.payId; });
+        var payItem = payIdx >= 0 ? payList[payIdx] : null;
         if (payItem && payItem.status !== 'Paid') {
           var bacsTime = getNowTime24();
           payItem.status = 'Paid';
           payItem.paidAt = 'Today, ' + bacsTime;
+          if (typeof OTI.getStageForPayment === 'function') {
+            var targetStageNum = OTI.getStageForPayment(projBacs, payItem, payIdx, payList.length);
+            projBacs.activeStage = Math.max(Number(projBacs.activeStage) || 1, targetStageNum);
+          }
+          var allPaid = payList.length > 0 && payList.every(function (p) { return p.status === 'Paid'; });
+          if (allPaid) projBacs.progress = 100;
           if (!Array.isArray(projBacs.messages)) projBacs.messages = [];
           projBacs.messages.push({
             id: 'm-' + Date.now(),

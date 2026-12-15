@@ -364,11 +364,23 @@
           if (firebaseState.assignedProjectId && projects[firebaseState.assignedProjectId]) {
             allowed[firebaseState.assignedProjectId] = true;
           }
+          if (Array.isArray(firebaseState.assignedProjectIds)) {
+            firebaseState.assignedProjectIds.forEach(function (apid) {
+              if (apid && projects[apid]) allowed[apid] = true;
+            });
+          }
           (profiles.clients || []).forEach(function (c) {
             var matchEmail = c.email && c.email.toLowerCase() === emailLower;
             var matchUid = c.authUid && c.authUid === uid;
-            if ((matchEmail || matchUid) && c.projectId && projects[c.projectId]) {
-              allowed[c.projectId] = true;
+            if (matchEmail || matchUid) {
+              if (c.projectId && projects[c.projectId]) {
+                allowed[c.projectId] = true;
+              }
+              if (Array.isArray(c.projectIds)) {
+                c.projectIds.forEach(function (pid) {
+                  if (pid && projects[pid]) allowed[pid] = true;
+                });
+              }
             }
           });
           activeKeys.forEach(function (k) {
@@ -552,6 +564,7 @@
       function loadUserRole(user) {
         if (!user) {
           firebaseState.assignedProjectId = '';
+          firebaseState.assignedProjectIds = [];
           return Promise.resolve('client');
         }
         var emailLower = (user.email || '').toLowerCase();
@@ -560,6 +573,7 @@
         var userRef = firebaseState.db.collection('users').doc(user.uid);
         if (isDesignatedOwner) {
           firebaseState.assignedProjectId = '';
+          firebaseState.assignedProjectIds = [];
           userRef.set({
             email: user.email || '',
             displayName: user.displayName || 'Chris (Owner)',
@@ -587,6 +601,7 @@
           if (doc.exists && doc.data().role) {
             var docData = doc.data();
             firebaseState.assignedProjectId = docData.projectId || '';
+            firebaseState.assignedProjectIds = Array.isArray(docData.projectIds) ? docData.projectIds : [];
             if (isListedBuilder && docData.role !== 'builder' && docData.role !== 'owner') {
               userRef.set({ role: 'builder' }, { merge: true }).catch(function () {});
               return 'builder';

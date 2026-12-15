@@ -714,6 +714,7 @@
             <span id="lightbox-counter" class="text-xs text-slate-400"></span>
           </div>
           <p id="lightbox-caption" class="text-sm sm:text-base font-medium text-slate-900"></p>
+          <p id="lightbox-notes" class="hidden mt-1.5 text-xs sm:text-sm text-slate-600 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 whitespace-pre-line leading-relaxed"></p>
         </div>
         <button type="button" data-action="close-lightbox" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-800 self-end sm:self-center shrink-0">
           Close Lightbox
@@ -1239,6 +1240,7 @@
         }
 
         grid.innerHTML = list.map(function (photo) {
+          var photoNotes = photo.quoteText || photo.notes || photo.note || '';
           return (
             '<article data-action="open-lightbox" data-photo-id="' + escapeHtml(photo.id) + '" class="group bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs hover:shadow-md hover:border-amber-400 transition-all cursor-pointer flex flex-col">' +
               '<div class="relative h-52 bg-slate-900 overflow-hidden">' +
@@ -1251,7 +1253,10 @@
                 '</span>' +
               '</div>' +
               '<div class="p-4 flex-1 flex flex-col justify-between gap-2">' +
-                '<p class="text-xs sm:text-sm font-medium text-slate-800 leading-relaxed">' + escapeHtml(photo.caption) + '</p>' +
+                '<div class="space-y-1.5">' +
+                  '<p class="text-xs sm:text-sm font-medium text-slate-800 leading-relaxed">' + escapeHtml(photo.caption) + '</p>' +
+                  (photoNotes ? '<p class="text-xs text-slate-600 bg-slate-50 border border-slate-200/80 rounded-xl px-2.5 py-1.5 whitespace-pre-line leading-relaxed">' + escapeHtml(photoNotes) + '</p>' : '') +
+                '</div>' +
                 '<div class="flex items-center justify-between pt-2 border-t border-slate-100 text-[11px] text-slate-400">' +
                   '<span>Uploaded by ' + escapeHtml(getSiteLead(proj).name) + '</span>' +
                   '<span class="font-medium text-slate-500">' + escapeHtml(photo.date) + '</span>' +
@@ -1503,6 +1508,12 @@
         document.getElementById('lightbox-date').textContent = photo.date;
         document.getElementById('lightbox-counter').textContent = 'Photo ' + (appState.lightboxIndex + 1) + ' of ' + proj.photos.length;
         document.getElementById('lightbox-caption').textContent = photo.caption;
+        var notesEl = document.getElementById('lightbox-notes');
+        var photoNotes = photo.quoteText || photo.notes || photo.note || '';
+        if (notesEl) {
+          notesEl.textContent = photoNotes;
+          notesEl.classList.toggle('hidden', !photoNotes);
+        }
       }
 
       var activeDocForPdf = null;
@@ -1785,7 +1796,7 @@
         appState.photoFilter = trigger.dataset.filter;
         updateFilterPills('photo-filter-bar', appState.photoFilter);
         renderPhotos(getCurrentProject());
-      } else if (action === 'open-photo') {
+      } else if (action === 'open-photo' || action === 'open-lightbox') {
         openLightbox(trigger.dataset.photoId);
       } else if (action === 'lightbox-prev') {
         if (appState.lightboxList.length > 0) {
@@ -1797,7 +1808,7 @@
           appState.lightboxIndex = (appState.lightboxIndex + 1) % appState.lightboxList.length;
           refreshLightbox();
         }
-      } else if (action === 'close-photo-modal') {
+      } else if (action === 'close-photo-modal' || action === 'close-lightbox') {
         document.getElementById('photo-modal').classList.add('hidden');
       } else if (action === 'filter-docs') {
         appState.docFilter = trigger.dataset.filter;

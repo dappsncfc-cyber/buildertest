@@ -2408,6 +2408,8 @@
                     id: ph.id || ('p-' + Date.now() + '-' + idx),
                     phase: 'Quote / Survey',
                     caption: ph.caption || 'Survey / Reference Photo',
+                    quoteText: ph.quoteText || '',
+                    notes: ph.quoteText || ph.notes || '',
                     date: 'Today, ' + getNowTime24(),
                     url: ph.url,
                     storagePath: ph.storagePath || ''

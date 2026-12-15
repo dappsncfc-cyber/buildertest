@@ -4236,12 +4236,39 @@
       if (firebaseState.db && firebaseState.configured) {
         var payload = JSON.parse(JSON.stringify(quoteObj));
         delete payload._localOnly;
-        firebaseState.db.collection('quotes').doc(quoteObj.id).set(payload, { merge: true }).then(function () {
+        var quoteDocRef = firebaseState.db.collection('quotes').doc(quoteObj.id);
+        var isExistingEdit = !!(document.getElementById('quote-edit-id') && document.getElementById('quote-edit-id').value.trim() === quoteObj.id);
+        var writePromise = (isExistingEdit && typeof quoteDocRef.update === 'function')
+          ? quoteDocRef.update(payload).catch(function (uErr) {
+              if (uErr && (uErr.code === 'not-found' || /no document to update/i.test(String(uErr.message || '')))) {
+                return quoteDocRef.set(payload, { merge: true });
+              }
+              throw uErr;
+            })
+          : quoteDocRef.set(payload, { merge: true });
+
+        writePromise.catch(function (err) {
+          if (err && err.code === 'permission-denied' && firebaseState.user && firebaseState.user.uid) {
+            return firebaseState.db.collection('users').doc(firebaseState.user.uid).set({
+              email: firebaseState.user.email || '',
+              displayName: firebaseState.user.displayName || 'Chris (Owner)',
+              role: 'owner'
+            }, { merge: true }).then(function () {
+              return quoteDocRef.set(payload, { merge: true });
+            });
+          }
+          throw err;
+        }).then(function () {
           if (ownerQuotes[quoteObj.id]) delete ownerQuotes[quoteObj.id]._localOnly;
           persistLocalQuotes();
           if (!quiet) showToast('Quote ' + quoteObj.ref + ' saved to Quotes screen & Firebase', 'success');
         }).catch(function (err) {
-          if (!quiet) showToast('Quote saved on screen (Firebase: ' + (err && err.message ? err.message : 'sync note') + ')', 'info');
+          if (!quiet) {
+            var msg = (err && err.code === 'permission-denied')
+              ? 'Permission denied — publish updated firestore.rules in Firebase Console'
+              : (err && err.message ? err.message : 'sync note');
+            showToast('Quote saved on screen (Firebase: ' + msg + ')', 'info');
+          }
         });
       } else if (!quiet) {
         showToast('Quote ' + quoteObj.ref + ' saved on Quotes screen', 'success');

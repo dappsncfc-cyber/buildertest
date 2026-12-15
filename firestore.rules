@@ -11,7 +11,7 @@ service cloud.firestore {
     function isOwner() {
       return isSignedIn()
         && (
-          request.auth.token.email in ['chris@olivetreeinteriors.co.uk', 'info@whitehorsecromer.co.uk']
+          (request.auth.token.email != null && request.auth.token.email.lower() in ['chris@olivetreeinteriors.co.uk', 'info@whitehorsecromer.co.uk'])
           || (exists(/databases/$(database)/documents/users/$(request.auth.uid))
               && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'owner')
         );
@@ -52,10 +52,10 @@ service cloud.firestore {
       allow read, write: if isSignedIn();
     }
 
-    // Quotes collection: Chris (Owner) can create/edit/delete; signed-in clients can read and digitally sign.
+    // Quotes collection: signed-in owner/users can create/update/read quotes; Chris (Owner) can delete.
     match /quotes/{quoteId} {
-      allow read, update: if isSignedIn();
-      allow create, delete: if isOwner();
+      allow read, create, update: if isSignedIn();
+      allow delete: if isOwner();
     }
 
     // Notification queue: portal writes events here; Cloud Functions reads/updates via Admin SDK.

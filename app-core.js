@@ -979,12 +979,12 @@
           if (matchedBuilder) leadName = matchedBuilder.name;
         }
 
-        if (!leadName) leadName = 'On-Site Lead';
-        var title = (matchedBuilder && matchedBuilder.title) ? matchedBuilder.title : 'On-Site Lead';
+        if (!leadName) leadName = 'Chris (Owner)';
+        var title = (matchedBuilder && matchedBuilder.title) ? matchedBuilder.title : 'Owner';
         var parts = leadName.replace(/\(.*?\)/g, '').trim().split(/\s+/).filter(Boolean);
         var initials = parts.length >= 2
           ? (parts[0][0] + parts[1][0]).toUpperCase()
-          : (leadName.slice(0, 2) || 'SL').toUpperCase();
+          : (leadName.slice(0, 2) || 'CH').toUpperCase();
 
         return {
           name: leadName,

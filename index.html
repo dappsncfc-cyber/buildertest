@@ -574,11 +574,11 @@
             <div class="bg-slate-900 text-white px-4 py-3.5 flex items-center justify-between">
               <div class="flex items-center gap-3">
                 <div class="relative">
-                  <div id="chat-header-initials" class="w-9 h-9 rounded-full bg-amber-700 text-white font-bold text-xs flex items-center justify-center">SL</div>
+                  <div id="chat-header-initials" class="w-9 h-9 rounded-full bg-amber-700 text-white font-bold text-xs flex items-center justify-center">CH</div>
                   <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 ring-2 ring-slate-900 absolute bottom-0 right-0"></span>
                 </div>
                 <div>
-                  <h4 id="chat-header-title" class="font-bold text-sm">On-Site Lead • Today</h4>
+                  <h4 id="chat-header-title" class="font-bold text-sm">Chris (Owner) • Owner</h4>
                   <p class="text-[11px] text-emerald-300">Online • Direct Project Thread</p>
                 </div>
               </div>
@@ -1664,9 +1664,10 @@
         });
         savePersistedState();
         renderClientChat(proj);
+        var hasAssignedBuilder = (Array.isArray(proj.assignedBuilders) && proj.assignedBuilders.length > 0) || !!(proj.siteLeadName && String(proj.siteLeadName).trim());
         queueNotification(
           'chat',
-          senderRole === 'builder' ? 'client' : 'builder',
+          senderRole === 'builder' ? 'client' : (hasAssignedBuilder ? 'builder' : 'owner'),
           (senderRole === 'builder' ? siteLead.name : proj.clientName) + ' — ' + proj.address,
           text
         );

@@ -1121,7 +1121,10 @@
       var profiles = OTI.getProfiles();
       var totals = getContractTotals(proj);
       var projectStages = OTI.getProjectStages(proj);
-      var activeStageObj = projectStages.find(function (s) { return s.num === proj.activeStage; }) || projectStages[0];
+      var heroPct = Math.max(0, Math.min(100, Number(proj.progress !== undefined ? proj.progress : 0)));
+      var progressStageNum = typeof OTI.getStageForProgress === 'function' ? OTI.getStageForProgress(proj, heroPct) : (Number(proj.activeStage) || 1);
+      var effectiveStageNum = Math.max(Number(proj.activeStage) || 1, progressStageNum);
+      var activeStageObj = projectStages.find(function (s) { return s.num === effectiveStageNum; }) || projectStages[0];
       var siteLead = getSiteLead(proj);
 
       var headerContext = document.getElementById('header-context-label');
@@ -1135,7 +1138,9 @@
       var headerInitials = document.getElementById('header-site-lead-initials');
       if (headerInitials) headerInitials.textContent = siteLead.initials;
 
-      document.getElementById('hero-stage-pill').textContent = 'Stage ' + activeStageObj.num + ': ' + activeStageObj.label;
+      document.getElementById('hero-stage-pill').textContent = heroPct >= 100
+        ? ('Stage ' + activeStageObj.num + ': ' + activeStageObj.label + ' • Completed')
+        : ('Stage ' + activeStageObj.num + ': ' + activeStageObj.label);
       document.getElementById('hero-title').textContent = proj.title;
       var assignedIds = Array.isArray(proj.assignedBuilders) ? proj.assignedBuilders : [];
       var assignedNames = assignedIds.map(function (bid) {
@@ -1153,7 +1158,6 @@
         '<span>•</span>' +
         '<span><strong>Team:</strong> ' + escapeHtml(teamLabel) + '</span>';
 
-      var heroPct = Math.max(0, Math.min(100, Number(proj.progress !== undefined ? proj.progress : 0)));
       document.getElementById('hero-progress-pct').textContent = heroPct + '%';
       document.getElementById('hero-progress-bar').style.width = heroPct + '%';
       document.getElementById('hero-contract-sum').textContent = formatGBP(totals.totalGross) + ' inc. VAT';
@@ -1198,9 +1202,13 @@
       function renderRoadmap(proj) {
         var container = document.getElementById('build-roadmap-stepper');
         var projectStages = OTI.getProjectStages(proj);
+        var pctVal = Math.max(0, Math.min(100, Number(proj.progress !== undefined ? proj.progress : 0)));
+        var progressStageNum = typeof OTI.getStageForProgress === 'function' ? OTI.getStageForProgress(proj, pctVal) : (Number(proj.activeStage) || 1);
+        var effectiveStage = Math.max(Number(proj.activeStage) || 1, progressStageNum);
+        var isAllComplete = pctVal >= 100;
         container.innerHTML = projectStages.map(function (stage) {
-          var isDone = stage.num < proj.activeStage;
-          var isCurrent = stage.num === proj.activeStage;
+          var isDone = isAllComplete || stage.num < effectiveStage;
+          var isCurrent = !isAllComplete && stage.num === effectiveStage;
           var cardClass = 'min-w-[142px] sm:min-w-0 shrink-0 snap-start rounded-xl p-2.5 sm:p-3 border text-xs transition-all ';
           var badgeHtml = '';
 

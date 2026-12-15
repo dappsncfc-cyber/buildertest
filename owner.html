@@ -2543,6 +2543,12 @@
 
           document.getElementById('owner-proj-progress').addEventListener('input', function (e) {
             document.getElementById('owner-proj-progress-display').textContent = e.target.value + '%';
+            var editId = (document.getElementById('owner-proj-edit-id') ? document.getElementById('owner-proj-edit-id').value.trim() : '');
+            var projects = OTI.getProjects();
+            var stageSource = (editId && projects[editId]) ? projects[editId] : (Array.isArray(builderStageDrafts) && builderStageDrafts.some(function (s) { return s && s.label && s.label.trim(); }) ? builderStageDrafts.map(function (s, i) { return { num: i + 1, label: s.label.trim() }; }) : null);
+            var nextStage = OTI.getStageForProgress(stageSource, e.target.value);
+            var stageSel = document.getElementById('owner-proj-stage');
+            if (stageSel) stageSel.value = String(nextStage);
           });
           document.getElementById('owner-proj-progress').addEventListener('change', function (e) {
             var editId = (document.getElementById('owner-proj-edit-id') ? document.getElementById('owner-proj-edit-id').value.trim() : '');
@@ -2551,10 +2557,14 @@
               var val = parseInt(e.target.value, 10);
               if (!isNaN(val)) {
                 projects[editId].progress = Math.max(0, Math.min(100, val));
+                projects[editId].activeStage = OTI.getStageForProgress(projects[editId], projects[editId].progress);
+                var stageSel = document.getElementById('owner-proj-stage');
+                if (stageSel) stageSel.value = String(projects[editId].activeStage);
                 projects[editId].lastUpdated = 'Today, ' + getNowTime24();
                 savePersistedState(editId);
                 renderOwnerConsole();
-                showToast('Updated project progress to ' + projects[editId].progress + '%', 'success');
+                renderOwnerHeader();
+                showToast('Updated project progress to ' + projects[editId].progress + '% (Stage ' + projects[editId].activeStage + ')', 'success');
               }
             }
           });

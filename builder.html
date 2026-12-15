@@ -961,6 +961,17 @@
 
           document.getElementById('admin-progress-slider').addEventListener('input', function (e) {
             document.getElementById('admin-progress-display').textContent = e.target.value + '%';
+            var curProj = getCurrentProject();
+            if (curProj && typeof OTI.getStageForProgress === 'function') {
+              var nextStageNum = OTI.getStageForProgress(curProj, e.target.value);
+              var stageSel = document.getElementById('admin-stage-select');
+              var stageLbl = document.getElementById('admin-stage-label-input');
+              if (stageSel) stageSel.value = String(nextStageNum);
+              if (stageLbl) {
+                var stObj = OTI.getProjectStages(curProj).find(function (s) { return s.num === nextStageNum; });
+                if (stObj) stageLbl.value = stObj.label;
+              }
+            }
           });
 
           // Admin Variation Net Amount Live 20% VAT Preview

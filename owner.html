@@ -2238,6 +2238,32 @@
             }
           });
 
+          function syncClientDetailsToProject(proj, newName, newEmail, oldName) {
+            if (!proj || !newName) return;
+            var prevName = String(oldName || proj.clientName || '').trim();
+            proj.clientName = newName;
+            if (newEmail !== undefined) proj.clientEmail = newEmail;
+            if (Array.isArray(proj.messages)) {
+              proj.messages.forEach(function (m) {
+                if (!m) return;
+                if (m.sender === 'client') {
+                  m.senderName = newName;
+                }
+                if (prevName && prevName !== newName && m.text && m.text.indexOf(prevName) !== -1) {
+                  m.text = m.text.split(prevName).join(newName);
+                }
+              });
+            }
+            if (Array.isArray(proj.documents) && prevName && prevName !== newName) {
+              proj.documents.forEach(function (d) {
+                if (d && d.summary && d.summary.indexOf(prevName) !== -1) {
+                  d.summary = d.summary.split(prevName).join(newName);
+                }
+              });
+            }
+            proj.lastUpdated = 'Today, ' + getNowTime24();
+          }
+
           // Owner Console: Save Client Profile
           document.getElementById('owner-client-form').addEventListener('submit', function (e) {
         var projects = OTI.getProjects();
@@ -2267,6 +2293,17 @@
             } else {
               profiles.clients.unshift(cData);
               showToast('Added client profile: ' + cData.name, 'success');
+            }
+            if (cData.projectId && projects[cData.projectId]) {
+              syncClientDetailsToProject(projects[cData.projectId], cData.name, cData.email, existingC ? existingC.name : projects[cData.projectId].clientName);
+              savePersistedState(cData.projectId);
+            }
+            if (cData.authUid && firebaseState.db) {
+              firebaseState.db.collection('users').doc(cData.authUid).set({
+                projectId: cData.projectId || '',
+                displayName: cData.name,
+                email: cData.email
+              }, { merge: true }).catch(function () {});
             }
             document.getElementById('owner-client-form').reset();
             document.getElementById('owner-client-id').value = '';
@@ -2587,10 +2624,22 @@
                 if (prev && prev.ref) pm.ref = prev.ref;
                 return pm;
               });
+              var prevClientName = existing.clientName || '';
+              var linkedCliEdit = linkedClientId
+                ? profiles.clients.find(function (c) { return c.id === linkedClientId; })
+                : null;
+              var nextClientEmail = linkedCliEdit ? (linkedCliEdit.email || '') : (existing.clientEmail || '');
               existing.title = title;
               existing.address = address;
               existing.postcode = postcode || existing.postcode || 'NR27';
-              existing.clientName = clientName;
+              syncClientDetailsToProject(existing, clientName, nextClientEmail, prevClientName);
+              if (linkedCliEdit) {
+                linkedCliEdit.projectId = editId;
+                savePersistedProfiles();
+                if (linkedCliEdit.authUid && firebaseState.db) {
+                  firebaseState.db.collection('users').doc(linkedCliEdit.authUid).set({ projectId: editId }, { merge: true }).catch(function () {});
+                }
+              }
               existing.ref = customRef || existing.ref;
               existing.targetHandover = targetHandover || existing.targetHandover;
               existing.baseContractNet = baseNet;

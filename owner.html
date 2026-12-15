@@ -3152,6 +3152,16 @@
       if (badgeEl) badgeEl.textContent = 'Total: ' + OTI.formatGBPExact(t.grandTotal) + ' inc. VAT';
     }
 
+    var LABOUR_AREA_PRESETS = [
+      'Strip out and Preparation.',
+      'Kitchen.',
+      'Bathroom.',
+      'Other downstairs areas.',
+      'Stairs and bedrooms.',
+      'Whole House.',
+      'Outside.'
+    ];
+
     function renderQuoteLabourSections() {
       var container = document.getElementById('quote-labour-sections-list');
       if (!container) return;
@@ -3160,10 +3170,18 @@
         return;
       }
       container.innerHTML = quoteLabourSectionDrafts.map(function (sec, idx) {
+        var currentArea = String(sec.area || '').trim();
+        var isPreset = !sec._customMode && LABOUR_AREA_PRESETS.indexOf(currentArea) !== -1;
+        var optionsHtml = LABOUR_AREA_PRESETS.map(function (preset) {
+          return '<option value="' + escapeHtml(preset) + '"' + (isPreset && currentArea === preset ? ' selected' : '') + '>' + escapeHtml(preset) + '</option>';
+        }).join('') + '<option value="__custom__"' + (!isPreset ? ' selected' : '') + '>Custom / Free Format...</option>';
         return (
           '<div class="border border-slate-200 rounded-xl p-2.5 bg-slate-50/70 space-y-1.5">' +
-            '<div class="flex items-center gap-2">' +
-              '<input type="text" data-qlabour-idx="' + idx + '" data-qlabour-field="area" value="' + escapeHtml(sec.area || '') + '" placeholder="Area heading (e.g. Strip out and Preparation. / Kitchen. / Bathroom.)" class="flex-1 min-w-0 bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-slate-900 focus:outline-none focus:border-amber-500" />' +
+            '<div class="flex flex-wrap items-center gap-2">' +
+              '<select data-qlabour-idx="' + idx + '" data-qlabour-field="areaSelect" aria-label="Labour section title" class="flex-1 min-w-[200px] bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-slate-900 focus:outline-none focus:border-amber-500">' +
+                optionsHtml +
+              '</select>' +
+              '<input type="text" data-qlabour-idx="' + idx + '" data-qlabour-field="area" value="' + escapeHtml(sec.area || '') + '" placeholder="Enter custom labour area title..." class="' + (isPreset ? 'hidden ' : '') + 'flex-1 min-w-[200px] bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-slate-900 focus:outline-none focus:border-amber-500" />' +
               '<button type="button" data-action="remove-quote-labour-section" data-qlabour-idx="' + idx + '" title="Remove area" class="px-2 py-1 rounded-lg border border-rose-200 hover:bg-rose-50 text-xs font-bold text-rose-700">&times;</button>' +
             '</div>' +
             '<textarea rows="3" data-qlabour-idx="' + idx + '" data-qlabour-field="details" placeholder="Tasks for this area (one per line)..." class="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs text-slate-800 focus:outline-none focus:border-amber-500">' + escapeHtml(sec.details || '') + '</textarea>' +
@@ -3332,6 +3350,9 @@
       quoteStagePaymentDrafts = [
         { label: 'Stage payment 1 (15% deposit payment to secure date)', amount: 0 },
         { label: 'Stage Payment 2 (15% after ripping out)', amount: 0 },
+        { label: 'Stage Payment 3 (First fix Plumbing electrics)', amount: 0 },
+        { label: 'Stage Payment 4 (Property ready for decoration)', amount: 0 },
+        { label: 'Stage Payment 5 (Fix of bathroom and kitchen)', amount: 0 },
         { label: 'Final Payment (Due on completion of works)', amount: 0 }
       ];
       quoteItemDrafts = [];
@@ -3598,8 +3619,27 @@
       quoteLabourListEl.addEventListener('input', function (e) {
         var idx = parseInt(e.target.dataset.qlabourIdx, 10);
         var field = e.target.dataset.qlabourField;
-        if (isNaN(idx) || !field || !quoteLabourSectionDrafts[idx]) return;
+        if (isNaN(idx) || !field || field === 'areaSelect' || !quoteLabourSectionDrafts[idx]) return;
         quoteLabourSectionDrafts[idx][field] = e.target.value;
+        if (field === 'area') quoteLabourSectionDrafts[idx]._customMode = true;
+      });
+      quoteLabourListEl.addEventListener('change', function (e) {
+        var idx = parseInt(e.target.dataset.qlabourIdx, 10);
+        var field = e.target.dataset.qlabourField;
+        if (isNaN(idx) || field !== 'areaSelect' || !quoteLabourSectionDrafts[idx]) return;
+        if (e.target.value === '__custom__') {
+          quoteLabourSectionDrafts[idx]._customMode = true;
+          if (LABOUR_AREA_PRESETS.indexOf(String(quoteLabourSectionDrafts[idx].area || '').trim()) !== -1) {
+            quoteLabourSectionDrafts[idx].area = '';
+          }
+          renderQuoteLabourSections();
+          var customInput = quoteLabourListEl.querySelector('input[data-qlabour-idx="' + idx + '"][data-qlabour-field="area"]');
+          if (customInput) customInput.focus();
+        } else {
+          quoteLabourSectionDrafts[idx]._customMode = false;
+          quoteLabourSectionDrafts[idx].area = e.target.value;
+          renderQuoteLabourSections();
+        }
       });
     }
 
@@ -3783,7 +3823,13 @@
         resetQuoteForm();
         document.getElementById('owner-quote-builder-section').scrollIntoView({ behavior: 'smooth', block: 'start' });
       } else if (act === 'add-quote-labour-section') {
-        quoteLabourSectionDrafts.push({ area: '', details: '' });
+        var usedAreas = quoteLabourSectionDrafts.map(function (s) { return String(s.area || '').trim(); });
+        var nextPreset = LABOUR_AREA_PRESETS.find(function (p) { return usedAreas.indexOf(p) === -1; });
+        if (nextPreset) {
+          quoteLabourSectionDrafts.push({ area: nextPreset, details: '' });
+        } else {
+          quoteLabourSectionDrafts.push({ area: '', details: '', _customMode: true });
+        }
         renderQuoteLabourSections();
       } else if (act === 'remove-quote-labour-section') {
         var lIdx = parseInt(trig.dataset.qlabourIdx, 10);

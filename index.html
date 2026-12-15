@@ -1151,8 +1151,9 @@
         '<span>•</span>' +
         '<span><strong>Team:</strong> ' + escapeHtml(teamLabel) + '</span>';
 
-      document.getElementById('hero-progress-pct').textContent = proj.progress + '%';
-      document.getElementById('hero-progress-bar').style.width = proj.progress + '%';
+      var heroPct = Math.max(0, Math.min(100, Number(proj.progress !== undefined ? proj.progress : 0)));
+      document.getElementById('hero-progress-pct').textContent = heroPct + '%';
+      document.getElementById('hero-progress-bar').style.width = heroPct + '%';
       document.getElementById('hero-contract-sum').textContent = formatGBP(totals.totalGross) + ' inc. VAT';
       document.getElementById('hero-handover-text').textContent = 'Target Handover: ' + proj.targetHandover;
 
@@ -2120,6 +2121,17 @@
 
     window.onOtiRoleGuard = applyClientGuard;
     window.onOtiRender = renderClientPortal;
+    window.addEventListener('storage', function (e) {
+      if (e && e.key === 'whb_client_portal_mvp_v2' && e.newValue) {
+        try {
+          var parsed = JSON.parse(e.newValue);
+          if (parsed && typeof parsed === 'object') {
+            OTI.setProjects(parsed);
+            OTI.renderAll();
+          }
+        } catch (err) {}
+      }
+    });
     OTI.initSharedUI();
     applyClientGuard(firebaseState.userRole);
     OTI.renderAll();

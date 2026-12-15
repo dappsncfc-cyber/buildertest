@@ -1702,6 +1702,14 @@
                 summary: 'Uploaded directly by ' + proj.clientName + ' into the Olive Tree Interiors Client Portal.',
                 financials: 'Contract Ref: ' + proj.ref + ' • Shared immediately with ' + getSiteLead(proj).name
               });
+              if (!Array.isArray(proj.messages)) proj.messages = [];
+              proj.messages.push({
+                id: 'm-client-doc-' + Date.now(),
+                sender: 'client',
+                senderName: proj.clientName || 'Client',
+                text: 'Uploaded document "' + file.name + '" to the Documents tab for Olive Tree Interiors to review.',
+                time: getNowTime24()
+              });
               savePersistedState(proj.id);
               renderAll();
               queueNotification('document', 'builder', 'Document Uploaded — ' + proj.address, proj.clientName + ' uploaded "' + file.name + '"');

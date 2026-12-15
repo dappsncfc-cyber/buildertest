@@ -3873,6 +3873,7 @@
         id: qid,
         ref: resolvedRef,
         status: document.getElementById('quote-status').value || 'Draft',
+        clientId: (document.getElementById('quote-client-select') || {}).value || '',
         clientName: (document.getElementById('quote-client-name').value || '').trim() || 'Prospective Client',
         clientEmail: (document.getElementById('quote-client-email').value || '').trim(),
         clientPhone: (document.getElementById('quote-client-phone').value || '').trim(),
@@ -3927,6 +3928,17 @@
       document.getElementById('quote-submit-btn').textContent = 'Update Quote in Firebase';
       document.getElementById('quote-ref').value = q.ref || '';
       document.getElementById('quote-status').value = q.status || 'Draft';
+      var qCliSel = document.getElementById('quote-client-select');
+      if (qCliSel) {
+        var qCliMatch = q.clientId || '';
+        if (!qCliMatch && q.clientEmail) {
+          var mc = (OTI.getProfiles().clients || []).find(function (c) {
+            return c.email && c.email.toLowerCase() === String(q.clientEmail).trim().toLowerCase();
+          });
+          if (mc) qCliMatch = mc.id;
+        }
+        qCliSel.value = qCliMatch;
+      }
       document.getElementById('quote-client-name').value = q.clientName || '';
       document.getElementById('quote-client-email').value = q.clientEmail || '';
       document.getElementById('quote-client-phone').value = q.clientPhone || '';

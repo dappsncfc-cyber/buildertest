@@ -1229,7 +1229,32 @@
 
       function renderPhotos(proj) {
         var grid = document.getElementById('photo-gallery-grid');
+        var filterBar = document.getElementById('photo-filter-bar');
         var allPhotos = Array.isArray(proj.photos) ? proj.photos : [];
+        var projectStages = typeof OTI.getProjectStages === 'function' ? OTI.getProjectStages(proj) : [];
+        if (filterBar) {
+          var seenFilters = { All: true };
+          var filterItems = [{ value: 'All', label: 'All Photos' }];
+          projectStages.forEach(function (st) {
+            if (st.label && !seenFilters[st.label]) {
+              seenFilters[st.label] = true;
+              filterItems.push({ value: st.label, label: 'Stage ' + st.num + ': ' + st.label });
+            }
+          });
+          allPhotos.forEach(function (p) {
+            if (p.phase && !seenFilters[p.phase]) {
+              seenFilters[p.phase] = true;
+              filterItems.push({ value: p.phase, label: p.phase });
+            }
+          });
+          if (!seenFilters[appState.photoFilter]) {
+            appState.photoFilter = 'All';
+          }
+          filterBar.innerHTML = filterItems.map(function (item) {
+            return '<button type="button" data-filter="' + escapeHtml(item.value) + '" class="filter-pill px-3.5 py-1.5 rounded-full text-xs font-semibold border transition-colors">' + escapeHtml(item.label) + '</button>';
+          }).join('');
+          updateFilterPills('photo-filter-bar', appState.photoFilter);
+        }
         var list = appState.photoFilter === 'All'
           ? allPhotos
           : allPhotos.filter(function (p) { return p.phase === appState.photoFilter; });

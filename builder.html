@@ -802,6 +802,24 @@
         }).join('');
         stageSelectEl.value = String(proj.activeStage);
       }
+      var adminPhotoPhaseEl = document.getElementById('admin-photo-phase');
+      if (adminPhotoPhaseEl) {
+        var prevAdminPhase = adminPhotoPhaseEl.value;
+        if (projectStages.length) {
+          adminPhotoPhaseEl.innerHTML = projectStages.map(function (st) {
+            return '<option value="' + escapeHtml(st.label) + '">Stage ' + st.num + ': ' + escapeHtml(st.label) + '</option>';
+          }).join('');
+          var hasPrevAdmin = projectStages.some(function (st) { return st.label === prevAdminPhase; });
+          if (hasPrevAdmin) {
+            adminPhotoPhaseEl.value = prevAdminPhase;
+          } else {
+            var activeAdminStage = projectStages.find(function (st) { return Number(st.num) === Number(proj.activeStage); }) || projectStages[0];
+            if (activeAdminStage) adminPhotoPhaseEl.value = activeAdminStage.label;
+          }
+        } else {
+          adminPhotoPhaseEl.innerHTML = '<option value="Site">Site</option>';
+        }
+      }
       if (stageLabelEl) {
         var curSt = projectStages.find(function (s) { return s.num === proj.activeStage; }) || projectStages[0];
         stageLabelEl.value = curSt ? curSt.label : '';
@@ -821,21 +839,48 @@
     function renderBuilderUploadedPhotos(proj) {
       var grid = document.getElementById('builder-uploaded-photos-grid');
       if (!grid) return;
+      if (grid.dataset.stageChangeBound !== '1') {
+        grid.dataset.stageChangeBound = '1';
+        grid.addEventListener('change', function (e) {
+          var sel = e.target && e.target.closest ? e.target.closest('select[data-builder-photo-stage-id]') : null;
+          if (!sel) return;
+          var currentProj = getCurrentProject();
+          if (!currentProj || !Array.isArray(currentProj.photos)) return;
+          var pid = sel.getAttribute('data-builder-photo-stage-id');
+          var photo = currentProj.photos.find(function (p) { return p.id === pid; });
+          if (!photo) return;
+          photo.phase = sel.value;
+          savePersistedState(currentProj.id);
+          renderBuilderUploadedPhotos(currentProj);
+          showToast('Photo assigned to stage: ' + photo.phase, 'success');
+        });
+      }
       var list = Array.isArray(proj.photos) ? proj.photos : [];
       if (!list.length) {
         grid.innerHTML = '<p class="col-span-full text-xs text-slate-500">No site photos uploaded to this project yet.</p>';
         return;
       }
+      var projectStages = typeof OTI.getProjectStages === 'function' ? OTI.getProjectStages(proj) : [];
       grid.innerHTML = list.map(function (ph) {
+        var currentPhase = ph.phase || (projectStages[0] ? projectStages[0].label : 'Site');
+        var hasMatchingStage = projectStages.some(function (st) { return st.label === currentPhase; });
+        var stageOptionsHtml = (!hasMatchingStage && currentPhase
+          ? '<option value="' + escapeHtml(currentPhase) + '">' + escapeHtml(currentPhase) + '</option>'
+          : '') +
+          projectStages.map(function (st) {
+            return '<option value="' + escapeHtml(st.label) + '"' + (st.label === currentPhase ? ' selected' : '') + '>Stage ' + st.num + ': ' + escapeHtml(st.label) + '</option>';
+          }).join('');
         return (
           '<div class="bg-slate-50 border border-slate-200 rounded-xl overflow-hidden flex flex-col">' +
             '<img src="' + escapeHtml(ph.url) + '" alt="' + escapeHtml(ph.caption || 'Site photo') + '" class="site-photo-img w-full h-24 object-cover" />' +
-            '<div class="p-2 flex items-center justify-between gap-1.5">' +
-              '<div class="min-w-0">' +
-                '<p class="text-[11px] font-bold text-slate-800 truncate">' + escapeHtml(ph.phase || 'Site') + '</p>' +
-                '<p class="text-[10px] text-slate-500 truncate">' + escapeHtml(ph.caption || '') + '</p>' +
+            '<div class="p-2 flex flex-col gap-1.5">' +
+              '<div class="flex items-center justify-between gap-1.5">' +
+                '<p class="text-[10px] text-slate-500 truncate min-w-0">' + escapeHtml(ph.caption || 'Site photo') + '</p>' +
+                '<button type="button" data-action="delete-builder-photo" data-photo-id="' + escapeHtml(ph.id) + '" class="px-1.5 py-0.5 rounded border border-rose-200 hover:bg-rose-50 text-[10px] font-bold text-rose-700 shrink-0">&times;</button>' +
               '</div>' +
-              '<button type="button" data-action="delete-builder-photo" data-photo-id="' + escapeHtml(ph.id) + '" class="px-1.5 py-0.5 rounded border border-rose-200 hover:bg-rose-50 text-[10px] font-bold text-rose-700 shrink-0">&times;</button>' +
+              '<select data-builder-photo-stage-id="' + escapeHtml(ph.id) + '" aria-label="Assign photo stage" class="w-full px-2 py-1 rounded-lg border border-slate-200 bg-white text-[11px] font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500">' +
+                stageOptionsHtml +
+              '</select>' +
             '</div>' +
           '</div>'
         );

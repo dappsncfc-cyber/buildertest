@@ -2010,14 +2010,28 @@
 
         var builderBox = document.getElementById('owner-proj-builders-checkboxes');
         if (builderBox) {
+          var existingChks = builderBox.querySelectorAll('input[name="owner-proj-builder-chk"]');
+          var hasExistingChks = existingChks.length > 0;
+          var checkedSet = [];
+          if (hasExistingChks) {
+            existingChks.forEach(function (c) {
+              if (c.checked) checkedSet.push(c.value);
+            });
+          } else {
+            var curEditId = (document.getElementById('owner-proj-edit-id') ? document.getElementById('owner-proj-edit-id').value.trim() : '');
+            if (curEditId && projects[curEditId] && Array.isArray(projects[curEditId].assignedBuilders)) {
+              checkedSet = projects[curEditId].assignedBuilders.slice();
+            }
+          }
           if (!profiles.builders.length) {
             builderBox.innerHTML = '<p class="text-xs text-slate-500 col-span-2">No builder profiles yet.</p>';
           } else {
             builderBox.innerHTML = profiles.builders.map(function (b) {
               var availCls = b.status === 'Active' ? 'text-emerald-700' : 'text-amber-700';
+              var isChecked = checkedSet.indexOf(b.id) !== -1;
               return (
                 '<label class="flex items-start gap-2 bg-white border border-slate-200 rounded-xl p-2 cursor-pointer hover:border-amber-400 transition-colors">' +
-                  '<input type="checkbox" name="owner-proj-builder-chk" value="' + escapeHtml(b.id) + '"' + (b.status === 'Active' ? ' checked' : '') + ' class="mt-0.5 rounded border-slate-300 text-amber-700 focus:ring-amber-500" />' +
+                  '<input type="checkbox" name="owner-proj-builder-chk" value="' + escapeHtml(b.id) + '"' + (isChecked ? ' checked' : '') + ' class="mt-0.5 rounded border-slate-300 text-amber-700 focus:ring-amber-500" />' +
                   '<span class="min-w-0">' +
                     '<span class="block text-xs font-bold text-slate-900 truncate">' + escapeHtml(b.name) + '</span>' +
                     '<span class="block text-[10px] ' + availCls + ' truncate">' + escapeHtml(b.title + ' • ' + (b.status || 'Active')) + '</span>' +
@@ -2102,6 +2116,10 @@
         document.getElementById('owner-proj-submit-btn').textContent = 'Create & Publish Full Project';
         document.getElementById('owner-proj-cancel-edit').classList.add('hidden');
         document.getElementById('owner-project-form').reset();
+        document.querySelectorAll('input[name="owner-proj-builder-chk"]').forEach(function (c) {
+          c.checked = false;
+          c.defaultChecked = false;
+        });
         document.getElementById('owner-proj-net').value = '65000';
         document.getElementById('owner-proj-gross-preview').textContent = 'Gross: £78,000 inc. VAT';
         document.getElementById('owner-proj-progress').value = '10';

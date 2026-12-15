@@ -2377,14 +2377,16 @@
               : [];
             var prevEmailLower = (existingC && existingC.email ? existingC.email : '').toLowerCase();
             var curEmailLower = (cData.email || '').toLowerCase();
-            prevPids.forEach(function (oldPid) {
-              if (oldPid && cData.projectIds.indexOf(oldPid) === -1 && projects[oldPid]) {
-                var oldProjEmail = (projects[oldPid].clientEmail || '').toLowerCase();
-                if (!oldProjEmail || oldProjEmail === prevEmailLower || oldProjEmail === curEmailLower) {
-                  projects[oldPid].clientEmail = '';
-                  projects[oldPid].clientName = '';
-                  savePersistedState(oldPid);
-                }
+            Object.keys(projects).forEach(function (pid) {
+              if (cData.projectIds.indexOf(pid) !== -1) return;
+              var pObj = projects[pid];
+              if (!pObj) return;
+              var pEmailLower = (pObj.clientEmail || '').toLowerCase();
+              var wasAssignedToClient = prevPids.indexOf(pid) !== -1 || (pEmailLower && (pEmailLower === prevEmailLower || pEmailLower === curEmailLower));
+              if (wasAssignedToClient && (!pEmailLower || pEmailLower === prevEmailLower || pEmailLower === curEmailLower)) {
+                pObj.clientEmail = '';
+                pObj.clientName = '';
+                savePersistedState(pid);
               }
             });
             cData.projectIds.forEach(function (pid) {
@@ -2393,13 +2395,32 @@
                 savePersistedState(pid);
               }
             });
-            if (cData.authUid && firebaseState.db) {
-              firebaseState.db.collection('users').doc(cData.authUid).set({
+            if (firebaseState.db) {
+              var userPatch = {
                 projectId: cData.projectId || '',
                 projectIds: cData.projectIds,
                 displayName: cData.name,
                 email: cData.email
-              }, { merge: true }).catch(function () {});
+              };
+              if (cData.authUid) {
+                firebaseState.db.collection('users').doc(cData.authUid).set(userPatch, { merge: true }).catch(function () {});
+              } else {
+                var emailsToMatch = [];
+                if (cData.email) emailsToMatch.push(cData.email);
+                if (curEmailLower && emailsToMatch.indexOf(curEmailLower) === -1) emailsToMatch.push(curEmailLower);
+                if (existingC && existingC.email && emailsToMatch.indexOf(existingC.email) === -1) emailsToMatch.push(existingC.email);
+                emailsToMatch.forEach(function (em) {
+                  firebaseState.db.collection('users').where('email', '==', em).get().then(function (snap) {
+                    snap.forEach(function (d) {
+                      if (!cData.authUid) {
+                        cData.authUid = d.id;
+                        savePersistedProfiles();
+                      }
+                      d.ref.set(userPatch, { merge: true }).catch(function () {});
+                    });
+                  }).catch(function () {});
+                });
+              }
             }
             document.getElementById('owner-client-form').reset();
             document.getElementById('owner-client-id').value = '';

@@ -1895,14 +1895,31 @@
     var outcode = raw.split(/\s+/)[0] || compact;
 
     function lookupCoords() {
+      function fallbackOpenMeteoGeo() {
+        return fetch('https://geocoding-api.open-meteo.com/v1/search?name=' + encodeURIComponent(raw) + '&count=1&countryCode=GB')
+          .then(function (r3) {
+            if (!r3.ok) throw new Error('Geocoding unavailable');
+            return r3.json();
+          })
+          .then(function (g3) {
+            var hit = g3 && Array.isArray(g3.results) && g3.results[0];
+            if (!hit || typeof hit.latitude !== 'number' || typeof hit.longitude !== 'number') {
+              throw new Error('Postcode not found');
+            }
+            return { result: { latitude: hit.latitude, longitude: hit.longitude, admin_district: hit.name || raw } };
+          });
+      }
       return fetch('https://api.postcodes.io/postcodes/' + encodeURIComponent(compact))
         .then(function (res) {
           if (res.ok) return res.json();
           return fetch('https://api.postcodes.io/outcodes/' + encodeURIComponent(outcode))
             .then(function (res2) {
-              if (!res2.ok) throw new Error('Postcode not found');
-              return res2.json();
+              if (res2.ok) return res2.json();
+              return fallbackOpenMeteoGeo();
             });
+        })
+        .catch(function () {
+          return fallbackOpenMeteoGeo();
         })
         .then(function (json) {
           var r = json && json.result;

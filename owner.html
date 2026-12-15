@@ -1597,12 +1597,15 @@
         var projSelect = document.getElementById('owner-client-project');
         if (projSelect) {
           var currentProjVal = projSelect.value;
-          projSelect.innerHTML = Object.keys(projects).map(function (pid) {
-            var p = projects[pid];
-            return '<option value="' + escapeHtml(pid) + '">' + escapeHtml(p.address + ', ' + p.postcode + ' (' + p.title + ')') + '</option>';
-          }).join('');
+          projSelect.innerHTML = '<option value="">— No Project Assigned Yet —</option>' +
+            Object.keys(projects).map(function (pid) {
+              var p = projects[pid];
+              return '<option value="' + escapeHtml(pid) + '">' + escapeHtml(p.address + ', ' + p.postcode + ' (' + p.title + ')') + '</option>';
+            }).join('');
           if (currentProjVal && projects[currentProjVal]) {
             projSelect.value = currentProjVal;
+          } else {
+            projSelect.value = '';
           }
         }
 

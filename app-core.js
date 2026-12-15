@@ -1982,6 +1982,15 @@
     });
   }
 
+  function getStageForProgress(projOrStages, pct) {
+    var stages = Array.isArray(projOrStages) ? projOrStages : getProjectStages(projOrStages);
+    if (!stages.length) return 1;
+    var p = Math.max(0, Math.min(100, Number(pct) || 0));
+    if (p >= 100) return stages[stages.length - 1].num;
+    var idx = Math.min(stages.length - 1, Math.floor((p / 100) * stages.length));
+    return stages[idx].num;
+  }
+
   global.OTI = {
     getProjects: function () { return projects; },
     setProjects: function (p) { projects = p; },
@@ -2006,6 +2015,7 @@
     savePersistedProfiles: savePersistedProfiles,
     getCurrentProject: getCurrentProject,
     getProjectStages: getProjectStages,
+    getStageForProgress: getStageForProgress,
     getSiteLead: getSiteLead,
     getContractTotals: getContractTotals,
     formatGBP: formatGBP,

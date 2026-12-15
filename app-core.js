@@ -354,7 +354,7 @@
       function getVisibleProjectKeys() {
         var allKeys = Object.keys(projects);
         var role = firebaseState.userRole;
-        var activeKeys = (role === 'owner')
+        var activeKeys = (role === 'owner' || role === 'client')
           ? allKeys
           : allKeys.filter(function (k) { return !(projects[k] && projects[k].archived); });
         if (firebaseState.user && role === 'client') {
@@ -422,7 +422,7 @@
         }
         select.innerHTML = keys.map(function (k) {
           var p = projects[k];
-          var archTag = p.archived ? '[Archived] ' : '';
+          var archTag = p.archived ? '[Archived / Completed] ' : '';
           return '<option value="' + escapeHtml(k) + '">' + escapeHtml(archTag + p.address + ', ' + p.postcode + ' — ' + p.title) + '</option>';
         }).join('');
         if (keys.indexOf(currentVal) !== -1 && projects[currentVal]) {

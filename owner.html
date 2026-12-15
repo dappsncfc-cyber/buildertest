@@ -376,6 +376,9 @@
         <button id="owner-tab-btn-quotes" type="button" data-action="owner-switch-tab" data-owner-tab="quotes" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-white text-slate-700 hover:bg-slate-100 border border-slate-200 shadow-xs transition-colors">
           📋 Quotes &amp; Estimates
         </button>
+        <button id="owner-tab-btn-archive" type="button" data-action="owner-switch-tab" data-owner-tab="archive" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-white text-slate-700 hover:bg-slate-100 border border-slate-200 shadow-xs transition-colors">
+          🗄️ Archive
+        </button>
       </div>
 
       <div id="owner-tab-console" class="space-y-6">
@@ -1167,28 +1170,57 @@
           </form>
         </section>
       </div><!-- /#owner-tab-quotes -->
+
+      <div id="owner-tab-archive" class="hidden space-y-6">
+        <section class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+          <div class="bg-slate-900 text-white px-5 py-3.5 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="font-bold text-sm sm:text-base">Archived &amp; Completed Projects</h3>
+              <p class="text-xs text-slate-300">Projects moved to the archive. Assigned clients can still view their archived / completed projects.</p>
+            </div>
+            <span id="owner-archived-projects-count" class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-slate-800 text-amber-300 border border-slate-700">0</span>
+          </div>
+          <div id="owner-archived-projects-list" class="p-4 sm:p-5 grid grid-cols-1 lg:grid-cols-2 gap-4"></div>
+        </section>
+
+        <section class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+          <div class="bg-slate-900 text-white px-5 py-3.5 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="font-bold text-sm sm:text-base">Archived Quotes</h3>
+              <p class="text-xs text-slate-300">Quotes archived from Quotes &amp; Estimates — preview, restore, or permanently delete.</p>
+            </div>
+            <span id="owner-archived-quotes-count" class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-slate-800 text-amber-300 border border-slate-700">0</span>
+          </div>
+          <div id="owner-archived-quotes-list" class="p-4 sm:p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+        </section>
+      </div><!-- /#owner-tab-archive -->
+
     </div>
 
   </main>
   <!-- OWNER MOBILE BOTTOM NAVIGATION BAR (SMALL SCREENS) -->
   <nav id="owner-mobile-nav" aria-label="Owner mobile navigation" class="hidden lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-md border-t border-slate-200 shadow-lg px-1 py-1.5 flex items-center justify-around">
-    <button type="button" data-action="owner-jump" data-owner-target="owner-profiles-section" class="owner-mob-btn flex flex-col items-center gap-0.5 px-2 py-1 rounded-xl text-[11px] font-bold text-amber-800 bg-amber-50">
+    <button type="button" data-action="owner-jump" data-owner-target="owner-profiles-section" class="owner-mob-btn flex flex-col items-center gap-0.5 px-1.5 py-1 rounded-xl text-[10px] sm:text-[11px] font-bold text-amber-800 bg-amber-50">
       <span class="text-base leading-none">👷</span>
       <span>Team</span>
     </button>
-    <button type="button" data-action="owner-jump" data-owner-target="owner-assignments-section" class="owner-mob-btn flex flex-col items-center gap-0.5 px-2 py-1 rounded-xl text-[11px] font-medium text-slate-600">
+    <button type="button" data-action="owner-jump" data-owner-target="owner-assignments-section" class="owner-mob-btn flex flex-col items-center gap-0.5 px-1.5 py-1 rounded-xl text-[10px] sm:text-[11px] font-medium text-slate-600">
       <span class="text-base leading-none">🏗️</span>
       <span>Jobs</span>
     </button>
-    <button type="button" data-action="owner-jump" data-owner-target="owner-project-builder-section" class="owner-mob-btn flex flex-col items-center gap-0.5 px-2 py-1 rounded-xl text-[11px] font-medium text-slate-600">
+    <button type="button" data-action="owner-jump" data-owner-target="owner-project-builder-section" class="owner-mob-btn flex flex-col items-center gap-0.5 px-1.5 py-1 rounded-xl text-[10px] sm:text-[11px] font-medium text-slate-600">
       <span class="text-base leading-none">➕</span>
       <span>New Job</span>
     </button>
-    <button type="button" data-action="owner-switch-tab" data-owner-tab="quotes" class="owner-mob-btn flex flex-col items-center gap-0.5 px-2 py-1 rounded-xl text-[11px] font-medium text-slate-600">
+    <button type="button" data-action="owner-switch-tab" data-owner-tab="quotes" class="owner-mob-btn flex flex-col items-center gap-0.5 px-1.5 py-1 rounded-xl text-[10px] sm:text-[11px] font-medium text-slate-600">
       <span class="text-base leading-none">📋</span>
       <span>Quotes</span>
     </button>
-    <button type="button" data-action="owner-jump" data-owner-target="owner-chat-section" class="owner-mob-btn flex flex-col items-center gap-0.5 px-2 py-1 rounded-xl text-[11px] font-medium text-slate-600">
+    <button type="button" data-action="owner-switch-tab" data-owner-tab="archive" class="owner-mob-btn flex flex-col items-center gap-0.5 px-1.5 py-1 rounded-xl text-[10px] sm:text-[11px] font-medium text-slate-600">
+      <span class="text-base leading-none">🗄️</span>
+      <span>Archive</span>
+    </button>
+    <button type="button" data-action="owner-jump" data-owner-target="owner-chat-section" class="owner-mob-btn flex flex-col items-center gap-0.5 px-1.5 py-1 rounded-xl text-[10px] sm:text-[11px] font-medium text-slate-600">
       <span class="text-base leading-none">💬</span>
       <span>Chat</span>
     </button>
@@ -1824,10 +1856,10 @@
 
         var overviewGrid = document.getElementById('owner-live-projects-grid');
         if (overviewGrid) {
-          var ovKeys = Object.keys(projects);
+          var ovKeys = Object.keys(projects).filter(function (k) { return !(projects[k] && projects[k].archived); });
           var currentEditId = (document.getElementById('owner-proj-edit-id') ? document.getElementById('owner-proj-edit-id').value.trim() : '');
           if (!ovKeys.length) {
-            overviewGrid.innerHTML = '<p class="text-xs text-slate-500 col-span-full">No live projects yet — use "+ New Project" or the Project Builder below to create one.</p>';
+            overviewGrid.innerHTML = '<p class="text-xs text-slate-500 col-span-full">No active live projects yet — use "+ New Project", restore from Archive, or use the Project Builder below.</p>';
           } else {
             overviewGrid.innerHTML = ovKeys.map(function (pid) {
               var p = projects[pid];
@@ -1865,9 +1897,9 @@
 
         var assignmentsList = document.getElementById('owner-project-assignments-list');
         if (assignmentsList) {
-          var projKeys = Object.keys(projects);
+          var projKeys = Object.keys(projects).filter(function (k) { return !(projects[k] && projects[k].archived); });
           if (!projKeys.length) {
-            assignmentsList.innerHTML = '<p class="text-xs text-slate-500 col-span-1 lg:col-span-2">No jobs created yet — create a project below, then select a job and builder above to assign them.</p>';
+            assignmentsList.innerHTML = '<p class="text-xs text-slate-500 col-span-1 lg:col-span-2">No active jobs — create a project below or restore an archived job from the Archive tab.</p>';
           } else {
             assignmentsList.innerHTML = projKeys.map(function (pid) {
             var p = projects[pid];
@@ -1944,6 +1976,60 @@
         }
 
         renderProjectBuilderControls();
+        renderArchivedProjects();
+      }
+
+      function updateArchiveTabBadge() {
+        var projects = OTI.getProjects();
+        var archProjCount = Object.keys(projects).filter(function (k) { return !!(projects[k] && projects[k].archived); }).length;
+        var archQuoteCount = typeof ownerQuotes === 'object' && ownerQuotes
+          ? Object.keys(ownerQuotes).filter(function (k) { return !!(ownerQuotes[k] && ownerQuotes[k].archived); }).length
+          : 0;
+        var totalArch = archProjCount + archQuoteCount;
+        var tabBtnArchive = document.getElementById('owner-tab-btn-archive');
+        if (tabBtnArchive) {
+          tabBtnArchive.textContent = '🗄️ Archive' + (totalArch ? ' (' + totalArch + ')' : '');
+        }
+        var projBadge = document.getElementById('owner-archived-projects-count');
+        if (projBadge) projBadge.textContent = String(archProjCount);
+        var quoteBadge = document.getElementById('owner-archived-quotes-count');
+        if (quoteBadge) quoteBadge.textContent = String(archQuoteCount);
+      }
+
+      function renderArchivedProjects() {
+        updateArchiveTabBadge();
+        var projects = OTI.getProjects();
+        var listEl = document.getElementById('owner-archived-projects-list');
+        if (!listEl) return;
+        var archKeys = Object.keys(projects).filter(function (k) { return !!(projects[k] && projects[k].archived); });
+        if (!archKeys.length) {
+          listEl.innerHTML = '<p class="text-xs text-slate-500 col-span-full">No archived projects yet. Use "Archive" on any project to move it here.</p>';
+          return;
+        }
+        listEl.innerHTML = archKeys.map(function (pid) {
+          var p = projects[pid];
+          var projStages = OTI.getProjectStages(p);
+          var stageObj = projStages.find(function (s) { return s.num === p.activeStage; }) || projStages[0];
+          return (
+            '<div class="border border-slate-200 rounded-2xl p-4 bg-slate-50/70 space-y-3 flex flex-col justify-between">' +
+              '<div class="flex flex-col sm:flex-row sm:items-start justify-between gap-2">' +
+                '<div class="min-w-0">' +
+                  '<div class="flex items-center gap-2 flex-wrap">' +
+                    '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-200 text-slate-700 uppercase">Archived / Completed</span>' +
+                    '<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200">Stage ' + stageObj.num + ' (' + (p.progress || 0) + '%)</span>' +
+                  '</div>' +
+                  '<h4 class="font-bold text-sm text-slate-900 break-words mt-1.5">' + escapeHtml(p.address + ', ' + p.postcode) + '</h4>' +
+                  '<p class="text-xs text-slate-500 break-words">' + escapeHtml(p.title) + (p.clientName ? ' • Client: ' + escapeHtml(p.clientName) : '') + '</p>' +
+                '</div>' +
+                '<div class="flex flex-wrap items-center sm:justify-end gap-1.5 sm:shrink-0">' +
+                  '<button type="button" data-action="select-overview-project" data-proj-id="' + escapeHtml(pid) + '" class="px-2.5 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-[11px] font-semibold text-slate-700 transition-colors">Open / Edit</button>' +
+                  '<button type="button" data-action="toggle-archive-project" data-proj-id="' + escapeHtml(pid) + '" class="px-2.5 py-1 rounded-lg border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 text-[11px] font-semibold text-emerald-800 transition-colors">Restore</button>' +
+                  '<button type="button" data-action="delete-project" data-proj-id="' + escapeHtml(pid) + '" class="px-2.5 py-1 rounded-lg border border-rose-200 bg-white hover:bg-rose-50 text-[11px] font-semibold text-rose-700 transition-colors">Delete</button>' +
+                '</div>' +
+              '</div>' +
+            '</div>'
+          );
+        }).join('');
       }
 
       var builderStageDrafts = [];
@@ -3084,6 +3170,7 @@
                 showToast('Deleted project: ' + delAddr, 'info');
               }
             } else if (action === 'edit-project' || action === 'select-overview-project') {
+              if (typeof switchOwnerTab === 'function') switchOwnerTab('console');
               loadProjectIntoEditor(trigger.dataset.projId, true);
             } else if (action === 'reset-project-builder') {
               resetProjectEditor(true);
@@ -3380,23 +3467,24 @@
     var quotesSubscribed = false;
 
     function switchOwnerTab(tab) {
-      var isQuotes = tab === 'quotes';
+      var activeTab = (tab === 'quotes' || tab === 'archive') ? tab : 'console';
+      var isConsole = activeTab === 'console';
+      var isQuotes = activeTab === 'quotes';
+      var isArchive = activeTab === 'archive';
       var consolePanel = document.getElementById('owner-tab-console');
       var quotesPanel = document.getElementById('owner-tab-quotes');
+      var archivePanel = document.getElementById('owner-tab-archive');
       var btnConsole = document.getElementById('owner-tab-btn-console');
       var btnQuotes = document.getElementById('owner-tab-btn-quotes');
-      if (consolePanel) consolePanel.classList.toggle('hidden', isQuotes);
+      var btnArchive = document.getElementById('owner-tab-btn-archive');
+      var activeCls = 'px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-slate-900 text-amber-400 border border-slate-800 shadow-xs transition-colors';
+      var inactiveCls = 'px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-white text-slate-700 hover:bg-slate-100 border border-slate-200 shadow-xs transition-colors';
+      if (consolePanel) consolePanel.classList.toggle('hidden', !isConsole);
       if (quotesPanel) quotesPanel.classList.toggle('hidden', !isQuotes);
-      if (btnConsole) {
-        btnConsole.className = !isQuotes
-          ? 'px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-slate-900 text-amber-400 border border-slate-800 shadow-xs transition-colors'
-          : 'px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-white text-slate-700 hover:bg-slate-100 border border-slate-200 shadow-xs transition-colors';
-      }
-      if (btnQuotes) {
-        btnQuotes.className = isQuotes
-          ? 'px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-slate-900 text-amber-400 border border-slate-800 shadow-xs transition-colors'
-          : 'px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-white text-slate-700 hover:bg-slate-100 border border-slate-200 shadow-xs transition-colors';
-      }
+      if (archivePanel) archivePanel.classList.toggle('hidden', !isArchive);
+      if (btnConsole) btnConsole.className = isConsole ? activeCls : inactiveCls;
+      if (btnQuotes) btnQuotes.className = isQuotes ? activeCls : inactiveCls;
+      if (btnArchive) btnArchive.className = isArchive ? activeCls : inactiveCls;
       if (isQuotes) {
         syncQuoteClientDropdown();
         subscribeQuotesFromFirestore();
@@ -3404,6 +3492,10 @@
         if (!quoteLabourSectionDrafts.length && !quoteStagePaymentDrafts.length && !quoteItemDrafts.length) {
           resetQuoteForm();
         }
+      } else if (isArchive) {
+        renderArchivedProjects();
+        subscribeQuotesFromFirestore();
+        renderQuotesList();
       }
     }
 
@@ -3874,19 +3966,19 @@
 
     function renderQuotesList() {
       var listEl = document.getElementById('owner-quotes-list');
-      var keys = Object.keys(ownerQuotes).sort(function (a, b) {
+      var archListEl = document.getElementById('owner-archived-quotes-list');
+      var allKeys = Object.keys(ownerQuotes).sort(function (a, b) {
         return String((ownerQuotes[b] && ownerQuotes[b].updatedAt) || '').localeCompare(String((ownerQuotes[a] && ownerQuotes[a].updatedAt) || ''));
       });
+      var keys = allKeys.filter(function (qid) { return !(ownerQuotes[qid] && ownerQuotes[qid].archived); });
+      var archKeys = allKeys.filter(function (qid) { return !!(ownerQuotes[qid] && ownerQuotes[qid].archived); });
       var tabBtnQuotes = document.getElementById('owner-tab-btn-quotes');
       if (tabBtnQuotes) {
         tabBtnQuotes.textContent = '📋 Quotes & Estimates' + (keys.length ? ' (' + keys.length + ')' : '');
       }
-      if (!listEl) return;
-      if (!keys.length) {
-        listEl.innerHTML = '<p class="text-xs text-slate-500 col-span-full">No quotes created yet. Build your first branded quote below.</p>';
-        return;
-      }
-      listEl.innerHTML = keys.map(function (qid) {
+      updateArchiveTabBadge();
+
+      function buildQuoteCardHtml(qid, isArchivedCard) {
         var q = ownerQuotes[qid];
         var statusCls = q.status === 'Accepted'
           ? 'bg-emerald-100 text-emerald-800'
@@ -3897,7 +3989,10 @@
             '<div class="space-y-1.5">' +
               '<div class="flex items-center justify-between gap-2">' +
                 '<span class="text-[11px] font-bold font-mono text-amber-800">' + escapeHtml(q.ref || qid) + '</span>' +
-                '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full ' + statusCls + '">' + escapeHtml(q.status || 'Draft') + '</span>' +
+                '<div class="flex items-center gap-1">' +
+                  (isArchivedCard ? '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-200 text-slate-700 uppercase">Archived</span>' : '') +
+                  '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full ' + statusCls + '">' + escapeHtml(q.status || 'Draft') + '</span>' +
+                '</div>' +
               '</div>' +
               '<h4 class="font-bold text-sm text-slate-900 truncate">' + escapeHtml(q.title || 'Quotation') + '</h4>' +
               '<p class="text-xs text-slate-600 truncate">' + escapeHtml(q.clientName) + ' • ' + escapeHtml(q.address) + '</p>' +
@@ -3907,14 +4002,34 @@
               '</div>' +
             '</div>' +
             '<div class="flex flex-wrap items-center gap-1.5 pt-2 border-t border-slate-200/80">' +
-              '<button type="button" data-action="edit-quote" data-quote-id="' + escapeHtml(qid) + '" class="px-2.5 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-[11px] font-semibold text-slate-700">Edit</button>' +
-              '<button type="button" data-action="open-quote-preview" data-quote-id="' + escapeHtml(qid) + '" class="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-amber-400 text-[11px] font-semibold">Branded Quote</button>' +
-              '<button type="button" data-action="convert-saved-quote-to-job" data-quote-id="' + escapeHtml(qid) + '" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold">' + (q.convertedProjectId ? '✓ Re-Convert' : 'Convert to Job') + '</button>' +
+              (isArchivedCard
+                ? '<button type="button" data-action="open-quote-preview" data-quote-id="' + escapeHtml(qid) + '" class="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-amber-400 text-[11px] font-semibold">Branded Quote</button>' +
+                  '<button type="button" data-action="toggle-archive-quote" data-quote-id="' + escapeHtml(qid) + '" class="px-2.5 py-1 rounded-lg border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 text-[11px] font-semibold text-emerald-800">Restore</button>'
+                : '<button type="button" data-action="edit-quote" data-quote-id="' + escapeHtml(qid) + '" class="px-2.5 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-[11px] font-semibold text-slate-700">Edit</button>' +
+                  '<button type="button" data-action="open-quote-preview" data-quote-id="' + escapeHtml(qid) + '" class="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-amber-400 text-[11px] font-semibold">Branded Quote</button>' +
+                  '<button type="button" data-action="convert-saved-quote-to-job" data-quote-id="' + escapeHtml(qid) + '" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold">' + (q.convertedProjectId ? '✓ Re-Convert' : 'Convert to Job') + '</button>' +
+                  '<button type="button" data-action="toggle-archive-quote" data-quote-id="' + escapeHtml(qid) + '" class="px-2.5 py-1 rounded-lg border border-amber-300 bg-amber-50 hover:bg-amber-100 text-[11px] font-semibold text-amber-800">Archive</button>'
+              ) +
               '<button type="button" data-action="delete-quote" data-quote-id="' + escapeHtml(qid) + '" class="ml-auto px-2 py-1 rounded-lg border border-rose-200 hover:bg-rose-50 text-[11px] font-semibold text-rose-700">Delete</button>' +
             '</div>' +
           '</div>'
         );
-      }).join('');
+      }
+
+      if (listEl) {
+        if (!keys.length) {
+          listEl.innerHTML = '<p class="text-xs text-slate-500 col-span-full">No active quotes. Build a new branded quote below or restore one from the Archive tab.</p>';
+        } else {
+          listEl.innerHTML = keys.map(function (qid) { return buildQuoteCardHtml(qid, false); }).join('');
+        }
+      }
+      if (archListEl) {
+        if (!archKeys.length) {
+          archListEl.innerHTML = '<p class="text-xs text-slate-500 col-span-full">No archived quotes yet. Use "Archive" on any quote in Quotes &amp; Estimates to move it here.</p>';
+        } else {
+          archListEl.innerHTML = archKeys.map(function (qid) { return buildQuoteCardHtml(qid, true); }).join('');
+        }
+      }
     }
 
     var activeModalQuote = null;
@@ -4319,6 +4434,22 @@
             resetQuoteForm();
           }
           showToast('Deleted quote ' + (delQ.ref || delQid), 'info');
+        }
+      } else if (act === 'toggle-archive-quote') {
+        var archQid = trig.dataset.quoteId;
+        var archQ = ownerQuotes[archQid];
+        if (archQ) {
+          archQ.archived = !archQ.archived;
+          archQ.updatedAt = new Date().toISOString();
+          persistLocalQuotes();
+          renderQuotesList();
+          if (firebaseState.db && firebaseState.configured) {
+            firebaseState.db.collection('quotes').doc(archQid).set({
+              archived: archQ.archived,
+              updatedAt: archQ.updatedAt
+            }, { merge: true }).catch(function () {});
+          }
+          showToast((archQ.archived ? 'Archived' : 'Restored') + ' quote ' + (archQ.ref || archQid), 'info');
         }
       }
     });

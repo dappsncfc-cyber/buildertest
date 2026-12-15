@@ -2211,9 +2211,29 @@
 
           function autoPopulateOwnerWeather(forceRefresh) {
             var pcEl = document.getElementById('owner-proj-postcode');
+            var addrEl = document.getElementById('owner-proj-address');
             var wxEl = document.getElementById('owner-proj-weather');
+            var btnEl = document.getElementById('owner-refresh-weather-btn');
             var pc = pcEl ? pcEl.value.trim() : '';
-            if (!pc || typeof OTI.fetchWeatherByPostcode !== 'function') return;
+            if (!pc && addrEl && addrEl.value.trim()) {
+              var mPc = addrEl.value.trim().match(/\b([A-Z]{1,2}\d[A-Z\d]?\s*\d[A-Z]{2})\b/i);
+              if (mPc) {
+                pc = mPc[1].toUpperCase().replace(/\s+/, ' ').trim();
+                if (pcEl) pcEl.value = pc;
+              }
+            }
+            if (!pc) {
+              if (forceRefresh) {
+                OTI.showToast('Please enter a postcode first', 'info');
+                if (pcEl) pcEl.focus();
+              }
+              return;
+            }
+            if (typeof OTI.fetchWeatherByPostcode !== 'function') return;
+            if (btnEl && forceRefresh) {
+              btnEl.disabled = true;
+              btnEl.textContent = '↻ Fetching...';
+            }
             OTI.fetchWeatherByPostcode(pc, !!forceRefresh).then(function (data) {
               if (wxEl && data && data.weatherText) {
                 wxEl.value = data.weatherText;
@@ -2225,6 +2245,11 @@
               if (forceRefresh) {
                 OTI.showToast('Could not fetch weather for postcode "' + pc + '"', 'info');
               }
+            }).finally(function () {
+              if (btnEl) {
+                btnEl.disabled = false;
+                btnEl.textContent = '↻ Auto from Postcode';
+              }
             });
           }
 
@@ -2232,6 +2257,14 @@
           if (ownerPostcodeEl) {
             ownerPostcodeEl.addEventListener('change', function () {
               autoPopulateOwnerWeather(false);
+            });
+          }
+          var ownerAddrForWxEl = document.getElementById('owner-proj-address');
+          if (ownerAddrForWxEl) {
+            ownerAddrForWxEl.addEventListener('change', function () {
+              if (ownerPostcodeEl && !ownerPostcodeEl.value.trim()) {
+                autoPopulateOwnerWeather(false);
+              }
             });
           }
           var ownerRefreshWxBtn = document.getElementById('owner-refresh-weather-btn');

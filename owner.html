@@ -829,6 +829,51 @@
         </div>
       </section>
 
+      <!-- CHRIS OWNER CLIENT DOCUMENTS & PDF UPLOAD (WARRANTIES, TERMS, CERTIFICATES) -->
+      <section id="owner-docs-section" class="scroll-mt-20 bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+        <div class="bg-slate-900 text-white px-5 py-4 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="font-bold text-sm sm:text-base">Client Documents &amp; PDFs (Warranties, Terms &amp; Certificates)</h3>
+            <p class="text-xs text-slate-400">Directly upload PDFs to the client's file — notifies the client in chat &amp; Documents tab</p>
+          </div>
+          <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 shrink-0">Firebase Storage</span>
+        </div>
+        <div class="p-5 space-y-4">
+          <form id="owner-doc-form" class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end bg-slate-50 border border-slate-200 rounded-2xl p-3.5">
+            <div class="sm:col-span-4">
+              <label for="owner-doc-file" class="block text-xs font-semibold text-slate-700 mb-1">Choose PDF / Document</label>
+              <input id="owner-doc-file" type="file" accept=".pdf,application/pdf,image/*" class="block w-full text-xs text-slate-500 file:mr-2.5 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-amber-50 file:text-amber-700 hover:file:bg-amber-100 border border-slate-200 rounded-xl p-1 bg-white" required />
+            </div>
+            <div class="sm:col-span-3">
+              <label for="owner-doc-category" class="block text-xs font-semibold text-slate-700 mb-1">Document Category</label>
+              <select id="owner-doc-category" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs sm:text-sm text-slate-900 focus:outline-none focus:border-amber-500">
+                <option value="Warranties">Warranties</option>
+                <option value="Terms of Business">Terms of Business</option>
+                <option value="Contracts">Contracts</option>
+                <option value="Certificates">Certificates</option>
+                <option value="Building Control">Building Control</option>
+                <option value="Valuations & Invoices">Valuations &amp; Invoices</option>
+                <option value="Structural">Structural</option>
+              </select>
+            </div>
+            <div class="sm:col-span-5">
+              <label for="owner-doc-title" class="block text-xs font-semibold text-slate-700 mb-1">Document Title (Optional — uses filename if blank)</label>
+              <input id="owner-doc-title" type="text" placeholder="e.g. 5-Year Workmanship Warranty.pdf" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs sm:text-sm text-slate-900 focus:outline-none focus:border-amber-500" />
+            </div>
+            <div class="sm:col-span-9">
+              <label for="owner-doc-notes" class="block text-xs font-semibold text-slate-700 mb-1">Instructions / Notes for Client (Optional)</label>
+              <input id="owner-doc-notes" type="text" placeholder="e.g. Please review our Terms of Business and digitally sign in your Documents tab." class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs sm:text-sm text-slate-900 focus:outline-none focus:border-amber-500" />
+            </div>
+            <div class="sm:col-span-3">
+              <button type="submit" class="w-full px-3 py-2 rounded-xl bg-amber-700 hover:bg-amber-800 text-white text-xs font-bold transition-colors">
+                Upload PDF to Client File
+              </button>
+            </div>
+          </form>
+          <div id="owner-docs-list" class="space-y-2"></div>
+        </div>
+      </section>
+
       <!-- CHRIS OWNER LIVE PROJECT CHAT -->
       <section id="owner-chat-section" class="scroll-mt-20 bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden flex flex-col">
         <div class="bg-slate-900 text-white px-5 py-4 flex items-center justify-between gap-3">
@@ -1558,6 +1603,33 @@
       OTI.attachImageFallbacks();
     }
 
+    function renderOwnerDocs(proj) {
+      var listEl = document.getElementById('owner-docs-list');
+      if (!listEl) return;
+      if (!proj || !Array.isArray(proj.documents) || !proj.documents.length) {
+        listEl.innerHTML = '<p class="text-xs text-slate-500">No documents uploaded to this project yet.</p>';
+        return;
+      }
+      listEl.innerHTML = proj.documents.map(function (doc) {
+        return (
+          '<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-xs">' +
+            '<div class="min-w-0">' +
+              '<div class="flex items-center gap-2 flex-wrap">' +
+                '<span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 font-bold text-[10px]">' + escapeHtml(doc.category || 'Document') + '</span>' +
+                '<span class="font-bold text-slate-900 truncate">' + escapeHtml(doc.title || 'Document.pdf') + '</span>' +
+                '<span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">' + escapeHtml(doc.status || 'Issued') + '</span>' +
+              '</div>' +
+              '<p class="text-[11px] text-slate-500 mt-0.5">' + escapeHtml(doc.date || '') + (doc.size ? ' • ' + escapeHtml(doc.size) : '') + (doc.ref ? ' • Ref: ' + escapeHtml(doc.ref) : '') + '</p>' +
+            '</div>' +
+            '<div class="flex items-center gap-2 shrink-0">' +
+              (doc.fileUrl ? '<a href="' + escapeHtml(doc.fileUrl) + '" target="_blank" rel="noopener" class="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-semibold">Open PDF</a>' : '') +
+              '<button type="button" data-action="delete-owner-doc" data-doc-id="' + escapeHtml(doc.id) + '" class="px-2.5 py-1 rounded-lg border border-rose-200 hover:bg-rose-50 text-[11px] font-semibold text-rose-700">Remove</button>' +
+            '</div>' +
+          '</div>'
+        );
+      }).join('');
+    }
+
     function renderOwnerHeader() {
       var proj = getCurrentProject();
       if (!proj) {
@@ -1565,6 +1637,7 @@
         if (hc) hc.textContent = "Chris's Owner Console • Ready for Setup";
         renderOwnerSignoffs(null);
         renderOwnerPhotos(null);
+        renderOwnerDocs(null);
         renderOwnerChat(null);
         return;
       }
@@ -1581,6 +1654,7 @@
       if (headerInitials) headerInitials.textContent = siteLead.initials;
       renderOwnerSignoffs(proj);
       renderOwnerPhotos(proj);
+      renderOwnerDocs(proj);
       renderOwnerChat(proj);
     }
 
@@ -2989,6 +3063,71 @@
       });
     });
 
+    var ownerDocFormEl = document.getElementById('owner-doc-form');
+    if (ownerDocFormEl) {
+      ownerDocFormEl.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var proj = getCurrentProject();
+        if (!proj) { showToast('No active project selected', 'info'); return; }
+        var fileInput = document.getElementById('owner-doc-file');
+        var file = fileInput && fileInput.files ? fileInput.files[0] : null;
+        if (!file) { showToast('Please choose a PDF or document file first', 'info'); return; }
+        var category = (document.getElementById('owner-doc-category') || {}).value || 'Warranties';
+        var rawTitle = ((document.getElementById('owner-doc-title') || {}).value || '').trim() || file.name;
+        if (file.type === 'application/pdf' && !rawTitle.toLowerCase().endsWith('.pdf')) {
+          rawTitle += '.pdf';
+        }
+        var customNotes = ((document.getElementById('owner-doc-notes') || {}).value || '').trim();
+        var sizeLabel = Math.max(1, Math.round(file.size / 1024)) + ' KB';
+
+        showToast('Uploading "' + rawTitle + '" to client file...', 'info');
+        OTI.uploadFileToFirebase(file, 'documents', file.name, proj.id).then(function (res) {
+          var finalizeUpload = function (resolvedUrl) {
+            if (!Array.isArray(proj.documents)) proj.documents = [];
+            if (!Array.isArray(proj.messages)) proj.messages = [];
+            var docRef = 'OTI-DOC-' + Math.floor(1000 + Math.random() * 9000);
+            proj.documents.unshift({
+              id: 'd-' + Date.now(),
+              title: rawTitle,
+              category: category,
+              date: 'Today, ' + getNowTime24(),
+              size: sizeLabel,
+              status: 'Issued',
+              ref: docRef,
+              fileUrl: resolvedUrl || '',
+              storagePath: res.storagePath || '',
+              summary: customNotes || ('Uploaded by Chris (Owner, Olive Tree Interiors) under ' + category + ' for ' + proj.address + ', ' + proj.postcode + '.'),
+              financials: 'Contract Ref: ' + proj.ref + ' • Olive Tree Interiors Verified Document'
+            });
+            var actionText = customNotes || 'Please open the Documents tab to inspect, download, or digitally sign.';
+            proj.messages.push({
+              id: 'm-owner-doc-' + Date.now(),
+              sender: 'builder',
+              senderName: 'Chris (Owner)',
+              text: 'New document added to your Documents tab: "' + rawTitle + '" (' + category + '). ' + actionText,
+              time: getNowTime24()
+            });
+            ownerDocFormEl.reset();
+            savePersistedState(proj.id);
+            renderOwnerHeader();
+            queueNotification('document', 'client', 'New Document (' + category + ') — ' + proj.address, rawTitle + ' — ' + actionText, proj);
+            showToast('Uploaded "' + rawTitle + '" to client file & notified client', 'success');
+          };
+
+          if (res.url) {
+            finalizeUpload(res.url);
+          } else if (file.size <= 1500000 && typeof FileReader !== 'undefined') {
+            var reader = new FileReader();
+            reader.onload = function (ev) { finalizeUpload(ev.target && ev.target.result ? ev.target.result : ''); };
+            reader.onerror = function () { finalizeUpload(''); };
+            reader.readAsDataURL(file);
+          } else {
+            finalizeUpload('');
+          }
+        });
+      });
+    }
+
     document.getElementById('owner-chat-form').addEventListener('submit', function (e) {
       e.preventDefault();
       var input = document.getElementById('owner-chat-input');
@@ -3865,6 +4004,15 @@
       var act = trig.dataset.action;
       if (act === 'owner-switch-tab') {
         switchOwnerTab(trig.dataset.ownerTab || 'console');
+      } else if (act === 'delete-owner-doc') {
+        var delDocProj = getCurrentProject();
+        var delDocId = trig.dataset.docId;
+        if (delDocProj && Array.isArray(delDocProj.documents) && delDocId) {
+          delDocProj.documents = delDocProj.documents.filter(function (d) { return d.id !== delDocId; });
+          savePersistedState(delDocProj.id);
+          renderOwnerHeader();
+          showToast('Removed document from client file', 'info');
+        }
       } else if (act === 'new-quote') {
         switchOwnerTab('quotes');
         resetQuoteForm();

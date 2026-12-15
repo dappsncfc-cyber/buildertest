@@ -1112,6 +1112,15 @@
                 financials: 'Contract Ref: ' + proj.ref + ' • NNDC Building Control Compliant • VAT Reg No: GB 418 7291 04'
               });
 
+              if (!Array.isArray(proj.messages)) proj.messages = [];
+              proj.messages.push({
+                id: 'm-doc-' + Date.now(),
+                sender: 'builder',
+                senderName: leadInfo.name,
+                text: 'New document added to your Documents tab: "' + rawTitle + '" (' + category + '). Please open the Documents tab to inspect, digitally sign, or save a PDF copy.',
+                time: getNowTime24()
+              });
+
               titleInput.value = '';
               if (docFileInput) docFileInput.value = '';
               savePersistedState(proj.id);

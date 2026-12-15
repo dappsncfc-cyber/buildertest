@@ -2420,7 +2420,7 @@
                   id: 'm-inv-' + Date.now() + '-' + idx,
                   sender: 'builder',
                   senderName: 'Chris (Owner)',
-                  text: 'Invoice ' + invRef + ' issued for ' + (pay.stage || ('Stage ' + (idx + 1))) + ' (' + formatGBP(pay.grossAmount) + ' inc. VAT). Added to your Documents.',
+                  text: 'Stage invoice ' + invRef + ' issued for ' + (pay.stage || ('Stage ' + (idx + 1))) + ' (' + formatGBP(pay.grossAmount) + ' inc. VAT). Please open the Documents tab to inspect, digitally sign, and arrange BACS payment using reference ' + invRef + '.',
                   time: getNowTime24()
                 });
                 queueNotification(
@@ -2530,6 +2530,15 @@
                 }
               ]
             };
+            if (starterDocs.length) {
+              projects[newId].messages.push({
+                id: 'm-starter-docs-' + Date.now(),
+                sender: 'builder',
+                senderName: 'Chris (Owner)',
+                text: 'Starter project documents added to your Documents tab (JCT Building Contract, NNDC Building Control Notice, and Liability Insurance). Please open the Documents tab to inspect and digitally sign your contract.',
+                time: getNowTime24()
+              });
+            }
             issueStageInvoicesForProject(projects[newId]);
 
             if (linkedCliObj) {

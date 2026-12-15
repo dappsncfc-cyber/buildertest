@@ -1936,15 +1936,36 @@
         return keys.map(function (k) { return clientQuotes[k]; });
       }
       var uEmail = (firebaseState.user && firebaseState.user.email ? firebaseState.user.email : '').trim().toLowerCase();
+      var uUid = (firebaseState.user && firebaseState.user.uid) ? firebaseState.user.uid : '';
       var proj = getCurrentProject();
       var projClientEmail = (proj && proj.clientEmail ? proj.clientEmail : '').trim().toLowerCase();
       var projClientName = (proj && proj.clientName ? proj.clientName : '').trim().toLowerCase();
+      var profiles = typeof OTI.getProfiles === 'function' ? OTI.getProfiles() : { clients: [] };
+      var matchedClients = (profiles.clients || []).filter(function (c) {
+        var ce = String(c.email || '').trim().toLowerCase();
+        return (uEmail && ce === uEmail) || (uUid && c.authUid === uUid);
+      });
+      var matchedIds = {};
+      var matchedEmails = {};
+      var matchedNames = {};
+      if (uEmail) matchedEmails[uEmail] = true;
+      if (projClientEmail) matchedEmails[projClientEmail] = true;
+      if (projClientName) matchedNames[projClientName] = true;
+      matchedClients.forEach(function (c) {
+        if (c.id) matchedIds[c.id] = true;
+        var ce = String(c.email || '').trim().toLowerCase();
+        var cn = String(c.name || '').trim().toLowerCase();
+        if (ce) matchedEmails[ce] = true;
+        if (cn) matchedNames[cn] = true;
+      });
       return keys.map(function (k) { return clientQuotes[k]; }).filter(function (q) {
+        if (!q || q.archived) return false;
+        var qId = String(q.clientId || '').trim();
         var qEmail = String(q.clientEmail || '').trim().toLowerCase();
         var qName = String(q.clientName || '').trim().toLowerCase();
-        if (uEmail && qEmail && uEmail === qEmail) return true;
-        if (projClientEmail && qEmail && projClientEmail === qEmail) return true;
-        if (projClientName && qName && projClientName === qName) return true;
+        if (qId && matchedIds[qId]) return true;
+        if (qEmail && matchedEmails[qEmail]) return true;
+        if (qName && matchedNames[qName] && (!qEmail || matchedEmails[qEmail])) return true;
         return false;
       });
     }

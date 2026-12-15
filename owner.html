@@ -2208,6 +2208,20 @@
           document.getElementById('owner-proj-progress').addEventListener('input', function (e) {
             document.getElementById('owner-proj-progress-display').textContent = e.target.value + '%';
           });
+          document.getElementById('owner-proj-progress').addEventListener('change', function (e) {
+            var editId = (document.getElementById('owner-proj-edit-id') ? document.getElementById('owner-proj-edit-id').value.trim() : '');
+            var projects = OTI.getProjects();
+            if (editId && projects[editId]) {
+              var val = parseInt(e.target.value, 10);
+              if (!isNaN(val)) {
+                projects[editId].progress = Math.max(0, Math.min(100, val));
+                projects[editId].lastUpdated = 'Today, ' + getNowTime24();
+                savePersistedState(editId);
+                renderOwnerConsole();
+                showToast('Updated project progress to ' + projects[editId].progress + '%', 'success');
+              }
+            }
+          });
 
           function autoPopulateOwnerWeather(forceRefresh) {
             var pcEl = document.getElementById('owner-proj-postcode');
@@ -2334,7 +2348,8 @@
             var baseNet = Math.round((isNaN(rawBaseNet) ? 50000 : rawBaseNet) * 100) / 100;
             var targetHandover = document.getElementById('owner-proj-handover').value.trim();
             var activeStage = parseInt(document.getElementById('owner-proj-stage').value, 10) || 1;
-            var progress = parseInt(document.getElementById('owner-proj-progress').value, 10) || 10;
+            var rawProg = parseInt(document.getElementById('owner-proj-progress').value, 10);
+            var progress = isNaN(rawProg) ? 10 : Math.max(0, Math.min(100, rawProg));
             var weather = document.getElementById('owner-proj-weather').value.trim() || 'Dry, Clear • 10°C';
             var tradesOnSite = document.getElementById('owner-proj-trades').value.trim() || 'Site Setup & Setting Out';
             var diaryNote = document.getElementById('owner-proj-diary').value.trim() || 'Project created by Chris (Owner).';

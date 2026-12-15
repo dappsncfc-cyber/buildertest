@@ -1251,7 +1251,7 @@
             appState.photoFilter = 'All';
           }
           filterBar.innerHTML = filterItems.map(function (item) {
-            return '<button type="button" data-filter="' + escapeHtml(item.value) + '" class="filter-pill px-3.5 py-1.5 rounded-full text-xs font-semibold border transition-colors">' + escapeHtml(item.label) + '</button>';
+            return '<button type="button" data-action="filter-photos" data-filter="' + escapeHtml(item.value) + '" class="filter-pill px-3.5 py-1.5 rounded-full text-xs font-semibold border transition-colors">' + escapeHtml(item.label) + '</button>';
           }).join('');
           updateFilterPills('photo-filter-bar', appState.photoFilter);
         }

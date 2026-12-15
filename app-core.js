@@ -361,6 +361,23 @@
           var emailLower = (firebaseState.user.email || '').toLowerCase();
           var uid = firebaseState.user.uid;
           var allowed = {};
+          var matchedClients = (profiles.clients || []).filter(function (c) {
+            var matchEmail = c.email && c.email.toLowerCase() === emailLower;
+            var matchUid = c.authUid && c.authUid === uid;
+            return matchEmail || matchUid;
+          });
+          if (matchedClients.length) {
+            matchedClients.forEach(function (c) {
+              if (Array.isArray(c.projectIds)) {
+                c.projectIds.forEach(function (pid) {
+                  if (pid && projects[pid]) allowed[pid] = true;
+                });
+              } else if (c.projectId && projects[c.projectId]) {
+                allowed[c.projectId] = true;
+              }
+            });
+            return activeKeys.filter(function (k) { return !!allowed[k]; });
+          }
           if (firebaseState.assignedProjectId && projects[firebaseState.assignedProjectId]) {
             allowed[firebaseState.assignedProjectId] = true;
           }
@@ -369,20 +386,6 @@
               if (apid && projects[apid]) allowed[apid] = true;
             });
           }
-          (profiles.clients || []).forEach(function (c) {
-            var matchEmail = c.email && c.email.toLowerCase() === emailLower;
-            var matchUid = c.authUid && c.authUid === uid;
-            if (matchEmail || matchUid) {
-              if (c.projectId && projects[c.projectId]) {
-                allowed[c.projectId] = true;
-              }
-              if (Array.isArray(c.projectIds)) {
-                c.projectIds.forEach(function (pid) {
-                  if (pid && projects[pid]) allowed[pid] = true;
-                });
-              }
-            }
-          });
           activeKeys.forEach(function (k) {
             var p = projects[k];
             if (p && p.clientEmail && p.clientEmail.toLowerCase() === emailLower) {

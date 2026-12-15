@@ -497,8 +497,8 @@
                 <input id="owner-client-phone" type="tel" placeholder="07700 900456" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-sm text-slate-900 focus:outline-none focus:border-amber-500" />
               </div>
               <div>
-                <label for="owner-client-project" class="block text-xs font-semibold text-slate-700 mb-1">Assigned Project</label>
-                <select id="owner-client-project" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-sm text-slate-900 focus:outline-none focus:border-amber-500"></select>
+                <span class="block text-xs font-semibold text-slate-700 mb-1">Assigned Project(s)</span>
+                <div id="owner-client-projects-checkboxes" class="bg-white border border-slate-300 rounded-xl p-2.5 max-h-36 overflow-y-auto space-y-1.5"></div>
               </div>
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -1668,18 +1668,37 @@
         if (statClients) statClients.textContent = String(profiles.clients.length);
         if (statProjects) statProjects.textContent = String(Object.keys(projects).length);
 
-        var projSelect = document.getElementById('owner-client-project');
-        if (projSelect) {
-          var currentProjVal = projSelect.value;
-          projSelect.innerHTML = '<option value="">— No Project Assigned Yet —</option>' +
-            Object.keys(projects).map(function (pid) {
-              var p = projects[pid];
-              return '<option value="' + escapeHtml(pid) + '">' + escapeHtml(p.address + ', ' + p.postcode + ' (' + p.title + ')') + '</option>';
-            }).join('');
-          if (currentProjVal && projects[currentProjVal]) {
-            projSelect.value = currentProjVal;
+        var clientProjBox = document.getElementById('owner-client-projects-checkboxes');
+        if (clientProjBox) {
+          var existingCliChks = clientProjBox.querySelectorAll('input[name="owner-client-proj-chk"]');
+          var checkedCliPids = [];
+          if (existingCliChks.length) {
+            existingCliChks.forEach(function (chk) {
+              if (chk.checked) checkedCliPids.push(chk.value);
+            });
           } else {
-            projSelect.value = '';
+            var editCliId = (document.getElementById('owner-client-id') ? document.getElementById('owner-client-id').value.trim() : '');
+            var editCliObj = editCliId ? profiles.clients.find(function (c) { return c.id === editCliId; }) : null;
+            if (editCliObj) {
+              checkedCliPids = Array.isArray(editCliObj.projectIds) && editCliObj.projectIds.length
+                ? editCliObj.projectIds.slice()
+                : (editCliObj.projectId ? [editCliObj.projectId] : []);
+            }
+          }
+          var allPids = Object.keys(projects);
+          if (!allPids.length) {
+            clientProjBox.innerHTML = '<p class="text-xs text-slate-400">No projects created yet — leave unticked and assign later.</p>';
+          } else {
+            clientProjBox.innerHTML = allPids.map(function (pid) {
+              var p = projects[pid];
+              var isChk = checkedCliPids.indexOf(pid) !== -1;
+              return (
+                '<label class="flex items-start gap-2 text-xs text-slate-800 cursor-pointer hover:text-amber-800">' +
+                  '<input type="checkbox" name="owner-client-proj-chk" value="' + escapeHtml(pid) + '"' + (isChk ? ' checked' : '') + ' class="mt-0.5 rounded border-slate-300 text-amber-700 focus:ring-amber-500" />' +
+                  '<span class="truncate">' + escapeHtml(p.address + ', ' + p.postcode + ' (' + p.title + ')') + '</span>' +
+                '</label>'
+              );
+            }).join('');
           }
         }
 
@@ -1724,8 +1743,14 @@
             clientsList.innerHTML = '<p class="text-xs text-slate-500">No client profiles added yet.</p>';
           } else {
             clientsList.innerHTML = profiles.clients.map(function (c) {
-              var assignedProj = projects[c.projectId];
-              var projLabel = assignedProj ? (assignedProj.address + ' (' + assignedProj.postcode + ')') : (c.projectId || 'Unassigned');
+              var cProjIds = Array.isArray(c.projectIds) && c.projectIds.length
+                ? c.projectIds
+                : (c.projectId ? [c.projectId] : []);
+              var projLabels = cProjIds.map(function (pid) {
+                var ap = projects[pid];
+                return ap ? (ap.address + ' (' + ap.postcode + ')') : pid;
+              }).filter(Boolean);
+              var projLabel = projLabels.length ? projLabels.join(', ') : 'Unassigned';
               var badgeCls = c.status === 'Active'
                 ? 'bg-emerald-100 text-emerald-800'
                 : (c.status === 'Completed' ? 'bg-sky-100 text-sky-800' : 'bg-amber-100 text-amber-800');
@@ -1737,7 +1762,7 @@
                       '<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full ' + badgeCls + '">' + escapeHtml(c.status || 'Active') + '</span>' +
                     '</div>' +
                     '<p class="text-xs text-slate-600 mt-1">' + escapeHtml(c.email) + (c.phone ? ' • ' + escapeHtml(c.phone) : '') + '</p>' +
-                    '<p class="text-[11px] text-slate-500 mt-0.5">Project: ' + escapeHtml(projLabel) + '</p>' +
+                    '<p class="text-[11px] text-slate-500 mt-0.5">Project(s): ' + escapeHtml(projLabel) + '</p>' +
                   '</div>' +
                   '<div class="flex items-center gap-2 shrink-0">' +
                     '<button type="button" data-action="edit-client" data-client-id="' + escapeHtml(c.id) + '" class="px-3 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-700">Edit</button>' +
@@ -2271,12 +2296,17 @@
             e.preventDefault();
             var idVal = document.getElementById('owner-client-id').value;
             var existingC = profiles.clients.find(function (c) { return c.id === idVal; });
+            var selectedProjectIds = [];
+            document.querySelectorAll('input[name="owner-client-proj-chk"]:checked').forEach(function (chk) {
+              if (chk.value) selectedProjectIds.push(chk.value);
+            });
             var cData = {
               id: idVal || ('cli-' + Date.now()),
               name: document.getElementById('owner-client-name').value.trim(),
               email: document.getElementById('owner-client-email').value.trim(),
               phone: document.getElementById('owner-client-phone').value.trim(),
-              projectId: document.getElementById('owner-client-project').value || '',
+              projectId: selectedProjectIds[0] || '',
+              projectIds: selectedProjectIds,
               address: document.getElementById('owner-client-address').value.trim(),
               status: document.getElementById('owner-client-status').value || 'Active',
               authUid: existingC && existingC.authUid ? existingC.authUid : ''
@@ -2294,19 +2324,26 @@
               profiles.clients.unshift(cData);
               showToast('Added client profile: ' + cData.name, 'success');
             }
-            if (cData.projectId && projects[cData.projectId]) {
-              syncClientDetailsToProject(projects[cData.projectId], cData.name, cData.email, existingC ? existingC.name : projects[cData.projectId].clientName);
-              savePersistedState(cData.projectId);
-            }
+            cData.projectIds.forEach(function (pid) {
+              if (pid && projects[pid]) {
+                syncClientDetailsToProject(projects[pid], cData.name, cData.email, existingC ? existingC.name : projects[pid].clientName);
+                savePersistedState(pid);
+              }
+            });
             if (cData.authUid && firebaseState.db) {
               firebaseState.db.collection('users').doc(cData.authUid).set({
                 projectId: cData.projectId || '',
+                projectIds: cData.projectIds,
                 displayName: cData.name,
                 email: cData.email
               }, { merge: true }).catch(function () {});
             }
             document.getElementById('owner-client-form').reset();
             document.getElementById('owner-client-id').value = '';
+            document.querySelectorAll('input[name="owner-client-proj-chk"]').forEach(function (chk) {
+              chk.checked = false;
+              chk.defaultChecked = false;
+            });
             document.getElementById('owner-client-create-auth').checked = true;
             document.getElementById('owner-client-submit-btn').textContent = 'Save Client Profile';
             savePersistedProfiles();
@@ -2634,10 +2671,13 @@
               existing.postcode = postcode || existing.postcode || 'NR27';
               syncClientDetailsToProject(existing, clientName, nextClientEmail, prevClientName);
               if (linkedCliEdit) {
-                linkedCliEdit.projectId = editId;
+                var ePids = Array.isArray(linkedCliEdit.projectIds) ? linkedCliEdit.projectIds.slice() : (linkedCliEdit.projectId ? [linkedCliEdit.projectId] : []);
+                if (ePids.indexOf(editId) === -1) ePids.push(editId);
+                linkedCliEdit.projectIds = ePids;
+                linkedCliEdit.projectId = linkedCliEdit.projectId || editId;
                 savePersistedProfiles();
                 if (linkedCliEdit.authUid && firebaseState.db) {
-                  firebaseState.db.collection('users').doc(linkedCliEdit.authUid).set({ projectId: editId }, { merge: true }).catch(function () {});
+                  firebaseState.db.collection('users').doc(linkedCliEdit.authUid).set({ projectId: linkedCliEdit.projectId, projectIds: ePids }, { merge: true }).catch(function () {});
                 }
               }
               existing.ref = customRef || existing.ref;
@@ -2733,10 +2773,13 @@
             issueStageInvoicesForProject(projects[newId]);
 
             if (linkedCliObj) {
-              linkedCliObj.projectId = newId;
+              var nPids = Array.isArray(linkedCliObj.projectIds) ? linkedCliObj.projectIds.slice() : (linkedCliObj.projectId ? [linkedCliObj.projectId] : []);
+              if (nPids.indexOf(newId) === -1) nPids.push(newId);
+              linkedCliObj.projectIds = nPids;
+              linkedCliObj.projectId = linkedCliObj.projectId || newId;
               savePersistedProfiles();
               if (linkedCliObj.authUid && firebaseState.db) {
-                firebaseState.db.collection('users').doc(linkedCliObj.authUid).set({ projectId: newId }, { merge: true }).catch(function () {});
+                firebaseState.db.collection('users').doc(linkedCliObj.authUid).set({ projectId: linkedCliObj.projectId, projectIds: nPids }, { merge: true }).catch(function () {});
               }
             }
 
@@ -2838,6 +2881,10 @@
             } else if (action === 'reset-client-form') {
               document.getElementById('owner-client-form').reset();
               document.getElementById('owner-client-id').value = '';
+              document.querySelectorAll('input[name="owner-client-proj-chk"]').forEach(function (chk) {
+                chk.checked = false;
+                chk.defaultChecked = false;
+              });
               document.getElementById('owner-client-submit-btn').textContent = 'Save Client Profile';
             } else if (action === 'edit-client') {
               var cEdit = profiles.clients.find(function (c) { return c.id === trigger.dataset.clientId; });
@@ -2846,7 +2893,14 @@
                 document.getElementById('owner-client-name').value = cEdit.name || '';
                 document.getElementById('owner-client-email').value = cEdit.email || '';
                 document.getElementById('owner-client-phone').value = cEdit.phone || '';
-                document.getElementById('owner-client-project').value = cEdit.projectId || '';
+                var editPids = Array.isArray(cEdit.projectIds) && cEdit.projectIds.length
+                  ? cEdit.projectIds
+                  : (cEdit.projectId ? [cEdit.projectId] : []);
+                document.querySelectorAll('input[name="owner-client-proj-chk"]').forEach(function (chk) {
+                  var shouldChk = editPids.indexOf(chk.value) !== -1;
+                  chk.checked = shouldChk;
+                  chk.defaultChecked = shouldChk;
+                });
                 document.getElementById('owner-client-address').value = cEdit.address || '';
                 document.getElementById('owner-client-status').value = cEdit.status || 'Active';
                 document.getElementById('owner-client-submit-btn').textContent = 'Update Client Profile';

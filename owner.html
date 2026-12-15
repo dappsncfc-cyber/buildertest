@@ -2675,6 +2675,33 @@
             var field = e.target.dataset.payField;
             if (!isNaN(idx) && field && builderPaymentDrafts[idx]) {
               builderPaymentDrafts[idx][field] = field === 'netAmount' ? (parseFloat(e.target.value) || 0) : e.target.value;
+              if (field === 'status' && e.target.value === 'Paid' && typeof OTI.getStageForPayment === 'function') {
+                var editId = (document.getElementById('owner-proj-edit-id') ? document.getElementById('owner-proj-edit-id').value.trim() : '');
+                var projects = OTI.getProjects();
+                var stageSource = (editId && projects[editId])
+                  ? projects[editId]
+                  : (Array.isArray(builderStageDrafts) && builderStageDrafts.some(function (s) { return s && s.label && s.label.trim(); })
+                    ? builderStageDrafts.map(function (s, i) { return { num: i + 1, label: s.label.trim() }; })
+                    : null);
+                var targetStageNum = OTI.getStageForPayment(stageSource, builderPaymentDrafts[idx], idx, builderPaymentDrafts.length);
+                var stageSel = document.getElementById('owner-proj-stage');
+                var nextStage = Math.max(parseInt(stageSel ? stageSel.value : '1', 10) || 1, targetStageNum);
+                if (stageSel) stageSel.value = String(nextStage);
+                if (editId && projects[editId]) {
+                  projects[editId].activeStage = Math.max(Number(projects[editId].activeStage) || 1, nextStage);
+                  if (builderPaymentDrafts.every(function (r) { return r.status === 'Paid'; })) {
+                    projects[editId].progress = 100;
+                    var progEl = document.getElementById('owner-proj-progress');
+                    var progDisp = document.getElementById('owner-proj-progress-display');
+                    if (progEl) progEl.value = '100';
+                    if (progDisp) progDisp.textContent = '100%';
+                  }
+                  savePersistedState(editId);
+                  renderOwnerConsole();
+                  renderOwnerHeader();
+                  showToast('Payment marked Paid — project updated to Stage ' + projects[editId].activeStage, 'success');
+                }
+              }
               renderBuilderPaymentsList();
             }
           });

@@ -1991,6 +1991,32 @@
     return stages[idx].num;
   }
 
+  function getStageForPayment(projOrStages, payItem, payIdx, totalPayments) {
+    var stages = Array.isArray(projOrStages) ? projOrStages : getProjectStages(projOrStages);
+    if (!stages.length) return 1;
+    var label = String((payItem && payItem.stage) || '').trim();
+    if (label) {
+      var numMatch = label.match(/\bstage\s*0?(\d+)\b/i) || label.match(/^0?(\d+)\b/);
+      if (numMatch) {
+        var matchedNum = parseInt(numMatch[1], 10);
+        var byNum = stages.find(function (s) { return Number(s.num) === matchedNum; });
+        if (byNum) return byNum.num;
+      }
+      var lowerLabel = label.toLowerCase();
+      var byLabel = stages.find(function (s) {
+        var sl = String(s.label || '').trim().toLowerCase();
+        return sl && (lowerLabel.indexOf(sl) !== -1 || sl.indexOf(lowerLabel) !== -1);
+      });
+      if (byLabel) return byLabel.num;
+    }
+    var count = Number(totalPayments) || 1;
+    var idx = Math.max(0, Number(payIdx) || 0);
+    if (count <= 1) return stages[0].num;
+    if (idx >= count - 1) return stages[stages.length - 1].num;
+    var mappedIdx = Math.min(stages.length - 1, Math.round((idx / (count - 1)) * (stages.length - 1)));
+    return stages[mappedIdx].num;
+  }
+
   global.OTI = {
     getProjects: function () { return projects; },
     setProjects: function (p) { projects = p; },
@@ -2016,6 +2042,7 @@
     getCurrentProject: getCurrentProject,
     getProjectStages: getProjectStages,
     getStageForProgress: getStageForProgress,
+    getStageForPayment: getStageForPayment,
     getSiteLead: getSiteLead,
     getContractTotals: getContractTotals,
     formatGBP: formatGBP,

@@ -2372,6 +2372,21 @@
               profiles.clients.unshift(cData);
               showToast('Added client profile: ' + cData.name, 'success');
             }
+            var prevPids = existingC
+              ? (Array.isArray(existingC.projectIds) && existingC.projectIds.length ? existingC.projectIds : (existingC.projectId ? [existingC.projectId] : []))
+              : [];
+            var prevEmailLower = (existingC && existingC.email ? existingC.email : '').toLowerCase();
+            var curEmailLower = (cData.email || '').toLowerCase();
+            prevPids.forEach(function (oldPid) {
+              if (oldPid && cData.projectIds.indexOf(oldPid) === -1 && projects[oldPid]) {
+                var oldProjEmail = (projects[oldPid].clientEmail || '').toLowerCase();
+                if (!oldProjEmail || oldProjEmail === prevEmailLower || oldProjEmail === curEmailLower) {
+                  projects[oldPid].clientEmail = '';
+                  projects[oldPid].clientName = '';
+                  savePersistedState(oldPid);
+                }
+              }
+            });
             cData.projectIds.forEach(function (pid) {
               if (pid && projects[pid]) {
                 syncClientDetailsToProject(projects[pid], cData.name, cData.email, existingC ? existingC.name : projects[pid].clientName);

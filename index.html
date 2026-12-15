@@ -771,6 +771,34 @@
           </div>
         </div>
 
+        <!-- Digital Sign-Off Pad (hidden once signed or when printing) -->
+        <div id="doc-modal-sign-section" class="no-print border border-slate-200 rounded-xl bg-slate-50 p-4 space-y-3">
+          <div>
+            <h5 class="font-bold text-xs sm:text-sm text-slate-900">Digital Sign-Off</h5>
+            <p class="text-[11px] text-slate-500">Sign below to embed your digital signature onto this document and notify Olive Tree Interiors.</p>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div>
+              <label for="doc-signer-name" class="block text-[11px] font-semibold text-slate-700 mb-1">Full Name of Signatory</label>
+              <input id="doc-signer-name" type="text" placeholder="e.g. Sarah Jenkins" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-1.5 text-xs sm:text-sm text-slate-900 focus:outline-none focus:border-amber-500" />
+            </div>
+            <div class="flex items-end justify-end">
+              <button type="button" data-action="clear-doc-signature" class="px-3 py-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-xs font-semibold text-slate-700">
+                Clear Signature
+              </button>
+            </div>
+          </div>
+          <div class="bg-white border border-dashed border-slate-300 rounded-xl p-2">
+            <canvas id="doc-sign-canvas" width="520" height="140" class="w-full h-28 sm:h-32 bg-white rounded-lg cursor-crosshair touch-none block"></canvas>
+            <p class="text-[10px] text-slate-400 text-center mt-1 select-none">Sign above using your finger, stylus, or mouse</p>
+          </div>
+          <div class="flex justify-end">
+            <button type="button" data-action="submit-doc-signature" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold shadow-xs transition-colors">
+              ✓ Digitally Sign Document
+            </button>
+          </div>
+        </div>
+
         <div class="no-print flex items-center justify-end gap-2.5">
           <button type="button" data-action="close-doc-modal" class="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50">
             Close
@@ -1551,11 +1579,86 @@
             dlLink.classList.add('hidden');
           }
         }
+        var docSignSec = document.getElementById('doc-modal-sign-section');
+        if (docSignSec) {
+          docSignSec.classList.toggle('hidden', !!sigSrc);
+        }
+        var docSignerInput = document.getElementById('doc-signer-name');
+        if (docSignerInput && !docSignerInput.value) {
+          docSignerInput.value = proj.clientName || '';
+        }
         var docModalEl = document.getElementById('doc-modal');
         if (docModalEl) {
           docModalEl.classList.remove('hidden');
           docModalEl.style.display = 'flex';
         }
+        if (!sigSrc) {
+          initDocSignPad();
+          clearDocSignCanvas();
+        }
+      }
+
+      var docSignState = {
+        initialized: false,
+        drawing: false,
+        hasStroke: false
+      };
+
+      function clearDocSignCanvas() {
+        var canvas = document.getElementById('doc-sign-canvas');
+        if (!canvas) return;
+        var ctx = canvas.getContext('2d');
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        docSignState.hasStroke = false;
+      }
+
+      function initDocSignPad() {
+        var canvas = document.getElementById('doc-sign-canvas');
+        if (!canvas || docSignState.initialized) return;
+        docSignState.initialized = true;
+        var ctx = canvas.getContext('2d');
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.lineWidth = 2.6;
+        ctx.strokeStyle = '#0f172a';
+
+        function getPos(evt) {
+          var rect = canvas.getBoundingClientRect();
+          var clientX = evt.touches ? evt.touches[0].clientX : evt.clientX;
+          var clientY = evt.touches ? evt.touches[0].clientY : evt.clientY;
+          return {
+            x: (clientX - rect.left) * (canvas.width / rect.width),
+            y: (clientY - rect.top) * (canvas.height / rect.height)
+          };
+        }
+
+        function startDraw(evt) {
+          evt.preventDefault();
+          docSignState.drawing = true;
+          docSignState.hasStroke = true;
+          var pos = getPos(evt);
+          ctx.beginPath();
+          ctx.moveTo(pos.x, pos.y);
+        }
+
+        function moveDraw(evt) {
+          if (!docSignState.drawing) return;
+          evt.preventDefault();
+          var pos = getPos(evt);
+          ctx.lineTo(pos.x, pos.y);
+          ctx.stroke();
+        }
+
+        function endDraw() {
+          docSignState.drawing = false;
+        }
+
+        canvas.addEventListener('mousedown', startDraw);
+        canvas.addEventListener('mousemove', moveDraw);
+        window.addEventListener('mouseup', endDraw);
+        canvas.addEventListener('touchstart', startDraw, { passive: false });
+        canvas.addEventListener('touchmove', moveDraw, { passive: false });
+        window.addEventListener('touchend', endDraw);
       }
 
       var signaturePadState = {
@@ -1806,6 +1909,54 @@
         });
       } else if (action === 'print-doc') {
         window.print();
+      } else if (action === 'clear-doc-signature') {
+        clearDocSignCanvas();
+      } else if (action === 'submit-doc-signature') {
+        var docProj = getCurrentProject();
+        if (!docProj || !activeDocForPdf) return;
+        var docSignerName = (document.getElementById('doc-signer-name').value || '').trim() || docProj.clientName || 'Client';
+        if (!docSignState.hasStroke) {
+          showToast('Please draw your signature in the signature box first', 'info');
+          return;
+        }
+        var docCanvas = document.getElementById('doc-sign-canvas');
+        var docSigUrl = docCanvas ? docCanvas.toDataURL('image/png') : '';
+        var docSignedAt = new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) + ' ' + getNowTime24();
+
+        activeDocForPdf.signatureImage = docSigUrl;
+        activeDocForPdf.signedBy = docSignerName;
+        activeDocForPdf.signedAt = docSignedAt;
+        if (activeDocForPdf.status === 'Due Now') {
+          activeDocForPdf.status = 'Due Now (Signed)';
+        } else {
+          activeDocForPdf.status = 'Digitally Signed';
+        }
+
+        if (activeDocForPdf.variationId && Array.isArray(docProj.variations)) {
+          var linkedV = docProj.variations.find(function (v) { return v.id === activeDocForPdf.variationId; });
+          if (linkedV && linkedV.status !== 'Approved') {
+            linkedV.status = 'Approved';
+            linkedV.signedBy = docSignerName;
+            linkedV.signedAt = docSignedAt;
+            linkedV.signatureImage = docSigUrl;
+          }
+        }
+
+        if (!Array.isArray(docProj.messages)) docProj.messages = [];
+        docProj.messages.push({
+          id: 'm-doc-sign-' + Date.now(),
+          sender: 'client',
+          senderName: docSignerName,
+          text: 'Digitally signed document "' + activeDocForPdf.title + '" (' + (activeDocForPdf.ref || '') + ').',
+          time: getNowTime24()
+        });
+        docProj.lastUpdated = 'Today, ' + getNowTime24();
+
+        savePersistedState(docProj.id);
+        queueNotification('document', 'owner', 'Document Signed — ' + docProj.address, activeDocForPdf.title + ' signed by ' + docSignerName);
+        renderAll();
+        openDocModal(activeDocForPdf.id);
+        showToast('Digitally signed ' + activeDocForPdf.title, 'success');
       } else if (action === 'open-sign-modal') {
         openSignModal(trigger.dataset.varId);
       } else if (action === 'close-sign-modal') {

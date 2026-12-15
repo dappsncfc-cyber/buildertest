@@ -1283,7 +1283,7 @@
           };
           var imgs = Array.prototype.slice.call(element.querySelectorAll('img'));
           var ready = Promise.all(imgs.map(function (im) {
-            if (im.complete && im.naturalWidth > 0) return Promise.resolve();
+            if (!im.getAttribute('src') || (im.complete && im.naturalWidth > 0)) return Promise.resolve();
             return new Promise(function (res) {
               im.addEventListener('load', res, { once: true });
               im.addEventListener('error', res, { once: true });

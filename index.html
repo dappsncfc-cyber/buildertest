@@ -3,2204 +3,779 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#232D1E" />
+  <meta name="theme-color" content="#0F172A" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="Olive Tree" />
   <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" href="./icon-192.png" />
   <link rel="apple-touch-icon" href="./icon-192.png" />
-  <link rel="icon" type="image/png" href="./icon-192.png" />
-  <title>Olive Tree Interiors | Client Portal</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <title>Olive Tree Interiors | Design, Build &amp; Client Project Portal</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js" defer></script>
   <script>
     tailwind.config = {
       darkMode: 'class',
       theme: {
         extend: {
-          fontFamily: {
-            sans: ['Inter', 'system-ui', 'sans-serif']
-          },
           colors: {
-            slate: {
-              50: '#F7F3EB',
-              100: '#EFE9DC',
-              200: '#DFD7C5',
-              300: '#C7BFA9',
-              400: '#8E9583',
-              500: '#656E5B',
-              600: '#4F5946',
-              700: '#3D4735',
-              800: '#2D3727',
-              900: '#232D1E',
-              950: '#192115'
-            },
-            amber: {
-              50: '#F5F2E6',
-              100: '#EAE4CD',
-              200: '#DACCA4',
-              300: '#D1BA7D',
-              400: '#C6A15B',
-              500: '#B68D40',
-              600: '#5C6B50',
-              700: '#4A593E',
-              800: '#3B4831',
-              900: '#2C3624'
-            }
+            slate: { 850: '#162032', 950: '#090D16' },
+            amber: { 50: '#F5F7F2', 100: '#E8EDE1', 200: '#D1DBC3', 300: '#B5C49E', 400: '#9CAF88', 500: '#7D9368', 600: '#64794E', 700: '#4F613D', 800: '#3D4B30', 900: '#2E3924' }
           }
         }
       }
     };
-    (function () {
-      try {
-        var savedTheme = window.localStorage.getItem('whb_theme_v1');
-        var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-        if (savedTheme === 'dark' || (!savedTheme && prefersDark)) {
-          document.documentElement.classList.add('dark');
-        }
-      } catch (err) {}
-    })();
   </script>
-  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-storage-compat.js"></script>
   <style>
-    html, body {
-      overflow-x: hidden;
-      max-width: 100%;
-    }
-    body {
-      font-family: 'Inter', system-ui, -apple-system, sans-serif;
-    }
-    ::-webkit-scrollbar {
-      width: 6px;
-      height: 6px;
-    }
-    ::-webkit-scrollbar-track {
-      background: #EFE9DC;
-    }
-    ::-webkit-scrollbar-thumb {
-      background: #C7BFA9;
-      border-radius: 9999px;
-    }
-    ::-webkit-scrollbar-thumb:hover {
-      background: #8E9583;
-    }
-
-    /* Dark Mode Overrides (Deep Olive Night + Botanical Gold) */
-    html.dark body {
-      background-color: #11170F !important;
-      color: #E2DDD0 !important;
-    }
-    html.dark ::-webkit-scrollbar-track {
-      background: #1A2217;
-    }
-    html.dark ::-webkit-scrollbar-thumb {
-      background: #3B4935;
-    }
-    html.dark header,
-    html.dark footer,
-    html.dark .bg-white {
-      background-color: #1A2217 !important;
-      color: #F5F2EA !important;
-    }
-    html.dark .bg-slate-50,
-    html.dark .bg-slate-50\/70,
-    html.dark .bg-slate-50\/80 {
-      background-color: #222C1E !important;
-    }
-    html.dark .bg-slate-100 {
-      background-color: #222C1E !important;
-      color: #E2DDD0 !important;
-    }
-    html.dark .bg-amber-50\/75,
-    html.dark .bg-amber-50\/50 {
-      background-color: rgba(92, 107, 80, 0.22) !important;
-      border-color: rgba(198, 161, 91, 0.35) !important;
-    }
-    html.dark .bg-white\/90,
-    html.dark .bg-white\/95 {
-      background-color: rgba(26, 34, 23, 0.94) !important;
-    }
-    html.dark .text-slate-900 {
-      color: #F5F2EA !important;
-    }
-    html.dark .text-slate-800 {
-      color: #E2DDD0 !important;
-    }
-    html.dark .text-slate-700 {
-      color: #D2CCB8 !important;
-    }
-    html.dark .text-slate-600 {
-      color: #B5B1A3 !important;
-    }
-    html.dark .text-slate-500 {
-      color: #A29E90 !important;
-    }
-    html.dark .border-slate-200,
-    html.dark .border-slate-200\/90,
-    html.dark .border-slate-200\/80,
-    html.dark .border-slate-200\/70,
-    html.dark .border-slate-100,
-    html.dark .border-slate-300 {
-      border-color: #34422E !important;
-    }
-    html.dark .divide-slate-100 > :not([hidden]) ~ :not([hidden]) {
-      border-color: #263122 !important;
-    }
-    html.dark input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
-    html.dark select,
-    html.dark textarea {
-      background-color: #151C12 !important;
-      color: #F5F2EA !important;
-      border-color: #3B4935 !important;
-    }
-    html.dark #sign-canvas {
-      background-color: #ffffff !important;
-    }
-    html.dark #mobile-bottom-nav {
-      background-color: rgba(26, 34, 23, 0.96) !important;
-      border-color: #34422E !important;
-    }
-
-    @page {
-      size: A4 portrait;
-      margin: 12mm;
-    }
-
-    @media print {
-      html, body {
-        height: auto !important;
-        min-height: 0 !important;
-        background: #ffffff !important;
-        margin: 0 !important;
-        padding: 0 !important;
-      }
-      body > #top-control-bar,
-      body > header,
-      body > main,
-      body > nav,
-      body > footer,
-      body > #toast-container,
-      body > #pwa-install-prompt,
-      body > .fixed.hidden {
-        display: none !important;
-      }
-      .no-print, .no-print * {
-        display: none !important;
-      }
-      #doc-modal:not(.hidden),
-      #client-quote-modal:not(.hidden) {
-        display: block !important;
-        position: static !important;
-        inset: auto !important;
-        width: 100% !important;
-        height: auto !important;
-        overflow: visible !important;
-        background: #ffffff !important;
-        padding: 0 !important;
-        margin: 0 !important;
-      }
-      #doc-modal-sheet,
-      #client-quote-sheet {
-        position: static !important;
-        width: 100% !important;
-        max-width: 100% !important;
-        margin: 0 !important;
-        padding: 0 !important;
-        background: #ffffff !important;
-        box-shadow: none !important;
-        border: none !important;
-        overflow: visible !important;
-      }
-      #client-quote-body {
-        padding: 0 !important;
-      }
-      #client-quote-body .overflow-x-auto {
-        overflow: visible !important;
-      }
-      #client-quote-body table {
-        width: 100% !important;
-        font-size: 11px !important;
-        border-collapse: collapse !important;
-      }
-      #client-quote-body th,
-      #client-quote-body td {
-        white-space: normal !important;
-        word-break: break-word !important;
-      }
-      #client-quote-body tr,
-      #client-quote-body img {
-        break-inside: avoid !important;
-        page-break-inside: avoid !important;
-      }
-    }
+    html { scroll-behavior: smooth; }
+    body { overflow-x: hidden; }
   </style>
 </head>
+<body class="bg-slate-50 text-slate-900 min-h-screen flex flex-col antialiased">
 
-<body class="bg-slate-50 text-slate-800 antialiased min-h-screen flex flex-col">
-
-  <!-- TOP CONTROL BAR (HIDDEN UNTIL SIGNED IN) -->
-  <div id="top-control-bar" class="hidden bg-slate-950 text-white border-b border-slate-800 sticky top-0 z-40 shadow-md">
-    <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-2.5 flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
-      <!-- Left Row: DB Status + Project Selector + Mobile Quick Buttons -->
-      <div class="flex items-center justify-between gap-2 w-full lg:w-auto min-w-0 flex-1">
-        <div class="flex items-center gap-2.5 min-w-0 flex-1">
-          <button id="db-status-pill" type="button" data-action="open-firebase-modal" title="Configure Firebase Firestore connection" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-500/20 text-amber-400 border border-amber-500/30 hover:bg-amber-500/30 tracking-wider uppercase transition-colors cursor-pointer shrink-0 whitespace-nowrap">
-            <span id="db-status-dot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse shrink-0"></span>
-            <span id="db-status-text" class="hidden sm:inline whitespace-nowrap">Setup Required</span>
-          </button>
-
-          <div class="flex items-center gap-2 min-w-0 flex-1 sm:flex-initial">
-            <label for="project-selector" class="text-xs text-slate-400 hidden sm:inline font-medium shrink-0">Project:</label>
-            <select id="project-selector" class="w-full sm:w-auto max-w-[175px] sm:max-w-[280px] lg:max-w-[340px] truncate bg-slate-900 text-white text-xs sm:text-sm font-medium rounded-xl px-2.5 py-1.5 border border-slate-700 focus:outline-none focus:border-amber-500 cursor-pointer">
-              <option value="">No projects yet</option>
-            </select>
-          </div>
-        </div>
-
-        <!-- Mobile Quick Actions: Theme + Alerts + Menu Toggle -->
-        <div class="flex items-center gap-1.5 shrink-0 lg:hidden">
-          <button id="btn-theme-toggle-mobile" type="button" data-action="toggle-theme" title="Toggle Light / Dark mode" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-700 transition-colors">
-            <span class="theme-icon-label">🌙</span>
-          </button>
-          <button id="btn-enable-notifications-mobile" type="button" data-action="enable-notifications" title="Enable phone alerts" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-700 transition-colors">
-            🔔
-          </button>
-          <button id="btn-mobile-menu" type="button" data-action="toggle-mobile-controls" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-700 transition-colors whitespace-nowrap">
-            Menu &#9662;
-          </button>
-        </div>
-      </div>
-
-      <!-- Right Controls: Collapsible Drawer on Mobile, Single Row on Desktop -->
-      <div id="top-controls-drawer" class="hidden lg:flex flex-wrap lg:flex-nowrap items-center gap-2 w-full lg:w-auto justify-end pt-2 lg:pt-0 border-t border-slate-800/80 lg:border-t-0 shrink-0">
-        <button id="btn-theme-toggle" type="button" data-action="toggle-theme" title="Toggle Light / Dark mode" class="hidden lg:inline-flex px-3 py-2 rounded-xl text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-amber-400 border border-slate-700 transition-colors shrink-0 items-center gap-1.5 whitespace-nowrap">
-          <span class="theme-icon-label">🌙</span>
-          <span id="theme-btn-text">Dark</span>
-        </button>
-
-        <button id="btn-enable-notifications" type="button" data-action="enable-notifications" class="hidden lg:inline-flex px-3 py-2 rounded-xl text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-amber-400 border border-slate-700 transition-colors shrink-0 items-center gap-1.5 whitespace-nowrap">
-          <span>🔔</span>
-          <span id="notif-btn-label">Alerts</span>
-        </button>
-
-        <div id="auth-user-area" class="flex items-center gap-1.5 shrink-0">
-          <button id="btn-auth-open" type="button" data-action="open-auth-modal" class="px-3 py-1.5 lg:py-2 rounded-xl text-xs font-semibold bg-amber-700 hover:bg-amber-800 text-white transition-colors shrink-0 whitespace-nowrap">
-            Sign In
-          </button>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- COMPANY BRAND HEADER (HIDDEN UNTIL SIGNED IN) -->
-  <header id="company-brand-header" class="hidden bg-white border-b border-slate-200 shadow-xs">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-      <div class="flex items-center gap-3.5 min-w-0">
-        <img src="./logo.png" alt="Olive Tree Interiors Logo" class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl object-cover border-2 border-amber-500/70 shadow-sm shrink-0" />
+  <!-- TOP NAVIGATION -->
+  <header class="bg-white/95 backdrop-blur-md border-b border-slate-200 sticky top-0 z-30 shadow-xs">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between gap-2">
+      <a href="./index.html" class="flex items-center gap-2.5 min-w-0">
+        <img src="./logo.png" alt="Olive Tree Interiors Logo" class="w-10 h-10 sm:w-11 sm:h-11 rounded-xl object-cover border border-amber-200 shadow-xs shrink-0" />
         <div class="min-w-0">
-          <div class="flex flex-wrap items-center gap-2">
-            <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-slate-900">OLIVE TREE INTERIORS</h1>
-            <span class="hidden md:inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-slate-100 text-slate-600 border border-slate-200 whitespace-nowrap">
-              FMB &amp; TrustMark Registered
-            </span>
-          </div>
-          <p class="text-xs text-slate-500 mt-0.5">
-            Registered in England &amp; Wales • VAT Reg No: <span class="font-mono font-medium text-slate-700">GB 418 7291 04</span> • North Norfolk, UK
-          </p>
+          <h1 class="font-extrabold text-sm sm:text-base text-slate-900 leading-tight truncate">Olive Tree Interiors</h1>
+          <p class="text-[11px] text-amber-800 font-semibold truncate">Bespoke Extensions, Renovations &amp; Joinery</p>
         </div>
-      </div>
+      </a>
 
-      <div class="flex items-center justify-between sm:justify-end gap-3 bg-slate-50 sm:bg-transparent px-3.5 py-2 sm:p-0 rounded-xl border sm:border-0 border-slate-200 shrink-0">
-        <div class="text-left sm:text-right">
-          <p id="header-context-label" class="text-xs font-bold text-slate-900">Client Portal</p>
-          <p id="header-site-lead" class="text-[11px] text-slate-500">On Site Today: <strong class="text-slate-700">On-Site Lead</strong></p>
-        </div>
-        <div id="header-site-lead-initials" class="w-10 h-10 rounded-full bg-amber-700 text-white font-bold text-xs flex items-center justify-center shadow-xs shrink-0">
-          SL
-        </div>
-      </div>
+      <nav aria-label="Primary actions" class="flex flex-wrap items-center justify-end gap-1.5 sm:gap-2 shrink-0">
+        <a href="#quote-planner" class="px-3 py-2 rounded-xl bg-amber-700 hover:bg-amber-800 text-white text-xs sm:text-sm font-bold whitespace-nowrap transition-colors shadow-xs">
+          Get a Quote
+        </a>
+        <button id="nav-signup-btn" type="button" data-action="open-signup" class="px-3 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-800 text-xs sm:text-sm font-bold whitespace-nowrap transition-colors">
+          Sign Up
+        </button>
+        <a href="./login.html" class="px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-amber-400 text-xs sm:text-sm font-bold whitespace-nowrap transition-colors">
+          Log In
+        </a>
+      </nav>
     </div>
   </header>
 
-  <!-- TOAST NOTIFICATION CONTAINER -->
-  <div id="toast-container" class="fixed bottom-20 lg:bottom-4 inset-x-3 sm:inset-x-auto sm:right-4 z-50 flex flex-col gap-2 pointer-events-none sm:max-w-sm"></div>
+  <!-- HERO SECTION -->
+  <section class="bg-slate-900 text-white relative overflow-hidden">
+    <div class="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(156,175,136,0.18),transparent_55%)] pointer-events-none"></div>
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 lg:py-20 relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+      <div class="lg:col-span-7 space-y-5">
+        <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-900/60 border border-amber-500/40 text-amber-300 text-xs font-bold tracking-wide uppercase">
+          UK Design, Build &amp; Live Client Portal
+        </span>
+        <h2 class="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight leading-tight">
+          Crafted Home Extensions, Renovations &amp; Bespoke Interiors
+        </h2>
+        <p class="text-sm sm:text-base text-slate-300 leading-relaxed max-w-2xl">
+          From structural steelwork and full house refurbishments to fitted kitchens and joinery — plan your build in three simple steps, receive an itemised quotation, and follow every stage live in your dedicated Client Portal.
+        </p>
 
-  <!-- MAIN WORKSPACE -->
-  <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 pb-24 lg:pb-8">
-
-    <!-- ===================================================================
-         CLIENT VIEW (HOMEOWNER)
-         =================================================================== -->
-    <div id="client-view" class="hidden space-y-4 sm:space-y-6">
-
-      <!-- PROJECT HERO CARD -->
-      <section class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-6 shadow-xs">
-        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 sm:gap-5 pb-4 sm:pb-5 border-b border-slate-100">
-          <div class="space-y-2">
-            <div class="flex flex-wrap items-center gap-2">
-              <span id="hero-stage-pill" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-amber-50 text-amber-800 border border-amber-200">
-                Loading...
-              </span>
-              <span class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-                NNDC Building Control Active
-              </span>
-            </div>
-
-            <h2 id="hero-title" class="text-lg sm:text-2xl font-extrabold text-slate-900 tracking-tight">
-              Loading Project...
-            </h2>
-
-            <div id="hero-meta" class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs sm:text-sm text-slate-600"></div>
-          </div>
-
-          <!-- Completion Progress & Contract Value Box -->
-          <div class="bg-slate-50 border border-slate-200/90 rounded-2xl p-3.5 sm:p-4 lg:w-80 shrink-0 space-y-2">
-            <div class="flex items-baseline justify-between">
-              <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Overall Progress</span>
-              <span id="hero-progress-pct" class="text-xl sm:text-2xl font-extrabold text-slate-900">0%</span>
-            </div>
-            <div class="w-full h-2.5 bg-slate-200 rounded-full overflow-hidden">
-              <div id="hero-progress-bar" class="h-full bg-amber-700 rounded-full transition-all duration-300" style="width: 0%"></div>
-            </div>
-            <div class="flex items-center justify-between text-xs pt-1 border-t border-slate-200/70">
-              <span class="text-slate-500">Live Contract Sum:</span>
-              <span id="hero-contract-sum" class="font-extrabold text-slate-900">—</span>
-            </div>
-          </div>
+        <div class="flex flex-wrap items-center gap-3 pt-1">
+          <a href="#quote-planner" class="px-5 py-3 rounded-xl bg-amber-600 hover:bg-amber-500 text-white font-bold text-sm shadow-md transition-colors whitespace-nowrap">
+            Plan Your Project &amp; Get a Quote
+          </a>
+          <button type="button" data-action="open-signup" class="px-5 py-3 rounded-xl bg-white hover:bg-slate-100 text-slate-900 font-bold text-sm transition-colors whitespace-nowrap">
+            Create Client Account
+          </button>
+          <a href="./login.html" class="px-5 py-3 rounded-xl border border-slate-700 hover:border-amber-400 text-slate-200 hover:text-amber-300 font-semibold text-sm transition-colors whitespace-nowrap">
+            Existing Client / Team Log In &rarr;
+          </a>
         </div>
+      </div>
 
-        <!-- 6-STAGE UK RESIDENTIAL BUILD ROADMAP STEPPER (SWIPEABLE ON MOBILE) -->
-        <div class="pt-4">
-          <div class="flex items-center justify-between mb-2.5">
-            <span class="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-slate-500">6-Stage Build Roadmap</span>
-            <span id="hero-handover-text" class="text-[11px] sm:text-xs font-medium text-slate-500">Target Handover: —</span>
+      <div class="lg:col-span-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-3.5">
+        <div class="bg-slate-800/80 border border-slate-700 rounded-2xl p-4 space-y-1.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold uppercase tracking-wider text-amber-400">01 • Free Project Quote</span>
+            <span class="text-lg">📋</span>
           </div>
-          <div id="build-roadmap-stepper" class="flex overflow-x-auto snap-x sm:grid sm:grid-cols-3 lg:grid-cols-6 gap-2.5 pb-1 sm:pb-0"></div>
+          <p class="text-sm font-bold text-white">3-Step Project Planner</p>
+          <p class="text-xs text-slate-300 leading-relaxed">Tell us your project type, ideal start date, rough budget, and plans for an itemised UK VAT quotation.</p>
         </div>
-      </section>
-
-      <!-- TWO-COLUMN LAYOUT: LEFT TABS + RIGHT STICKY LIVE CHAT -->
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-
-        <!-- LEFT 8 COLUMNS: TABS & ACTIVE TAB CONTENT -->
-        <div class="lg:col-span-8 min-w-0 space-y-4 sm:space-y-5">
-
-          <!-- NAVIGATION TABS (HIDDEN ON MOBILE SINCE FIXED BOTTOM BAR HANDLES IT) -->
-          <div class="hidden sm:flex bg-white rounded-2xl border border-slate-200 px-3 sm:px-5 items-center gap-4 sm:gap-6 overflow-x-auto shadow-xs">
-            <button type="button" data-action="select-tab" data-tab="photos" id="tab-btn-photos" class="py-3.5 px-1 text-xs sm:text-sm font-bold text-slate-900 border-b-2 border-amber-700 whitespace-nowrap flex items-center gap-2 transition-colors">
-              <span>Site Progress &amp; Photos</span>
-              <span id="badge-photos" class="bg-amber-100 text-amber-800 text-xs font-bold px-2 py-0.5 rounded-full">4</span>
-            </button>
-
-            <button type="button" data-action="select-tab" data-tab="documents" id="tab-btn-documents" class="py-3.5 px-1 text-xs sm:text-sm font-medium text-slate-500 hover:text-slate-900 border-b-2 border-transparent whitespace-nowrap flex items-center gap-2 transition-colors">
-              <span>Documents &amp; Certificates</span>
-              <span id="badge-documents" class="bg-slate-100 text-slate-700 text-xs font-semibold px-2 py-0.5 rounded-full">5</span>
-            </button>
-
-            <button type="button" data-action="select-tab" data-tab="variations" id="tab-btn-variations" class="py-3.5 px-1 text-xs sm:text-sm font-medium text-slate-500 hover:text-slate-900 border-b-2 border-transparent whitespace-nowrap flex items-center gap-2 transition-colors">
-              <span>Variations &amp; Sign-Offs</span>
-              <span id="badge-variations" class="bg-amber-100 text-amber-800 text-xs font-bold px-2 py-0.5 rounded-full">1 Pending</span>
-            </button>
-
-            <button type="button" data-action="select-tab" data-tab="payments" id="tab-btn-payments" class="py-3.5 px-1 text-xs sm:text-sm font-medium text-slate-500 hover:text-slate-900 border-b-2 border-transparent whitespace-nowrap flex items-center gap-2 transition-colors">
-              <span>Valuations &amp; Payments</span>
-              <span id="badge-payments" class="bg-slate-100 text-slate-700 text-xs font-semibold px-2 py-0.5 rounded-full">4</span>
-            </button>
-
-            <button type="button" data-action="select-tab" data-tab="quotes" id="tab-btn-quotes" class="py-3.5 px-1 text-xs sm:text-sm font-medium text-slate-500 hover:text-slate-900 border-b-2 border-transparent whitespace-nowrap flex items-center gap-2 transition-colors">
-              <span>Quotes</span>
-              <span id="badge-quotes" class="bg-slate-100 text-slate-700 text-xs font-semibold px-2 py-0.5 rounded-full">0</span>
-            </button>
-
-            <button type="button" data-action="select-tab" data-tab="chat" id="tab-btn-chat" class="lg:hidden py-3.5 px-1 text-xs sm:text-sm font-medium text-slate-500 hover:text-slate-900 border-b-2 border-transparent whitespace-nowrap flex items-center gap-2 transition-colors">
-              <span>Site Chat</span>
-              <span id="badge-chat-sm" class="bg-emerald-100 text-emerald-800 text-xs font-bold px-2 py-0.5 rounded-full">Live</span>
-            </button>
+        <div class="bg-slate-800/80 border border-slate-700 rounded-2xl p-4 space-y-1.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold uppercase tracking-wider text-amber-400">02 • Live Client Portal</span>
+            <span class="text-lg">📸</span>
           </div>
-
-          <!-- TAB 1 PANEL: SITE PROGRESS & PHOTOS -->
-          <div id="panel-photos" class="space-y-4">
-            <!-- Live Site Diary & North Norfolk Weather Banner (Warm Light Surface) -->
-            <div class="bg-amber-50/75 text-slate-900 rounded-2xl p-4 sm:p-5 border border-amber-200/90 shadow-xs space-y-3">
-              <div class="flex flex-wrap items-center justify-between gap-2">
-                <div class="flex items-center gap-2">
-                  <span id="diary-site-lead-badge" class="px-2.5 py-0.5 rounded-md text-[11px] font-bold uppercase tracking-wider bg-amber-200/70 text-amber-900 border border-amber-300/70">
-                    Daily Site Diary — On-Site Lead
-                  </span>
-                  <span id="diary-timestamp" class="text-xs text-slate-600 font-medium">—</span>
-                </div>
-                <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200">
-                  H&amp;S Status: 0 Incidents
-                </span>
-              </div>
-
-              <p id="diary-note-text" class="text-xs sm:text-sm text-slate-800 leading-relaxed"></p>
-
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-2 border-t border-amber-200/70 text-xs">
-                <div class="bg-white/90 border border-amber-200/60 rounded-xl px-3 py-2">
-                  <span class="text-slate-500 block text-[11px]">North Norfolk Coastal Conditions:</span>
-                  <span id="diary-weather-text" class="font-semibold text-slate-900"></span>
-                </div>
-                <div class="bg-white/90 border border-amber-200/60 rounded-xl px-3 py-2">
-                  <span class="text-slate-500 block text-[11px]">Trades On Site Today:</span>
-                  <span id="diary-trades-text" class="font-semibold text-slate-900"></span>
-                </div>
-              </div>
-            </div>
-
-            <!-- Phase Filter Bar -->
-            <div class="bg-white rounded-2xl border border-slate-200 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs">
-              <div>
-                <div class="flex flex-wrap items-center gap-2">
-                  <h3 class="font-bold text-sm sm:text-base text-slate-900">Site Progress Gallery</h3>
-                  <span id="photos-site-lead-pill" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200"></span>
-                </div>
-                <p class="text-xs text-slate-500 mt-0.5">Tap any photograph to open full-screen lightbox with Next/Previous controls.</p>
-              </div>
-              <div id="photo-filter-bar" class="flex flex-wrap gap-1.5">
-                <button type="button" data-action="filter-photos" data-filter="All" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-white">All Photos</button>
-                <button type="button" data-action="filter-photos" data-filter="Groundworks" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200">Groundworks</button>
-                <button type="button" data-action="filter-photos" data-filter="Brickwork & Steels" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200">Brickwork &amp; Steels</button>
-                <button type="button" data-action="filter-photos" data-filter="Roofing" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200">Roofing</button>
-                <button type="button" data-action="filter-photos" data-filter="First Fix" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200">First Fix</button>
-              </div>
-            </div>
-
-            <!-- Photo Grid -->
-            <div id="photo-gallery-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-5"></div>
-          </div>
-
-          <!-- TAB 2 PANEL: DOCUMENTS & CERTIFICATES -->
-          <div id="panel-documents" class="hidden space-y-4">
-            <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-xs space-y-3">
-              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div>
-                  <div class="flex flex-wrap items-center gap-2">
-                    <h3 class="font-bold text-base text-slate-900">Documents &amp; Certificates Vault</h3>
-                    <span id="docs-site-lead-pill" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200"></span>
-                  </div>
-                  <p class="text-xs text-slate-500 mt-0.5">Inspect formatted UK JCT contracts, NNDC Building Control notices, RSJ calculations &amp; VAT invoices.</p>
-                </div>
-                <label class="cursor-pointer inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-xl bg-amber-700 hover:bg-amber-800 text-white text-xs font-semibold shadow-xs transition-colors shrink-0">
-                  <span>+ Upload Client File</span>
-                  <input id="client-doc-upload-input" type="file" class="hidden" />
-                </label>
-              </div>
-
-              <div id="doc-filter-bar" class="flex flex-wrap gap-1.5 pt-2 border-t border-slate-100">
-                <button type="button" data-action="filter-docs" data-filter="All" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-white">All Files</button>
-                <button type="button" data-action="filter-docs" data-filter="Warranties" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200">Warranties</button>
-                <button type="button" data-action="filter-docs" data-filter="Terms of Business" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200">Terms of Business</button>
-                <button type="button" data-action="filter-docs" data-filter="Contracts" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200">Contracts</button>
-                <button type="button" data-action="filter-docs" data-filter="Building Control" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200">Building Control</button>
-                <button type="button" data-action="filter-docs" data-filter="Structural" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200">Structural</button>
-                <button type="button" data-action="filter-docs" data-filter="Valuations & Invoices" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200">Valuations &amp; Invoices</button>
-                <button type="button" data-action="filter-docs" data-filter="Certificates" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200">Certificates</button>
-              </div>
-            </div>
-
-            <div id="documents-list" class="space-y-3"></div>
-          </div>
-
-          <!-- TAB 3 PANEL: VARIATIONS & SIGN-OFFS -->
-          <div id="panel-variations" class="hidden space-y-4">
-            <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div>
-                <div class="flex flex-wrap items-center gap-2">
-                  <h3 class="font-bold text-base text-slate-900">Contract Variations &amp; Digital Sign-Offs</h3>
-                  <span id="vars-site-lead-pill" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200"></span>
-                </div>
-                <p class="text-xs text-slate-500 mt-0.5">Approving a variation digitally signs the scope change, updates your Contract Sum, and posts a receipt in chat.</p>
-              </div>
-              <div id="variations-summary-badge" class="bg-slate-900 text-white px-3.5 py-2 rounded-xl text-xs font-semibold shrink-0"></div>
-            </div>
-
-            <div id="variations-list" class="space-y-4"></div>
-          </div>
-
-          <!-- TAB 4 PANEL: VALUATIONS & PAYMENTS -->
-          <div id="panel-payments" class="hidden space-y-4">
-            <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div>
-                <div class="flex flex-wrap items-center gap-2">
-                  <h3 class="font-bold text-base text-slate-900">JCT Stage Payment Schedule</h3>
-                  <span id="pay-site-lead-pill" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200"></span>
-                </div>
-                <p class="text-xs text-slate-500 mt-0.5">Milestone-linked stage valuations with 20% UK VAT breakdown and Olive Tree Interiors BACS details.</p>
-              </div>
-              <div id="payments-paid-badge" class="bg-emerald-50 border border-emerald-200 text-emerald-900 px-3.5 py-2 rounded-xl text-xs font-bold shrink-0"></div>
-            </div>
-
-            <!-- UK BACS Remittance Box (Clean Light Surface) -->
-            <div class="bg-slate-100 text-slate-900 rounded-2xl p-4 sm:p-5 border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
-              <div>
-                <span class="text-amber-800 font-bold uppercase tracking-wider block mb-1">UK BACS Remittance Account</span>
-                <p class="text-slate-700 font-medium">Account Name: <strong class="text-slate-900">Olive Tree Interiors</strong> • Sort Code: <span class="font-mono font-semibold text-slate-900">20-62-53</span> • Account No: <span class="font-mono font-semibold text-slate-900">83941027</span></p>
-              </div>
-              <span id="bacs-reference-pill" class="px-3 py-1.5 rounded-xl bg-white border border-slate-300 font-mono font-bold text-amber-800 shrink-0 self-start sm:self-center">
-                Loading project details from Firebase...
-              </span>
-            </div>
-
-            <div id="payments-list" class="space-y-3.5"></div>
-          </div>
-
-          <!-- TAB 5 PANEL: QUOTES & ESTIMATES -->
-          <div id="panel-quotes" class="hidden space-y-4">
-            <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div>
-                <h3 class="font-bold text-base text-slate-900">Your Olive Tree Interiors Quotations</h3>
-                <p class="text-xs text-slate-500 mt-0.5">Review itemised breakdowns, inspect attached site photos, print PDF copies, and digitally sign to accept.</p>
-              </div>
-              <span id="quotes-summary-badge" class="bg-slate-900 text-amber-400 px-3.5 py-2 rounded-xl text-xs font-bold shrink-0">0 Quotes</span>
-            </div>
-
-            <div id="client-quotes-list" class="space-y-3.5"></div>
-          </div>
-
+          <p class="text-sm font-bold text-white">Stage Photos, Quotes &amp; Sign-Off</p>
+          <p class="text-xs text-slate-300 leading-relaxed">Sign up or log in to view stage-by-stage progress photos, invoices, digital sign-off, and direct site chat.</p>
         </div>
-
-        <!-- RIGHT 4 COLUMNS: STICKY LIVE PROJECT CHAT (TABBED ON MOBILE, STICKY ON DESKTOP) -->
-        <aside id="client-chat-aside" class="hidden lg:block lg:col-span-4 lg:sticky lg:top-20">
-          <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden flex flex-col h-[68vh] min-h-[420px] lg:h-[610px]">
-            <div class="bg-slate-900 text-white px-4 py-3.5 flex items-center justify-between">
-              <div class="flex items-center gap-3">
-                <div class="relative">
-                  <div id="chat-header-initials" class="w-9 h-9 rounded-full bg-amber-700 text-white font-bold text-xs flex items-center justify-center">CH</div>
-                  <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 ring-2 ring-slate-900 absolute bottom-0 right-0"></span>
-                </div>
-                <div>
-                  <h4 id="chat-header-title" class="font-bold text-sm">Chris (Owner) • Owner</h4>
-                  <p class="text-[11px] text-emerald-300">Online • Direct Project Thread</p>
-                </div>
-              </div>
-              <span class="text-[11px] font-semibold px-2 py-0.5 rounded bg-slate-800 text-amber-400 border border-slate-700">Live</span>
-            </div>
-
-            <div id="client-chat-feed" class="flex-1 p-4 overflow-y-auto space-y-3.5 bg-slate-50"></div>
-
-            <div id="client-typing-bar" class="hidden px-4 py-1.5 bg-slate-50 text-xs text-slate-500 italic border-t border-slate-100">
-              On-site lead is typing a reply...
-            </div>
-
-            <!-- Quick-Reply Chips -->
-            <div class="px-3 py-2 bg-slate-50 border-t border-slate-200/80 flex flex-wrap items-center gap-1.5">
-              <button type="button" data-action="quick-reply" data-text="When is Building Control visiting?" class="text-[11px] font-medium bg-white hover:bg-amber-50 text-slate-700 hover:text-amber-800 border border-slate-200 hover:border-amber-300 px-2.5 py-1 rounded-full whitespace-nowrap transition-colors">
-                When is Building Control visiting?
-              </button>
-              <button type="button" data-action="quick-reply" data-text="Happy with the steelwork!" class="text-[11px] font-medium bg-white hover:bg-amber-50 text-slate-700 hover:text-amber-800 border border-slate-200 hover:border-amber-300 px-2.5 py-1 rounded-full whitespace-nowrap transition-colors">
-                Happy with the steelwork!
-              </button>
-              <button type="button" data-action="quick-reply" data-text="Can we meet on site Friday?" class="text-[11px] font-medium bg-white hover:bg-amber-50 text-slate-700 hover:text-amber-800 border border-slate-200 hover:border-amber-300 px-2.5 py-1 rounded-full whitespace-nowrap transition-colors">
-                Can we meet on site Friday?
-              </button>
-            </div>
-
-            <!-- Chat Composer -->
-            <form id="client-chat-form" class="p-3 bg-white border-t border-slate-200 flex items-center gap-2 min-w-0">
-              <label title="Attach site photo" class="cursor-pointer px-2.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-colors shrink-0">
-                + Photo
-                <input id="client-chat-photo-input" type="file" accept="image/*" class="hidden" />
-              </label>
-              <input id="client-chat-input" type="text" placeholder="Message on-site lead..." class="flex-1 min-w-0 w-full bg-slate-100 border border-slate-200 rounded-xl px-3 py-2 text-xs sm:text-sm focus:outline-none focus:bg-white focus:border-amber-500" required />
-              <button type="submit" class="bg-amber-700 hover:bg-amber-800 text-white font-semibold px-3.5 py-2 rounded-xl text-xs sm:text-sm transition-colors shrink-0">
-                Send
-              </button>
-            </form>
-          </div>
-        </aside>
-
       </div>
     </div>
+  </section>
 
-  </main>
-  <!-- MOBILE BOTTOM NAVIGATION BAR (CLIENT VIEW ONLY ON SMALL SCREENS) -->
-  <nav id="mobile-bottom-nav" aria-label="Mobile navigation" class="hidden lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-md border-t border-slate-200 shadow-lg px-2 py-1.5 flex items-center justify-around">
-    <button type="button" data-action="select-tab" data-tab="photos" id="mob-tab-photos" class="flex flex-col items-center gap-0.5 px-2.5 py-1 rounded-xl text-[11px] font-bold text-amber-800 bg-amber-50">
-      <span class="text-base leading-none">📷</span>
-      <span>Photos</span>
-    </button>
-    <button type="button" data-action="select-tab" data-tab="documents" id="mob-tab-documents" class="flex flex-col items-center gap-0.5 px-2.5 py-1 rounded-xl text-[11px] font-medium text-slate-600">
-      <span class="text-base leading-none">📄</span>
-      <span>Docs</span>
-    </button>
-    <button type="button" data-action="select-tab" data-tab="variations" id="mob-tab-variations" class="flex flex-col items-center gap-0.5 px-2.5 py-1 rounded-xl text-[11px] font-medium text-slate-600">
-      <span class="text-base leading-none">✍️</span>
-      <span>Sign-Offs</span>
-    </button>
-    <button type="button" data-action="select-tab" data-tab="payments" id="mob-tab-payments" class="flex flex-col items-center gap-0.5 px-2 py-1 rounded-xl text-[11px] font-medium text-slate-600">
-      <span class="text-base leading-none">💷</span>
-      <span>Pay</span>
-    </button>
-    <button type="button" data-action="select-tab" data-tab="quotes" id="mob-tab-quotes" class="flex flex-col items-center gap-0.5 px-2 py-1 rounded-xl text-[11px] font-medium text-slate-600">
-      <span class="text-base leading-none">📋</span>
-      <span>Quotes</span>
-    </button>
-    <button type="button" data-action="select-tab" data-tab="chat" id="mob-tab-chat" class="flex flex-col items-center gap-0.5 px-2 py-1 rounded-xl text-[11px] font-medium text-slate-600">
-      <span class="text-base leading-none">💬</span>
-      <span>Chat</span>
-    </button>
-  </nav>
+  <!-- 3-STEP PROJECT PLANNING & QUOTE SYSTEM (MODELLED ON OAKWOODBS) -->
+  <section id="quote-planner" class="py-12 sm:py-16 flex-1">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
 
-  <!-- MOBILE PWA INSTALL PROMPT (APPEARS EVERY VISIT ON MOBILE WHEN NOT INSTALLED) -->
-  <div id="pwa-install-prompt" class="hidden lg:hidden fixed bottom-16 inset-x-3 z-40 bg-slate-900 text-white rounded-2xl border border-amber-500/50 shadow-2xl p-4 space-y-3">
-    <div class="flex items-start justify-between gap-3">
-      <div class="flex items-center gap-3 min-w-0">
-        <img src="./icon-192.png" alt="Olive Tree Interiors" class="w-11 h-11 rounded-xl border border-amber-500/60 shrink-0" />
-        <div class="min-w-0">
-          <h4 class="font-bold text-sm text-white leading-tight">Install Olive Tree Interiors App</h4>
-          <p id="pwa-install-subtitle" class="text-xs text-slate-300 mt-0.5 leading-snug">
-            Add to your Home Screen for instant access &amp; phone alerts.
+      <!-- Left Info Column -->
+      <div class="lg:col-span-5 space-y-5">
+        <div>
+          <span class="text-xs font-bold uppercase tracking-wider text-amber-700">Free Consultation &amp; Quotation</span>
+          <h3 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight mt-1">
+            Plan Your Building Project
+          </h3>
+          <p class="text-sm text-slate-600 mt-2 leading-relaxed">
+            Complete our simple 3-step project enquiry form to share your plans with Chris and the Olive Tree Interiors team. We will prepare a clear, itemised quotation for your home.
           </p>
         </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 space-y-3 shadow-xs">
+          <h4 class="font-bold text-sm text-slate-900">What happens after you submit?</h4>
+          <ul class="space-y-2.5 text-xs sm:text-sm text-slate-600">
+            <li class="flex items-start gap-2.5">
+              <span class="w-5 h-5 rounded-full bg-amber-100 text-amber-800 font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">1</span>
+              <span>Chris reviews your project type, timing, budget, and notes.</span>
+            </li>
+            <li class="flex items-start gap-2.5">
+              <span class="w-5 h-5 rounded-full bg-amber-100 text-amber-800 font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">2</span>
+              <span>We arrange a site survey and produce your branded, itemised quotation.</span>
+            </li>
+            <li class="flex items-start gap-2.5">
+              <span class="w-5 h-5 rounded-full bg-amber-100 text-amber-800 font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">3</span>
+              <span>Access, review, and digitally sign your quote inside your Client Portal.</span>
+            </li>
+          </ul>
+        </div>
+
+        <div class="bg-slate-900 text-white rounded-2xl p-5 space-y-3">
+          <h4 class="font-bold text-sm text-amber-400">Already have an account or quote?</h4>
+          <p class="text-xs text-slate-300 leading-relaxed">
+            Log in to your Olive Tree Interiors portal to view your live build stages, site photographs, documents, and quotations.
+          </p>
+          <div class="flex flex-wrap items-center gap-2 pt-1">
+            <a href="./login.html" class="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold whitespace-nowrap transition-colors">
+              Portal Log In
+            </a>
+            <button type="button" data-action="open-signup" class="px-4 py-2 rounded-xl bg-white hover:bg-slate-100 text-slate-900 text-xs font-bold whitespace-nowrap transition-colors">
+              Client Sign Up
+            </button>
+          </div>
+        </div>
       </div>
-      <button type="button" data-action="dismiss-pwa-install" aria-label="Dismiss install prompt" class="text-slate-400 hover:text-white text-base font-bold px-1.5 py-0.5 shrink-0">
-        &times;
-      </button>
-    </div>
 
-    <div id="pwa-ios-hint" class="hidden bg-slate-800/90 border border-slate-700 rounded-xl px-3 py-2 text-[11px] text-amber-200 leading-relaxed">
-      On iPhone/iPad: tap the <strong>Share</strong> button (&#8593; in Safari toolbar), then tap <strong>Add to Home Screen</strong>.
-    </div>
+      <!-- Right Form Card: 3-Step Project Enquiry Form -->
+      <div class="lg:col-span-7 bg-white text-slate-900 p-5 sm:p-8 rounded-2xl shadow-lg border border-slate-200">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <h3 class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">
+            Start Your Project Enquiry
+          </h3>
+          <span id="step-indicator" class="text-xs sm:text-sm font-semibold text-slate-500">
+            Step 1 of 3
+          </span>
+        </div>
 
-    <div class="flex items-center justify-end gap-2">
-      <button type="button" data-action="dismiss-pwa-install" class="px-3 py-1.5 rounded-xl border border-slate-700 text-xs font-semibold text-slate-300 hover:text-white">
-        Not Now
-      </button>
-      <button id="btn-pwa-install-action" type="button" data-action="trigger-pwa-install" class="px-4 py-1.5 rounded-xl bg-amber-700 hover:bg-amber-800 text-white text-xs font-bold shadow-xs transition-colors">
-        Install App
-      </button>
+        <!-- 3-Segment Progress Bar -->
+        <div class="grid grid-cols-3 gap-2.5 mb-7">
+          <div id="progress-bar-1" class="h-1.5 sm:h-2 rounded-full bg-amber-700 transition-colors duration-300"></div>
+          <div id="progress-bar-2" class="h-1.5 sm:h-2 rounded-full bg-slate-200 transition-colors duration-300"></div>
+          <div id="progress-bar-3" class="h-1.5 sm:h-2 rounded-full bg-slate-200 transition-colors duration-300"></div>
+        </div>
+
+        <form id="enquiry-form" onsubmit="return false;">
+
+          <!-- STEP 1 CONTAINER -->
+          <div id="enquiry-step-1" class="space-y-6">
+            <div>
+              <label class="block text-xs font-bold uppercase tracking-wider text-slate-900 mb-3">
+                What type of project are you planning? <span class="text-rose-600">*</span>
+              </label>
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                <button type="button" data-project-type="Extension" class="project-card text-left cursor-pointer border-2 border-amber-700 bg-amber-50/80 rounded-xl p-3.5 transition duration-200 flex flex-col justify-between">
+                  <span class="text-lg mb-1.5">🏗️</span>
+                  <span class="font-bold text-sm text-slate-900 block">Extension</span>
+                  <span class="text-xs text-slate-500 mt-0.5 block">Single or two-storey</span>
+                </button>
+                <button type="button" data-project-type="Renovation" class="project-card text-left cursor-pointer border border-slate-200 hover:border-amber-700 bg-white rounded-xl p-3.5 transition duration-200 flex flex-col justify-between">
+                  <span class="text-lg mb-1.5">🏠</span>
+                  <span class="font-bold text-sm text-slate-900 block">Renovation</span>
+                  <span class="text-xs text-slate-500 mt-0.5 block">Full refurbishment</span>
+                </button>
+                <button type="button" data-project-type="Conversion" class="project-card text-left cursor-pointer border border-slate-200 hover:border-amber-700 bg-white rounded-xl p-3.5 transition duration-200 flex flex-col justify-between">
+                  <span class="text-lg mb-1.5">📐</span>
+                  <span class="font-bold text-sm text-slate-900 block">Conversion</span>
+                  <span class="text-xs text-slate-500 mt-0.5 block">Garage, barn or loft</span>
+                </button>
+                <button type="button" data-project-type="Kitchen" class="project-card text-left cursor-pointer border border-slate-200 hover:border-amber-700 bg-white rounded-xl p-3.5 transition duration-200 flex flex-col justify-between">
+                  <span class="text-lg mb-1.5">🍽️</span>
+                  <span class="font-bold text-sm text-slate-900 block">Kitchen</span>
+                  <span class="text-xs text-slate-500 mt-0.5 block">New or refitted</span>
+                </button>
+                <button type="button" data-project-type="Bathroom" class="project-card text-left cursor-pointer border border-slate-200 hover:border-amber-700 bg-white rounded-xl p-3.5 transition duration-200 flex flex-col justify-between">
+                  <span class="text-lg mb-1.5">🚿</span>
+                  <span class="font-bold text-sm text-slate-900 block">Bathroom</span>
+                  <span class="text-xs text-slate-500 mt-0.5 block">Suite or wet room</span>
+                </button>
+                <button type="button" data-project-type="Landscaping" class="project-card text-left cursor-pointer border border-slate-200 hover:border-amber-700 bg-white rounded-xl p-3.5 transition duration-200 flex flex-col justify-between">
+                  <span class="text-lg mb-1.5">🌿</span>
+                  <span class="font-bold text-sm text-slate-900 block">Landscaping</span>
+                  <span class="text-xs text-slate-500 mt-0.5 block">Patios &amp; grounds</span>
+                </button>
+                <button type="button" data-project-type="Other" class="project-card text-left cursor-pointer border border-slate-200 hover:border-amber-700 bg-white rounded-xl p-3.5 transition duration-200 flex flex-col justify-between">
+                  <span class="text-lg mb-1.5">✨</span>
+                  <span class="font-bold text-sm text-slate-900 block">Other</span>
+                  <span class="text-xs text-slate-500 mt-0.5 block">Bespoke project</span>
+                </button>
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold uppercase tracking-wider text-slate-900 mb-3">
+                When are you hoping to start? <span class="text-rose-600">*</span>
+              </label>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <button type="button" data-timing="As soon as possible" class="timing-pill text-left cursor-pointer border-2 border-amber-700 bg-amber-50/80 rounded-xl p-3.5 text-sm font-semibold text-slate-900 transition">
+                  As soon as possible
+                </button>
+                <button type="button" data-timing="Within 3 months" class="timing-pill text-left cursor-pointer border border-slate-200 hover:border-amber-700 bg-white rounded-xl p-3.5 text-sm font-medium text-slate-700 transition">
+                  Within 3 months
+                </button>
+                <button type="button" data-timing="3–6 months" class="timing-pill text-left cursor-pointer border border-slate-200 hover:border-amber-700 bg-white rounded-xl p-3.5 text-sm font-medium text-slate-700 transition">
+                  3–6 months
+                </button>
+                <button type="button" data-timing="6+ months / just exploring" class="timing-pill text-left cursor-pointer border border-slate-200 hover:border-amber-700 bg-white rounded-xl p-3.5 text-sm font-medium text-slate-700 transition">
+                  6+ months / just exploring
+                </button>
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold uppercase tracking-wider text-slate-900 mb-3">
+                £ Rough Budget (Optional)
+              </label>
+              <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                <button type="button" data-budget="Under £10k" class="budget-pill cursor-pointer border border-slate-200 hover:border-amber-700 bg-white rounded-xl p-3 text-xs sm:text-sm font-medium text-slate-700 text-center transition">
+                  Under £10k
+                </button>
+                <button type="button" data-budget="£10k–£25k" class="budget-pill cursor-pointer border border-slate-200 hover:border-amber-700 bg-white rounded-xl p-3 text-xs sm:text-sm font-medium text-slate-700 text-center transition">
+                  £10k–£25k
+                </button>
+                <button type="button" data-budget="£25k–£50k" class="budget-pill cursor-pointer border border-slate-200 hover:border-amber-700 bg-white rounded-xl p-3 text-xs sm:text-sm font-medium text-slate-700 text-center transition">
+                  £25k–£50k
+                </button>
+                <button type="button" data-budget="£50k–£100k" class="budget-pill cursor-pointer border border-slate-200 hover:border-amber-700 bg-white rounded-xl p-3 text-xs sm:text-sm font-medium text-slate-700 text-center transition">
+                  £50k–£100k
+                </button>
+                <button type="button" data-budget="Over £100k" class="budget-pill cursor-pointer border border-slate-200 hover:border-amber-700 bg-white rounded-xl p-3 text-xs sm:text-sm font-medium text-slate-700 text-center transition">
+                  Over £100k
+                </button>
+                <button type="button" data-budget="Not sure yet" class="budget-pill cursor-pointer border border-slate-200 hover:border-amber-700 bg-white rounded-xl p-3 text-xs sm:text-sm font-medium text-slate-700 text-center transition">
+                  Not sure yet
+                </button>
+              </div>
+            </div>
+
+            <div id="step-1-error" class="hidden text-xs font-semibold text-rose-700 bg-rose-50 p-3 rounded-xl border border-rose-200">
+              Please select both a project type and your desired start timing to continue.
+            </div>
+
+            <div class="flex justify-end pt-2">
+              <button id="step-1-next" type="button" class="px-6 py-3 bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm rounded-xl transition flex items-center gap-2 shadow-sm whitespace-nowrap">
+                <span>Continue</span>
+                <span>&rarr;</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- STEP 2 CONTAINER -->
+          <div id="enquiry-step-2" class="space-y-6 hidden">
+            <div>
+              <label for="plans-text" class="block text-xs font-bold uppercase tracking-wider text-slate-900 mb-3">
+                Tell us about your plans <span class="text-rose-600">*</span>
+              </label>
+              <textarea id="plans-text" rows="5" placeholder="e.g. We would like a rear extension to create an open-plan kitchen and dining area, with bi-fold doors onto the garden..." class="w-full bg-white border border-slate-300 rounded-xl p-4 text-slate-800 text-sm focus:outline-none focus:border-amber-700 focus:ring-1 focus:ring-amber-700 transition placeholder:text-slate-400 resize-y"></textarea>
+            </div>
+
+            <div class="bg-amber-50 border border-amber-200 rounded-xl p-4 flex items-start gap-3 text-slate-700 text-xs sm:text-sm leading-relaxed">
+              <span class="text-base shrink-0">📅</span>
+              <span>Don't worry about getting every detail right — this just helps us come prepared for your free consultation. You can add drawings or photos later in your portal.</span>
+            </div>
+
+            <div id="step-2-error" class="hidden text-xs font-semibold text-rose-700 bg-rose-50 p-3 rounded-xl border border-rose-200">
+              Please provide a brief description of your plans before continuing.
+            </div>
+
+            <div class="flex items-center justify-between gap-3 pt-2">
+              <button id="step-2-back" type="button" class="px-5 py-3 border border-slate-300 hover:bg-slate-50 text-slate-700 font-semibold text-sm rounded-xl transition whitespace-nowrap">
+                &larr; Back
+              </button>
+              <button id="step-2-next" type="button" class="px-6 py-3 bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm rounded-xl transition flex items-center gap-2 shadow-sm whitespace-nowrap">
+                <span>Continue</span>
+                <span>&rarr;</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- STEP 3 CONTAINER -->
+          <div id="enquiry-step-3" class="space-y-5 hidden">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label for="enquiry-fullname" class="block text-xs font-bold uppercase tracking-wider text-slate-900 mb-1.5">Full Name <span class="text-rose-600">*</span></label>
+                <input id="enquiry-fullname" type="text" required placeholder="e.g. Sarah Jenkins" class="w-full bg-white border border-slate-300 rounded-xl px-4 py-3 text-slate-800 text-sm focus:outline-none focus:border-amber-700 transition" />
+              </div>
+              <div>
+                <label for="enquiry-email" class="block text-xs font-bold uppercase tracking-wider text-slate-900 mb-1.5">Email Address <span class="text-rose-600">*</span></label>
+                <input id="enquiry-email" type="email" required placeholder="sarah@example.co.uk" class="w-full bg-white border border-slate-300 rounded-xl px-4 py-3 text-slate-800 text-sm focus:outline-none focus:border-amber-700 transition" />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label for="enquiry-phone" class="block text-xs font-bold uppercase tracking-wider text-slate-900 mb-1.5">Telephone</label>
+                <input id="enquiry-phone" type="tel" placeholder="07123 456 789" class="w-full bg-white border border-slate-300 rounded-xl px-4 py-3 text-slate-800 text-sm focus:outline-none focus:border-amber-700 transition" />
+              </div>
+              <div>
+                <label for="enquiry-postcode" class="block text-xs font-bold uppercase tracking-wider text-slate-900 mb-1.5">Project Postcode <span class="text-rose-600">*</span></label>
+                <input id="enquiry-postcode" type="text" required placeholder="e.g. NR27 9AA" class="w-full bg-white border border-slate-300 rounded-xl px-4 py-3 text-slate-800 text-sm focus:outline-none focus:border-amber-700 transition uppercase" />
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold uppercase tracking-wider text-slate-900 mb-2">Preferred Contact Method</label>
+              <div class="flex flex-wrap items-center gap-6 text-sm font-medium text-slate-700">
+                <label class="inline-flex items-center gap-2 cursor-pointer">
+                  <input type="radio" name="contact_method" value="Email" class="accent-amber-700 w-4 h-4" />
+                  <span>Email</span>
+                </label>
+                <label class="inline-flex items-center gap-2 cursor-pointer">
+                  <input type="radio" name="contact_method" value="Telephone" checked class="accent-amber-700 w-4 h-4" />
+                  <span>Telephone</span>
+                </label>
+              </div>
+            </div>
+
+            <div class="bg-amber-50 border border-amber-200 rounded-xl p-4 text-slate-900 text-xs sm:text-sm font-semibold">
+              <span id="summary-text">Project: Extension · Starting as soon as possible</span>
+            </div>
+
+            <div class="flex items-start gap-3 text-xs text-slate-600 leading-snug">
+              <input id="enquiry-consent" type="checkbox" required class="mt-0.5 accent-amber-700 w-4 h-4 rounded shrink-0" />
+              <label for="enquiry-consent" class="cursor-pointer">
+                I agree to Olive Tree Interiors contacting me regarding my project enquiry. Details are used only to prepare your quotation and are never shared with third parties.
+              </label>
+            </div>
+
+            <div id="step-3-error" class="hidden text-xs font-semibold text-rose-700 bg-rose-50 p-3 rounded-xl border border-rose-200">
+              Please fill in all required fields and accept the privacy agreement to submit.
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-3 pt-2">
+              <button id="step-3-back" type="button" class="px-5 py-3 border border-slate-300 hover:bg-slate-50 text-slate-700 font-semibold text-sm rounded-xl transition whitespace-nowrap">
+                &larr; Back
+              </button>
+              <button id="enquiry-submit-btn" type="button" class="px-6 py-3 bg-amber-700 hover:bg-amber-800 text-white font-bold text-sm rounded-xl transition flex items-center gap-2 shadow-md whitespace-nowrap">
+                <span>Send My Project Enquiry</span>
+              </button>
+            </div>
+
+            <div id="enquiry-success" class="hidden p-5 rounded-xl bg-slate-900 text-white text-sm space-y-3 border border-slate-800">
+              <p class="font-bold text-base text-amber-400">✓ Project Enquiry Submitted!</p>
+              <p id="enquiry-success-msg" class="text-xs sm:text-sm text-slate-200 leading-relaxed">
+                Thank you for getting in touch. Chris and the Olive Tree Interiors team will review your project details and prepare your quotation.
+              </p>
+              <div class="flex flex-wrap items-center gap-2 pt-1">
+                <button id="enquiry-signup-cta" type="button" data-action="open-signup-from-enquiry" class="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold whitespace-nowrap transition-colors">
+                  Sign Up to Track Your Quote
+                </button>
+                <button id="enquiry-reset-btn" type="button" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold whitespace-nowrap transition-colors">
+                  Plan Another Project
+                </button>
+              </div>
+            </div>
+          </div>
+
+        </form>
+      </div>
+
     </div>
-  </div>
+  </section>
 
   <!-- FOOTER -->
-  <footer class="bg-white border-t border-slate-200 mt-10">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
-      <span>&copy; 2026 Olive Tree Interiors • Registered in England &amp; Wales • VAT Reg No: GB 418 7291 04</span>
-      <span>North Norfolk Residential Construction Portal</span>
+  <footer class="bg-slate-950 text-slate-400 border-t border-slate-800 py-6">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
+      <p>© 2026 Olive Tree Interiors. All rights reserved.</p>
+      <div class="flex flex-wrap items-center gap-4">
+        <a href="#quote-planner" class="hover:text-amber-400 transition-colors">Get a Quote</a>
+        <button type="button" data-action="open-signup" class="hover:text-amber-400 transition-colors">Sign Up</button>
+        <a href="./login.html" class="hover:text-amber-400 transition-colors">Portal Log In</a>
+      </div>
     </div>
   </footer>
 
-  <!-- =====================================================================
-       MODAL 1: FULLSCREEN PHOTO LIGHTBOX (NEXT / PREVIOUS)
-       ===================================================================== -->
-  <div id="photo-modal" class="fixed inset-0 z-50 hidden bg-slate-950/90 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-4xl w-full overflow-hidden shadow-2xl">
-      <div class="relative bg-slate-950 flex items-center justify-center max-h-[68vh] min-h-[260px]">
-        <img id="lightbox-img" src="" alt="Site Progress" class="max-h-[68vh] w-auto object-contain" />
-
-        <button type="button" data-action="lightbox-prev" class="absolute left-3 top-1/2 -translate-y-1/2 px-3 py-2 rounded-xl bg-slate-900/85 hover:bg-amber-600 text-white text-xs font-bold shadow-lg transition-colors">
-          &larr; Prev
-        </button>
-        <button type="button" data-action="lightbox-next" class="absolute right-3 top-1/2 -translate-y-1/2 px-3 py-2 rounded-xl bg-slate-900/85 hover:bg-amber-600 text-white text-xs font-bold shadow-lg transition-colors">
-          Next &rarr;
-        </button>
-        <button type="button" data-action="close-lightbox" class="absolute top-3 right-3 px-3 py-1.5 rounded-xl bg-slate-900/85 hover:bg-slate-800 text-white text-xs font-bold">
-          Close &times;
-        </button>
-      </div>
-
-      <div class="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <div class="flex flex-wrap items-center gap-2 mb-1">
-            <span id="lightbox-phase" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800"></span>
-            <span id="lightbox-date" class="text-xs text-slate-500 font-medium"></span>
-            <span id="lightbox-counter" class="text-xs text-slate-400"></span>
-          </div>
-          <p id="lightbox-caption" class="text-sm sm:text-base font-medium text-slate-900"></p>
-          <p id="lightbox-notes" class="hidden mt-1.5 text-xs sm:text-sm text-slate-600 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 whitespace-pre-line leading-relaxed"></p>
-        </div>
-        <button type="button" data-action="close-lightbox" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-800 self-end sm:self-center shrink-0">
-          Close Lightbox
-        </button>
-      </div>
-    </div>
-  </div>
-
-  <!-- =====================================================================
-       MODAL 2: UK FORMAL DOCUMENT PREVIEW & PRINT SHEET
-       ===================================================================== -->
-  <div id="doc-modal" class="fixed inset-0 z-50 hidden bg-slate-950/85 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-2xl w-full overflow-hidden shadow-2xl">
-      <div class="bg-slate-900 text-white px-5 py-4 flex items-center justify-between">
-        <div>
-          <h4 id="doc-modal-title" class="font-bold text-sm sm:text-base">Document Preview</h4>
-          <p id="doc-modal-subtitle" class="text-xs text-slate-400">Olive Tree Interiors • Verified Record</p>
-        </div>
-        <button type="button" data-action="close-doc-modal" class="text-slate-300 hover:text-white text-sm font-bold px-2 py-1">
-          &times;
-        </button>
-      </div>
-
-      <div class="p-5 sm:p-6 space-y-4 max-h-[78vh] overflow-y-auto">
-        <div id="doc-modal-sheet" class="bg-white border-2 border-slate-200 rounded-xl p-5 sm:p-6 space-y-4 text-xs sm:text-sm text-slate-700">
-          <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3 border-b border-slate-200 pb-4">
-            <div>
-              <p class="font-extrabold text-base text-slate-900 tracking-tight">OLIVE TREE INTERIORS</p>
-              <p class="text-[11px] text-slate-500">Registered in England &amp; Wales • VAT Reg No: GB 418 7291 04</p>
-              <p class="text-[11px] text-slate-500">FMB &amp; TrustMark Registered • North Norfolk, UK</p>
-            </div>
-            <div class="sm:text-right">
-              <span id="doc-modal-status" class="inline-block text-xs font-bold px-2.5 py-1 rounded bg-emerald-50 text-emerald-700 border border-emerald-200"></span>
-              <p id="doc-modal-ref" class="text-[11px] text-slate-500 font-mono mt-1"></p>
-            </div>
-          </div>
-
-          <div id="doc-modal-client-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-slate-50 p-3 rounded-lg border border-slate-200/80 text-xs"></div>
-
-          <p id="doc-modal-summary" class="leading-relaxed text-slate-700"></p>
-
-          <div id="doc-modal-financials" class="bg-slate-900 text-white p-4 rounded-xl text-xs font-medium leading-relaxed"></div>
-
-          <div id="doc-modal-signature-box" class="hidden border border-emerald-200 bg-emerald-50/70 rounded-xl p-3 space-y-2">
-            <div class="flex items-center justify-between gap-2 text-[11px] font-bold text-emerald-800">
-              <span>Client Digital Sign-Off</span>
-              <span id="doc-modal-signed-meta"></span>
-            </div>
-            <img id="doc-modal-signature-img" src="" alt="Client Signature" class="h-16 bg-white rounded-lg border border-emerald-200 px-2 py-1 object-contain" />
-          </div>
-
-          <div class="pt-2 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400 border-t border-slate-100">
-            <span>Authorised by: Olive Tree Interiors</span>
-            <span>NNDC Building Control Compliant</span>
+  <!-- CLIENT SIGN UP MODAL -->
+  <div id="signup-modal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-xs p-4 flex items-center justify-center overflow-y-auto">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-md p-6 space-y-4 my-auto">
+      <div class="flex items-start justify-between gap-3 border-b border-slate-100 pb-3">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <img src="./logo.png" alt="Olive Tree Interiors" class="w-9 h-9 rounded-xl object-cover border border-amber-200 shrink-0" />
+          <div class="min-w-0">
+            <h3 class="font-extrabold text-base text-slate-900">Create Client Account</h3>
+            <p class="text-xs text-slate-500">Access your quotes, photos, and live project roadmap</p>
           </div>
         </div>
-
-        <div class="no-print flex items-center justify-end gap-2.5">
-          <button type="button" data-action="close-doc-modal" class="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50">
-            Close
-          </button>
-          <a id="doc-modal-download-link" href="#" target="_blank" rel="noopener" class="hidden px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold shadow-xs">Download / Open File</a>
-          <button type="button" data-action="save-doc-pdf" class="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold shadow-xs">
-            ⬇️ Save PDF
-          </button>
-          <button type="button" data-action="print-doc" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold shadow-xs">
-            🖨️ Print
-          </button>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- =====================================================================
-       MODAL 3: DIGITAL SIGNATURE CONFIRMATION FOR VARIATIONS
-       ===================================================================== -->
-  <div id="sign-modal" class="fixed inset-0 z-50 hidden bg-slate-950/85 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-lg w-full overflow-hidden shadow-2xl">
-      <div class="bg-slate-900 text-white px-5 py-4 flex items-center justify-between">
-        <div>
-          <h4 class="font-bold text-sm sm:text-base">Digital Variation Sign-Off</h4>
-          <p class="text-xs text-slate-400">Olive Tree Interiors • JCT Contract Amendment</p>
-        </div>
-        <button type="button" data-action="close-sign-modal" class="text-slate-300 hover:text-white text-sm font-bold px-2 py-1">
-          &times;
-        </button>
+        <button id="signup-close-btn" type="button" aria-label="Close sign up" class="text-slate-400 hover:text-slate-800 text-xl font-bold px-1">&times;</button>
       </div>
 
-      <form id="sign-variation-form" class="p-5 sm:p-6 space-y-4">
-        <div class="bg-amber-50 border border-amber-200 rounded-xl p-4 space-y-1">
-          <p id="sign-modal-var-code" class="text-xs font-mono font-bold text-amber-800"></p>
-          <p id="sign-modal-var-title" class="text-sm font-bold text-slate-900"></p>
-          <p id="sign-modal-var-amount" class="text-sm font-extrabold text-slate-900 pt-1"></p>
-        </div>
-
+      <form id="landing-signup-form" class="space-y-3">
         <div>
-          <label for="sign-modal-name-input" class="block text-xs font-semibold text-slate-700 mb-1.5">
-            Full Name:
-          </label>
-          <input id="sign-modal-name-input" type="text" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm font-medium text-slate-900 focus:outline-none focus:border-amber-500" required />
+          <label for="signup-name" class="block text-xs font-semibold text-slate-700 mb-1">Full Name</label>
+          <input id="signup-name" type="text" required placeholder="e.g. Sarah Jenkins" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:border-amber-600" />
         </div>
-
         <div>
-          <div class="flex items-center justify-between mb-1.5">
-            <label for="sign-canvas" class="block text-xs font-semibold text-slate-700">
-              Draw Your Signature:
-            </label>
-            <button type="button" data-action="clear-signature" class="text-xs font-semibold text-rose-600 hover:text-rose-700">
-              Clear Signature
-            </button>
-          </div>
-          <div class="relative bg-slate-50 rounded-xl p-1.5 border border-slate-300">
-            <canvas id="sign-canvas" width="560" height="180" class="w-full h-36 sm:h-40 bg-white rounded-lg border border-dashed border-slate-300 cursor-crosshair touch-none block"></canvas>
-            <p class="text-[10px] text-slate-400 text-center mt-1 select-none">Sign above using your finger, stylus, or mouse</p>
-          </div>
-          <p class="text-[11px] text-slate-500 mt-1.5">
-            By signing, this variation is added to your live Contract Sum and an audit receipt is posted to the on-site lead in Live Project Chat.
-          </p>
-        </div>
-
-        <div class="flex items-center justify-end gap-2.5 pt-2">
-          <button type="button" data-action="close-sign-modal" class="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50">
-            Cancel
-          </button>
-          <button type="submit" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold shadow-xs">
-            Confirm &amp; Digitally Sign
-          </button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- =====================================================================
-       MODAL: BRANDED QUOTE VIEW, DIGITAL SIGNATURE & PRINT PDF
-       ===================================================================== -->
-  <div id="client-quote-modal" class="fixed inset-0 z-50 hidden bg-slate-950/85 backdrop-blur-xs flex items-start justify-center p-2 sm:p-6 overflow-y-auto">
-    <div id="client-quote-sheet" class="bg-white rounded-2xl max-w-4xl w-full shadow-2xl overflow-hidden my-4 border border-slate-200">
-      <div class="no-print bg-slate-900 text-white px-5 py-3.5 flex flex-wrap items-center justify-between gap-2">
-        <span class="text-xs sm:text-sm font-bold text-amber-400">Olive Tree Interiors — Quotation &amp; Digital Acceptance</span>
-        <div class="flex flex-wrap items-center gap-2">
-          <button type="button" data-action="save-client-quote-pdf" class="px-3.5 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold transition-colors">
-            ⬇️ Save PDF
-          </button>
-          <button type="button" data-action="print-client-quote" class="px-3 py-1.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-white text-xs font-semibold transition-colors">
-            🖨️ Print
-          </button>
-          <button type="button" data-action="close-client-quote-modal" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold transition-colors">
-            Close
-          </button>
-        </div>
-      </div>
-
-      <div id="client-quote-body" class="p-6 sm:p-8 space-y-6 text-slate-900 bg-white"></div>
-
-      <!-- Digital Signature Section (hidden once signed or when printing) -->
-      <div id="client-quote-sign-section" class="no-print border-t border-slate-200 bg-slate-50 p-5 sm:p-6 space-y-4">
-        <div>
-          <h4 class="font-bold text-sm text-slate-900">Digitally Sign &amp; Accept This Quotation</h4>
-          <p class="text-xs text-slate-500">Signing below embeds your digital signature onto the quotation PDF and notifies Olive Tree Interiors.</p>
+          <label for="signup-email" class="block text-xs font-semibold text-slate-700 mb-1">Email Address</label>
+          <input id="signup-email" type="email" required placeholder="sarah@example.co.uk" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:border-amber-600" />
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label for="quote-signer-name" class="block text-xs font-semibold text-slate-700 mb-1">Full Name of Signatory</label>
-            <input id="quote-signer-name" type="text" placeholder="e.g. Mr & Mrs Davies" class="w-full bg-white border border-slate-300 rounded-xl px-3.5 py-2 text-sm text-slate-900 focus:outline-none focus:border-amber-500" />
+            <label for="signup-phone" class="block text-xs font-semibold text-slate-700 mb-1">Telephone</label>
+            <input id="signup-phone" type="tel" placeholder="07123 456 789" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:border-amber-600" />
           </div>
-          <div class="flex items-end justify-end">
-            <button type="button" data-action="clear-quote-signature" class="px-3 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-xs font-semibold text-slate-700">
-              Clear Signature
-            </button>
+          <div>
+            <label for="signup-postcode" class="block text-xs font-semibold text-slate-700 mb-1">Address / Postcode</label>
+            <input id="signup-postcode" type="text" placeholder="NR27 9AA" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:border-amber-600" />
           </div>
         </div>
-        <div class="bg-white border border-dashed border-slate-300 rounded-xl p-2">
-          <canvas id="quote-sign-canvas" width="560" height="160" class="w-full h-32 sm:h-36 bg-white rounded-lg cursor-crosshair touch-none block"></canvas>
-          <p class="text-[10px] text-slate-400 text-center mt-1 select-none">Sign above using your finger, stylus, or mouse</p>
-        </div>
-        <div class="flex justify-end">
-          <button type="button" data-action="submit-quote-signature" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold shadow-xs transition-colors">
-            ✓ Accept &amp; Digitally Sign Quote
-          </button>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- =====================================================================
-       MODAL 4: FIREBASE FIRESTORE SETUP & CONNECTION
-       ===================================================================== -->
-  <div id="firebase-modal" class="fixed inset-0 z-50 hidden bg-slate-950/85 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-xl w-full overflow-hidden shadow-2xl">
-      <div class="bg-slate-900 text-white px-5 py-4 flex items-center justify-between">
         <div>
-          <h4 class="font-bold text-sm sm:text-base">Firebase Cloud Firestore Connection</h4>
-          <p class="text-xs text-slate-400">Real-time database sync for Olive Tree Interiors Portal</p>
+          <label for="signup-password" class="block text-xs font-semibold text-slate-700 mb-1">Password (min. 6 characters)</label>
+          <input id="signup-password" type="password" minlength="6" required placeholder="Choose a password" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:border-amber-600" />
         </div>
-        <button type="button" data-action="close-firebase-modal" class="text-slate-300 hover:text-white text-sm font-bold px-2 py-1">
-          &times;
+        <label class="flex items-center gap-2 text-xs text-slate-700 cursor-pointer select-none">
+          <input id="signup-remember" type="checkbox" class="rounded border-slate-300 text-amber-700 focus:ring-amber-500" />
+          <span>Keep me signed in on this device</span>
+        </label>
+
+        <div id="signup-error-msg" class="hidden text-xs font-semibold text-rose-700 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2"></div>
+
+        <button id="signup-submit-btn" type="submit" class="w-full py-3 rounded-xl bg-amber-700 hover:bg-amber-800 text-white text-sm font-bold transition-colors">
+          Create Account &amp; Open Portal
         </button>
-      </div>
-
-      <form id="firebase-config-form" class="p-5 sm:p-6 space-y-4">
-        <div id="firebase-modal-status-banner" class="rounded-xl p-3.5 border text-xs font-medium bg-amber-50 border-amber-200 text-amber-900">
-          Currently running in <strong>Local Demo Mode</strong> (browser localStorage). Paste your Firebase web app config below to enable live Cloud Firestore sync &amp; Authentication.
-        </div>
-
-        <div>
-          <label for="firebase-config-input" class="block text-xs font-semibold text-slate-700 mb-1.5">
-            Paste your <code class="bg-slate-100 px-1 py-0.5 rounded">firebaseConfig</code> (JSON or JS snippet from Firebase Console):
-          </label>
-          <textarea id="firebase-config-input" rows="7" placeholder='{
-  "apiKey": "AIzaSy...",
-  "authDomain": "your-project.firebaseapp.com",
-  "projectId": "your-project",
-  "storageBucket": "your-project.appspot.com",
-  "messagingSenderId": "123456789",
-  "appId": "1:123456789:web:abcdef"
-}' class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-xs font-mono text-slate-900 focus:outline-none focus:border-amber-500"></textarea>
-          <p class="text-[11px] text-slate-500 mt-1.5">
-            Saved in your browser for instant testing. For production hosting, you can also paste this into <code class="bg-slate-100 px-1 rounded">DEFAULT_FIREBASE_CONFIG</code> in <code class="bg-slate-100 px-1 rounded">index.html</code>.
-          </p>
-        </div>
-
-        <div>
-          <label for="firebase-vapid-input" class="block text-xs font-semibold text-slate-700 mb-1">
-            Web Push VAPID Key <span class="text-slate-400 font-normal">(optional, for phone push notifications)</span>:
-          </label>
-          <input id="firebase-vapid-input" type="text" placeholder="BKagOny0KF_2pCJQ3m..." class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2 text-xs font-mono text-slate-900 focus:outline-none focus:border-amber-500" />
-        </div>
-
-        <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
-          <div class="flex items-center gap-2">
-            <button type="button" data-action="seed-firestore" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-800 transition-colors">
-              Initialise Workspace
-            </button>
-            <button type="button" data-action="clear-firebase-config" class="px-3 py-2 rounded-xl border border-rose-200 text-xs font-semibold text-rose-700 hover:bg-rose-50 transition-colors">
-              Disconnect
-            </button>
-          </div>
-          <div class="flex items-center gap-2">
-            <button type="button" data-action="close-firebase-modal" class="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50">
-              Close
-            </button>
-            <button type="submit" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold shadow-xs">
-              Save &amp; Connect
-            </button>
-          </div>
-        </div>
       </form>
+
+      <div class="relative flex py-1 items-center">
+        <div class="grow border-t border-slate-200"></div>
+        <span class="shrink mx-3 text-[11px] text-slate-400 uppercase font-semibold">Or</span>
+        <div class="grow border-t border-slate-200"></div>
+      </div>
+
+      <button id="signup-google-btn" type="button" class="w-full py-2.5 rounded-xl bg-white hover:bg-slate-50 border border-slate-300 text-slate-800 text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 transition-colors">
+        <svg class="w-4 h-4" viewBox="0 0 24 24"><path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17z"/><path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24z"/><path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14z"/><path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96z"/></svg>
+        Continue with Google
+      </button>
+
+      <p class="text-center text-xs text-slate-500">
+        Already have an account? <a href="./login.html" class="font-bold text-amber-800 hover:underline">Log in here</a>
+      </p>
     </div>
   </div>
 
-  <!-- =====================================================================
-       MODAL 5: FIREBASE AUTHENTICATION (CLIENT & BUILDER SIGN-IN)
-       ===================================================================== -->
-  <div id="auth-modal" class="fixed inset-0 z-50 hidden bg-slate-950/85 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-md w-full overflow-hidden shadow-2xl">
-      <div class="bg-slate-900 text-white px-5 py-4 flex items-center justify-between">
-        <div>
-          <h4 class="font-bold text-sm sm:text-base">Portal Sign In</h4>
-          <p class="text-xs text-slate-400">Olive Tree Interiors • Client &amp; Site Admin Access</p>
-        </div>
-        <button type="button" data-action="close-auth-modal" class="text-slate-300 hover:text-white text-sm font-bold px-2 py-1">
-          &times;
-        </button>
-      </div>
-
-      <div class="p-5 sm:p-6 space-y-4">
-        <div id="auth-not-configured-notice" class="hidden rounded-xl p-3.5 bg-amber-50 border border-amber-200 text-xs text-amber-900 space-y-2">
-          <p><strong>Firebase is not connected yet.</strong> Connect your Firebase project first to enable Email/Password and Google Sign-In.</p>
-          <button type="button" data-action="open-firebase-from-auth" class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-semibold text-xs">
-            Open Firebase Setup
-          </button>
-        </div>
-
-        <div id="auth-form-container" class="space-y-4">
-          <div class="grid grid-cols-2 gap-1 bg-slate-100 p-1 rounded-xl">
-            <button id="auth-tab-signin" type="button" data-action="switch-auth-mode" data-mode="signin" class="py-1.5 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-xs">
-              Sign In
-            </button>
-            <button id="auth-tab-signup" type="button" data-action="switch-auth-mode" data-mode="signup" class="py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900">
-              Create Account
-            </button>
-          </div>
-
-          <form id="auth-email-form" class="space-y-3">
-            <div>
-              <label for="auth-email-input" class="block text-xs font-semibold text-slate-700 mb-1">Email Address</label>
-              <input id="auth-email-input" type="email" placeholder="name@example.com" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2 text-sm text-slate-900 focus:outline-none focus:border-amber-500" required />
-            </div>
-            <div>
-              <label for="auth-password-input" class="block text-xs font-semibold text-slate-700 mb-1">Password</label>
-              <input id="auth-password-input" type="password" placeholder="••••••••" minlength="6" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2 text-sm text-slate-900 focus:outline-none focus:border-amber-500" required />
-            </div>
-
-            <div id="auth-role-wrapper" class="hidden space-y-1.5">
-              <label for="auth-role-select" class="block text-xs font-semibold text-slate-700">Account Role</label>
-              <select id="auth-role-select" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2 text-sm text-slate-900 focus:outline-none focus:border-amber-500">
-                <option value="client">Client (Homeowner — View, Sign Variations, Chat)</option>
-                <option value="builder">Builder (Site Admin — Full Project Management)</option>
-              </select>
-            </div>
-
-            <p id="auth-error-msg" class="hidden text-xs font-medium text-rose-600 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2"></p>
-
-            <button id="auth-submit-btn" type="submit" class="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-semibold transition-colors">
-              Sign In with Email
-            </button>
-          </form>
-
-          <div class="relative flex items-center py-1">
-            <div class="grow border-t border-slate-200"></div>
-            <span class="shrink mx-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400">Or</span>
-            <div class="grow border-t border-slate-200"></div>
-          </div>
-
-          <button id="auth-google-btn" type="button" data-action="google-signin" class="w-full py-2.5 px-4 rounded-xl border border-slate-300 hover:bg-slate-50 text-slate-800 text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 transition-colors">
-            <svg class="w-4 h-4" viewBox="0 0 24 24" aria-hidden="true">
-              <path fill="#EA4335" d="M12 10.2v3.9h5.4c-.2 1.3-1.5 3.8-5.4 3.8-3.3 0-6-2.7-6-6s2.7-6 6-6c1.9 0 3.1.8 3.8 1.5l2.6-2.5C16.7 3.3 14.6 2.4 12 2.4 6.7 2.4 2.4 6.7 2.4 12s4.3 9.6 9.6 9.6c5.5 0 9.2-3.9 9.2-9.4 0-.6-.1-1.1-.2-1.6H12z"/>
-            </svg>
-            Continue with Google
-          </button>
-        </div>
-      </div>
-    </div>
-  </div>
-
-
-  <script src="./app-core.js?v=20261211c"></script>
+  <!-- Firebase SDKs -->
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+  <script src="./app-core.js"></script>
   <script>
-  (function () {
-    'use strict';
-    window.OTI_PAGE = 'client';
+    (function () {
+      var firebaseState = OTI.firebaseState;
 
-    var appState = OTI.appState;
-    var firebaseState = OTI.firebaseState;
-    var BUILD_STAGES = OTI.BUILD_STAGES;
-    var FALLBACK_IMAGE_URI = OTI.FALLBACK_IMAGE_URI;
-    var SITE_LEAD_AUTO_REPLIES = OTI.SITE_LEAD_AUTO_REPLIES;
-    var OWNER_DEMO_PIN = OTI.OWNER_DEMO_PIN;
-    var getCurrentProject = OTI.getCurrentProject;
-    var getSiteLead = OTI.getSiteLead;
-    var getContractTotals = OTI.getContractTotals;
-    var formatGBP = OTI.formatGBP;
-    var getNowTime24 = OTI.getNowTime24;
-    var escapeHtml = OTI.escapeHtml;
-    var showToast = OTI.showToast;
-    var compressImageFile = OTI.compressImageFile;
-    var savePersistedState = OTI.savePersistedState;
-    var savePersistedProfiles = OTI.savePersistedProfiles;
-    var refreshProjectSelector = OTI.refreshProjectSelector;
-    var provisionFirebaseAuthUser = OTI.provisionFirebaseAuthUser;
-    var queueNotification = OTI.queueNotification;
-    var attachImageFallbacks = OTI.attachImageFallbacks;
-    var renderAll = OTI.renderAll;
-    var updateAuthUI = OTI.updateAuthUI;
-
-
-    function applyClientGuard(role) {
-      if (firebaseState.authResolved && !firebaseState.user) {
-        window.location.href = "./login.html";
-        return;
-      }
-      if (firebaseState.user && role) {
-        if (role === "owner") {
-          window.location.href = "./owner.html";
-          return;
-        }
-        if (role === "builder") {
-          window.location.href = "./builder.html";
-          return;
-        }
-      }
-
-      var topBar = document.getElementById("top-control-bar");
-      var brandHeader = document.getElementById("company-brand-header");
-      var viewEl = document.getElementById("client-view");
-      var mobNav = document.getElementById("mobile-bottom-nav");
-      var isAuthed = !!(firebaseState.user && role === "client");
-      if (topBar) topBar.classList.toggle("hidden", !isAuthed);
-      if (brandHeader) brandHeader.classList.toggle("hidden", !isAuthed);
-      if (viewEl) viewEl.classList.toggle("hidden", !isAuthed);
-      if (mobNav) mobNav.classList.toggle("hidden", !isAuthed);
-      if (isAuthed) {
-        refreshProjectSelector();
-        renderClientPortal();
-        window.scrollTo({ top: 0, behavior: "smooth" });
-      }
-    }
-
-    function renderClientPortal() {
-      if (typeof subscribeClientQuotes === 'function') subscribeClientQuotes();
-      if (typeof renderClientQuotes === 'function') renderClientQuotes();
-      var proj = getCurrentProject();
-      if (!proj) {
-        var hc = document.getElementById('header-context-label');
-        if (hc) hc.textContent = 'Client Portal • Quotes & Projects';
-        var ht = document.getElementById('hero-title');
-        if (ht) ht.textContent = 'Welcome to Olive Tree Interiors';
-        var hm = document.getElementById('hero-meta');
-        if (hm) hm.textContent = 'Review your quotations in the Quotes tab or contact Olive Tree Interiors for project updates.';
-        return;
-      }
-      var profiles = OTI.getProfiles();
-      var totals = getContractTotals(proj);
-      var projectStages = OTI.getProjectStages(proj);
-      var heroPct = Math.max(0, Math.min(100, Number(proj.progress !== undefined ? proj.progress : 0)));
-      var progressStageNum = typeof OTI.getStageForProgress === 'function' ? OTI.getStageForProgress(proj, heroPct) : (Number(proj.activeStage) || 1);
-      var effectiveStageNum = Math.max(Number(proj.activeStage) || 1, progressStageNum);
-      var activeStageObj = projectStages.find(function (s) { return s.num === effectiveStageNum; }) || projectStages[0];
-      var siteLead = getSiteLead(proj);
-
-      var headerContext = document.getElementById('header-context-label');
-      if (headerContext) {
-        headerContext.textContent = 'Client Portal • ' + proj.clientName + ' (' + proj.postcode + ')';
-      }
-      var headerSiteLead = document.getElementById('header-site-lead');
-      if (headerSiteLead) {
-        headerSiteLead.innerHTML = 'On Site Today: <strong class="text-slate-700">' + escapeHtml(siteLead.name) + '</strong> (' + escapeHtml(siteLead.title) + ')';
-      }
-      var headerInitials = document.getElementById('header-site-lead-initials');
-      if (headerInitials) headerInitials.textContent = siteLead.initials;
-
-      document.getElementById('hero-stage-pill').textContent = heroPct >= 100
-        ? ('Stage ' + activeStageObj.num + ': ' + activeStageObj.label + ' • Completed')
-        : ('Stage ' + activeStageObj.num + ': ' + activeStageObj.label);
-      document.getElementById('hero-title').textContent = proj.title;
-      var assignedIds = Array.isArray(proj.assignedBuilders) ? proj.assignedBuilders : [];
-      var assignedNames = assignedIds.map(function (bid) {
-        var b = profiles.builders.find(function (item) { return item.id === bid; });
-        return b ? b.name : '';
-      }).filter(Boolean);
-      var teamLabel = assignedNames.length ? assignedNames.join(', ') : 'Unassigned';
-
-      document.getElementById('hero-meta').innerHTML =
-        '<span><strong>Location:</strong> ' + escapeHtml(proj.address) + ', <strong>' + escapeHtml(proj.postcode) + '</strong></span>' +
-        '<span>•</span>' +
-        '<span><strong>Client:</strong> ' + escapeHtml(proj.clientName) + '</span>' +
-        '<span>•</span>' +
-        '<span><strong>Ref:</strong> ' + escapeHtml(proj.ref) + '</span>' +
-        '<span>•</span>' +
-        '<span><strong>Team:</strong> ' + escapeHtml(teamLabel) + '</span>';
-
-      document.getElementById('hero-progress-pct').textContent = heroPct + '%';
-      document.getElementById('hero-progress-bar').style.width = heroPct + '%';
-      document.getElementById('hero-contract-sum').textContent = formatGBP(totals.totalGross) + ' inc. VAT';
-      document.getElementById('hero-handover-text').textContent = 'Target Handover: ' + proj.targetHandover;
-
-      var pendingVars = proj.variations.filter(function (v) { return v.status !== 'Approved'; }).length;
-      document.getElementById('badge-photos').textContent = String(proj.photos.length);
-      document.getElementById('badge-documents').textContent = String(proj.documents.length);
-      document.getElementById('badge-variations').textContent = pendingVars > 0 ? pendingVars + ' Pending' : String(proj.variations.length);
-      document.getElementById('badge-payments').textContent = String(proj.payments.length);
-
-      var tabLeadText = 'On Site Today: ' + siteLead.name;
-      ['photos-site-lead-pill', 'docs-site-lead-pill', 'vars-site-lead-pill', 'pay-site-lead-pill'].forEach(function (pillId) {
-        var el = document.getElementById(pillId);
-        if (el) el.textContent = tabLeadText;
-      });
-
-      var chatInitialsEl = document.getElementById('chat-header-initials');
-      if (chatInitialsEl) chatInitialsEl.textContent = siteLead.initials;
-      var chatTitleEl = document.getElementById('chat-header-title');
-      if (chatTitleEl) chatTitleEl.textContent = siteLead.name + ' • ' + siteLead.title;
-      var typingBarEl = document.getElementById('client-typing-bar');
-      if (typingBarEl) typingBarEl.textContent = siteLead.name + ' is typing a reply...';
-      var clientChatInputEl = document.getElementById('client-chat-input');
-      if (clientChatInputEl) clientChatInputEl.placeholder = 'Message ' + siteLead.name + '...';
-
-      var diaryLeadBadge = document.getElementById('diary-site-lead-badge');
-      if (diaryLeadBadge) diaryLeadBadge.textContent = 'Daily Site Diary — ' + siteLead.name;
-      document.getElementById('diary-timestamp').textContent = proj.lastUpdated;
-      document.getElementById('diary-note-text').textContent = proj.diaryNote;
-      document.getElementById('diary-weather-text').textContent = proj.weather;
-      document.getElementById('diary-trades-text').textContent = proj.tradesOnSite;
-
-      renderRoadmap(proj);
-      renderPhotos(proj);
-      renderDocuments(proj);
-      renderVariations(proj, totals);
-      renderPayments(proj);
-      renderClientChat(proj);
-    }
-
-      function renderRoadmap(proj) {
-        var container = document.getElementById('build-roadmap-stepper');
-        var projectStages = OTI.getProjectStages(proj);
-        var pctVal = Math.max(0, Math.min(100, Number(proj.progress !== undefined ? proj.progress : 0)));
-        var progressStageNum = typeof OTI.getStageForProgress === 'function' ? OTI.getStageForProgress(proj, pctVal) : (Number(proj.activeStage) || 1);
-        var effectiveStage = Math.max(Number(proj.activeStage) || 1, progressStageNum);
-        var isAllComplete = pctVal >= 100;
-        container.innerHTML = projectStages.map(function (stage) {
-          var isDone = isAllComplete || stage.num < effectiveStage;
-          var isCurrent = !isAllComplete && stage.num === effectiveStage;
-          var cardClass = 'min-w-[142px] sm:min-w-0 shrink-0 snap-start rounded-xl p-2.5 sm:p-3 border text-xs transition-all ';
-          var badgeHtml = '';
-
-          if (isDone) {
-            cardClass += 'bg-emerald-50/70 border-emerald-200 text-emerald-950';
-            badgeHtml = '<span class="text-[11px] font-bold text-emerald-700">✓ Completed</span>';
-          } else if (isCurrent) {
-            cardClass += 'bg-amber-50 border-amber-400 text-slate-900 ring-1 ring-amber-400/40';
-            badgeHtml = '<span class="text-[11px] font-bold text-amber-700">● In Progress</span>';
-          } else {
-            cardClass += 'bg-slate-50 border-slate-200 text-slate-400';
-            badgeHtml = '<span class="text-[11px] font-medium text-slate-400">Upcoming</span>';
-          }
-
-          return (
-            '<div class="' + cardClass + '">' +
-              '<div class="flex items-center justify-between mb-1">' +
-                '<span class="font-extrabold">0' + stage.num + '</span>' +
-                badgeHtml +
-              '</div>' +
-              '<p class="font-semibold leading-snug">' + escapeHtml(stage.label) + '</p>' +
-            '</div>'
-          );
-        }).join('');
-      }
-
-      function renderPhotos(proj) {
-        var grid = document.getElementById('photo-gallery-grid');
-        var filterBar = document.getElementById('photo-filter-bar');
-        var allPhotos = Array.isArray(proj.photos) ? proj.photos : [];
-        var projectStages = typeof OTI.getProjectStages === 'function' ? OTI.getProjectStages(proj) : [];
-        if (filterBar) {
-          var seenFilters = { All: true };
-          var filterItems = [{ value: 'All', label: 'All Photos' }];
-          projectStages.forEach(function (st) {
-            if (st.label && !seenFilters[st.label]) {
-              seenFilters[st.label] = true;
-              filterItems.push({ value: st.label, label: 'Stage ' + st.num + ': ' + st.label });
-            }
-          });
-          allPhotos.forEach(function (p) {
-            if (p.phase && !seenFilters[p.phase]) {
-              seenFilters[p.phase] = true;
-              filterItems.push({ value: p.phase, label: p.phase });
-            }
-          });
-          if (!seenFilters[appState.photoFilter]) {
-            appState.photoFilter = 'All';
-          }
-          filterBar.innerHTML = filterItems.map(function (item) {
-            return '<button type="button" data-action="filter-photos" data-filter="' + escapeHtml(item.value) + '" class="filter-pill px-3.5 py-1.5 rounded-full text-xs font-semibold border transition-colors">' + escapeHtml(item.label) + '</button>';
-          }).join('');
-          updateFilterPills('photo-filter-bar', appState.photoFilter);
-        }
-        var list = appState.photoFilter === 'All'
-          ? allPhotos
-          : allPhotos.filter(function (p) { return p.phase === appState.photoFilter; });
-
-        if (!list.length) {
-          grid.innerHTML =
-            '<div class="col-span-full bg-white rounded-2xl border border-slate-200 p-8 text-center text-sm text-slate-500">' +
-              'No site photographs logged under this filter yet.' +
-            '</div>';
-          return;
-        }
-
-        grid.innerHTML = list.map(function (photo) {
-          var photoNotes = photo.quoteText || photo.notes || photo.note || '';
-          return (
-            '<article data-action="open-lightbox" data-photo-id="' + escapeHtml(photo.id) + '" class="group bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs hover:shadow-md hover:border-amber-400 transition-all cursor-pointer flex flex-col">' +
-              '<div class="relative h-52 bg-slate-900 overflow-hidden">' +
-                '<img src="' + escapeHtml(photo.url) + '" alt="' + escapeHtml(photo.caption) + '" class="site-photo-img w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />' +
-                '<span class="absolute top-3 left-3 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-950/85 text-amber-400">' +
-                  escapeHtml(photo.phase) +
-                '</span>' +
-                '<span class="absolute bottom-3 right-3 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-white/90 text-slate-900 opacity-0 group-hover:opacity-100 transition-opacity">' +
-                  'Inspect' +
-                '</span>' +
-              '</div>' +
-              '<div class="p-4 flex-1 flex flex-col justify-between gap-2">' +
-                '<div class="space-y-1.5">' +
-                  '<p class="text-xs sm:text-sm font-medium text-slate-800 leading-relaxed">' + escapeHtml(photo.caption) + '</p>' +
-                  (photoNotes ? '<p class="text-xs text-slate-600 bg-slate-50 border border-slate-200/80 rounded-xl px-2.5 py-1.5 whitespace-pre-line leading-relaxed">' + escapeHtml(photoNotes) + '</p>' : '') +
-                '</div>' +
-                '<div class="flex items-center justify-between pt-2 border-t border-slate-100 text-[11px] text-slate-400">' +
-                  '<span>Uploaded by ' + escapeHtml(getSiteLead(proj).name) + '</span>' +
-                  '<span class="font-medium text-slate-500">' + escapeHtml(photo.date) + '</span>' +
-                '</div>' +
-              '</div>' +
-            '</article>'
-          );
-        }).join('');
-
-        attachImageFallbacks();
-      }
-
-      function renderDocuments(proj) {
-        var listEl = document.getElementById('documents-list');
-        var list = appState.docFilter === 'All'
-          ? proj.documents
-          : proj.documents.filter(function (d) { return d.category === appState.docFilter; });
-
-        if (!list.length) {
-          listEl.innerHTML =
-            '<div class="bg-white rounded-2xl border border-slate-200 p-8 text-center text-sm text-slate-500">' +
-              'No documents in this category yet.' +
-            '</div>';
-          return;
-        }
-
-        listEl.innerHTML = list.map(function (doc) {
-          return (
-            '<div data-action="open-doc-modal" data-doc-id="' + escapeHtml(doc.id) + '" class="bg-white rounded-2xl border border-slate-200 hover:border-amber-400 p-4 shadow-xs hover:shadow-sm transition-all cursor-pointer flex flex-col sm:flex-row sm:items-center justify-between gap-3">' +
-              '<div class="flex items-start sm:items-center gap-3.5">' +
-                '<div class="w-10 h-10 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 font-extrabold text-xs flex items-center justify-center shrink-0">' +
-                  'PDF' +
-                '</div>' +
-                '<div>' +
-                  '<h4 class="font-bold text-xs sm:text-sm text-slate-900 break-all">' + escapeHtml(doc.title) + '</h4>' +
-                  '<p class="text-[11px] text-slate-500 mt-0.5">' + escapeHtml(doc.category) + ' • ' + escapeHtml(doc.date) + ' • ' + escapeHtml(doc.size) + '</p>' +
-                '</div>' +
-              '</div>' +
-              '<div class="flex items-center justify-between sm:justify-end gap-2.5 shrink-0">' +
-                '<span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">' +
-                  escapeHtml(doc.status) +
-                '</span>' +
-                '<span class="text-xs font-semibold text-slate-800 bg-slate-100 hover:bg-slate-200 px-3 py-1.5 rounded-lg">' +
-                  'Inspect / Print' +
-                '</span>' +
-              '</div>' +
-            '</div>'
-          );
-        }).join('');
-      }
-
-      function renderVariations(proj, totals) {
-        document.getElementById('variations-summary-badge').textContent =
-          'Live Contract Sum: ' + formatGBP(totals.totalGross) + ' inc. VAT';
-
-        var listEl = document.getElementById('variations-list');
-        if (!proj.variations.length) {
-          listEl.innerHTML =
-            '<div class="bg-white rounded-2xl border border-slate-200 p-8 text-center text-sm text-slate-500">' +
-              'No variations raised on this contract.' +
-            '</div>';
-          return;
-        }
-
-        listEl.innerHTML = proj.variations.map(function (v) {
-          var isApproved = v.status === 'Approved';
-          var borderClass = isApproved ? 'border-emerald-200' : 'border-amber-300';
-          var pillClass = isApproved
-            ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-            : 'bg-amber-50 text-amber-800 border-amber-200';
-
-          var footerHtml = isApproved
-            ? '<div class="bg-emerald-50/80 border border-emerald-200 rounded-xl p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-emerald-900">' +
-                '<div class="space-y-0.5">' +
-                  '<span class="font-bold block">✓ Digitally Signed by: ' + escapeHtml(v.signedBy) + '</span>' +
-                  '<span class="text-emerald-700 block">' + escapeHtml(v.signedAt) + '</span>' +
-                '</div>' +
-                (v.signatureImage
-                  ? '<div class="bg-white border border-emerald-200 rounded-lg px-3 py-1.5 self-start sm:self-center shrink-0">' +
-                      '<img src="' + escapeHtml(v.signatureImage) + '" alt="Signature of ' + escapeHtml(v.signedBy) + '" class="h-10 w-auto object-contain" />' +
-                    '</div>'
-                  : '') +
-              '</div>'
-            : '<div class="pt-3 border-t border-slate-100 flex items-center justify-between gap-3">' +
-                '<span class="text-xs text-slate-500">Awaiting homeowner digital authorisation</span>' +
-                '<button type="button" data-action="open-sign-modal" data-var-id="' + escapeHtml(v.id) + '" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold shadow-xs transition-colors">' +
-                  'Approve &amp; Digitally Sign' +
-                '</button>' +
-              '</div>';
-
-          return (
-            '<div class="bg-white rounded-2xl border ' + borderClass + ' p-5 shadow-xs space-y-4">' +
-              '<div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3">' +
-                '<div class="space-y-1">' +
-                  '<div class="flex flex-wrap items-center gap-2">' +
-                    '<span class="text-xs font-mono font-bold px-2 py-0.5 rounded bg-slate-900 text-white">' + escapeHtml(v.code) + '</span>' +
-                    '<span class="text-xs font-semibold px-2.5 py-0.5 rounded-full border ' + pillClass + '">' + escapeHtml(v.status) + '</span>' +
-                    '<span class="text-xs text-slate-400">Issued: ' + escapeHtml(v.raisedDate) + '</span>' +
-                  '</div>' +
-                  '<h4 class="font-bold text-base text-slate-900">' + escapeHtml(v.title) + '</h4>' +
-                  '<p class="text-xs sm:text-sm text-slate-600 leading-relaxed">' + escapeHtml(v.description) + '</p>' +
-                '</div>' +
-                '<div class="bg-slate-50 border border-slate-200 rounded-xl p-3 text-left sm:text-right shrink-0 min-w-[175px]">' +
-                  '<p class="text-[11px] text-slate-500">Net: ' + formatGBP(v.netAmount) + ' + VAT: ' + formatGBP(v.vatAmount) + '</p>' +
-                  '<p class="text-base font-extrabold text-slate-900">+' + formatGBP(v.grossAmount) + ' inc. VAT</p>' +
-                '</div>' +
-              '</div>' +
-              footerHtml +
-            '</div>'
-          );
-        }).join('');
-      }
-
-      function renderPayments(proj) {
-        var paidGross = proj.payments
-          .filter(function (p) { return p.status === 'Paid'; })
-          .reduce(function (s, p) { return s + Number(p.grossAmount || 0); }, 0);
-        var totalGross = proj.payments.reduce(function (s, p) { return s + Number(p.grossAmount || 0); }, 0);
-
-        document.getElementById('payments-paid-badge').textContent =
-          'Paid to Date: ' + formatGBP(paidGross) + ' of ' + formatGBP(totalGross) + ' inc. VAT';
-        document.getElementById('bacs-reference-pill').textContent = 'Ref: ' + proj.ref;
-
-        var listEl = document.getElementById('payments-list');
-        listEl.innerHTML = proj.payments.map(function (pay) {
-          var isPaid = pay.status === 'Paid';
-          var isDue = pay.status === 'Due Now';
-          var statusPill = '<span class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600">Upcoming</span>';
-          if (isPaid) {
-            statusPill = '<span class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">✓ Paid via BACS</span>';
-          } else if (isDue) {
-            statusPill = '<span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-300">Due Now</span>';
-          }
-
-          var actionBtn = isDue
-            ? '<button type="button" data-action="confirm-bacs" data-pay-id="' + escapeHtml(pay.id) + '" class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition-colors">Confirm BACS Transfer Sent</button>'
-            : '';
-
-          return (
-            '<div class="bg-white rounded-2xl border ' + (isDue ? 'border-amber-300' : 'border-slate-200') + ' p-4 sm:p-5 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">' +
-              '<div class="space-y-1">' +
-                '<div class="flex flex-wrap items-center gap-2">' +
-                  statusPill +
-                  '<span class="text-xs text-slate-400">Milestone Date: ' + escapeHtml(pay.dueDate) + '</span>' +
-                '</div>' +
-                '<h4 class="font-bold text-sm text-slate-900">' + escapeHtml(pay.stage) + '</h4>' +
-                '<p class="text-xs text-slate-500">Net: ' + formatGBP(pay.netAmount) + ' • UK VAT @ 20%: ' + formatGBP(pay.grossAmount - pay.netAmount) + '</p>' +
-              '</div>' +
-              '<div class="flex items-center justify-between sm:justify-end gap-3 shrink-0">' +
-                '<span class="text-base font-extrabold text-slate-900">' + formatGBP(pay.grossAmount) + '</span>' +
-                actionBtn +
-              '</div>' +
-            '</div>'
-          );
-        }).join('');
-      }
-
-
-    function renderClientChat(proj) {
-      var clientFeed = document.getElementById('client-chat-feed');
-      if (!clientFeed) return;
-      var siteLead = getSiteLead(proj);
-      clientFeed.innerHTML = proj.messages.map(function (m) {
-        var isClient = m.sender === 'client';
-        var imgHtml = m.imageUrl
-          ? '<img src="' + escapeHtml(m.imageUrl) + '" alt="Attachment" class="site-photo-img mt-2 rounded-xl max-h-40 w-full object-cover border border-white/20" />'
-          : '';
-        return (
-          '<div class="flex flex-col ' + (isClient ? 'items-end' : 'items-start') + '">' +
-            '<span class="text-[11px] text-slate-400 mb-1 px-1">' + escapeHtml(m.senderName) + ' • ' + escapeHtml(m.time) + '</span>' +
-            '<div class="max-w-[85%] rounded-2xl px-3.5 py-2.5 text-xs sm:text-sm leading-relaxed shadow-xs break-words overflow-hidden ' +
-              (isClient ? 'bg-slate-900 text-white rounded-br-sm' : 'bg-white text-slate-800 border border-slate-200 rounded-bl-sm') + '">' +
-              escapeHtml(m.text) +
-              imgHtml +
-            '</div>' +
-            (isClient ? '<span class="text-[10px] text-emerald-600 font-medium mt-0.5 px-1">✓✓ Read by ' + escapeHtml(siteLead.name) + '</span>' : '') +
-          '</div>'
-        );
-      }).join('');
-      attachImageFallbacks();
-      clientFeed.scrollTop = clientFeed.scrollHeight;
-    }
-
-      function selectTab(tabName) {
-        appState.activeTab = tabName;
-        var tabKeys = ['photos', 'documents', 'variations', 'payments', 'quotes', 'chat'];
-        tabKeys.forEach(function (key) {
-          var btn = document.getElementById('tab-btn-' + key);
-          var panel = document.getElementById('panel-' + key);
-          var mobBtn = document.getElementById('mob-tab-' + key);
-          var isSelected = key === tabName;
-          if (btn) {
-            btn.className = isSelected
-              ? 'py-3.5 px-1 text-xs sm:text-sm font-bold text-slate-900 border-b-2 border-amber-700 whitespace-nowrap flex items-center gap-2 transition-colors'
-              : 'py-3.5 px-1 text-xs sm:text-sm font-medium text-slate-500 hover:text-slate-900 border-b-2 border-transparent whitespace-nowrap flex items-center gap-2 transition-colors';
-            if (key === 'chat') btn.className += ' lg:hidden';
-          }
-          if (panel) {
-            panel.classList.toggle('hidden', !isSelected);
-          }
-          if (mobBtn) {
-            mobBtn.className = isSelected
-              ? 'flex flex-col items-center gap-0.5 px-2.5 py-1 rounded-xl text-[11px] font-bold text-amber-800 bg-amber-50'
-              : 'flex flex-col items-center gap-0.5 px-2.5 py-1 rounded-xl text-[11px] font-medium text-slate-600';
-          }
-        });
-
-        var chatAside = document.getElementById('client-chat-aside');
-        if (chatAside) {
-          if (tabName === 'chat') {
-            chatAside.classList.remove('hidden');
-            chatAside.classList.add('block');
-          } else {
-            chatAside.classList.add('hidden');
-            chatAside.classList.remove('block');
-          }
-        }
-      }
-
-      function updateFilterPills(barId, activeFilter) {
-        var bar = document.getElementById(barId);
-        if (!bar) return;
-        var buttons = bar.querySelectorAll('button');
-        for (var i = 0; i < buttons.length; i++) {
-          var isMatch = buttons[i].dataset.filter === activeFilter;
-          buttons[i].className = isMatch
-            ? 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-white'
-            : 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200';
-        }
-      }
-
-      function openLightbox(photoId) {
-        var proj = getCurrentProject();
-        var idx = proj.photos.findIndex(function (p) { return p.id === photoId; });
-        if (idx === -1) return;
-        appState.lightboxIndex = idx;
-        refreshLightbox();
-        document.getElementById('photo-modal').classList.remove('hidden');
-      }
-
-      function refreshLightbox() {
-        var proj = getCurrentProject();
-        var photo = proj.photos[appState.lightboxIndex];
-        if (!photo) return;
-        var img = document.getElementById('lightbox-img');
-        img.src = photo.url;
-        img.onerror = function () { img.src = FALLBACK_IMAGE_URI; };
-        document.getElementById('lightbox-phase').textContent = photo.phase;
-        document.getElementById('lightbox-date').textContent = photo.date;
-        document.getElementById('lightbox-counter').textContent = 'Photo ' + (appState.lightboxIndex + 1) + ' of ' + proj.photos.length;
-        document.getElementById('lightbox-caption').textContent = photo.caption;
-        var notesEl = document.getElementById('lightbox-notes');
-        var photoNotes = photo.quoteText || photo.notes || photo.note || '';
-        if (notesEl) {
-          notesEl.textContent = photoNotes;
-          notesEl.classList.toggle('hidden', !photoNotes);
-        }
-      }
-
-      var activeDocForPdf = null;
-      function openDocModal(docId) {
-        var proj = getCurrentProject();
-        var doc = proj && Array.isArray(proj.documents) ? proj.documents.find(function (d) { return d.id === docId; }) : null;
-        if (!doc) return;
-        activeDocForPdf = doc;
-        document.getElementById('doc-modal-title').textContent = doc.title;
-        document.getElementById('doc-modal-subtitle').textContent = doc.category + ' • ' + doc.date + ' • ' + doc.size;
-        document.getElementById('doc-modal-status').textContent = doc.status;
-        document.getElementById('doc-modal-ref').textContent = 'REF: ' + doc.ref;
-        document.getElementById('doc-modal-client-grid').innerHTML =
-          '<div><span class="text-slate-400 block">Client:</span><strong class="text-slate-900">' + escapeHtml(proj.clientName) + '</strong></div>' +
-          '<div><span class="text-slate-400 block">Site Address:</span><strong class="text-slate-900">' + escapeHtml(proj.address) + ', ' + escapeHtml(proj.postcode) + '</strong></div>';
-        document.getElementById('doc-modal-summary').textContent = doc.summary;
-        document.getElementById('doc-modal-financials').textContent = doc.financials;
-
-        var sigBox = document.getElementById('doc-modal-signature-box');
-        var sigImg = document.getElementById('doc-modal-signature-img');
-        var sigMeta = document.getElementById('doc-modal-signed-meta');
-        var linkedVar = doc.variationId
-          ? (proj.variations || []).find(function (v) { return v.id === doc.variationId; })
-          : null;
-        var sigSrc = doc.signatureImage || (linkedVar && linkedVar.signatureImage) || '';
-        var sigBy = doc.signedBy || (linkedVar && linkedVar.signedBy) || '';
-        var sigAt = doc.signedAt || (linkedVar && linkedVar.signedAt) || '';
-        if (sigBox && sigImg && sigMeta) {
-          if (sigSrc) {
-            sigImg.src = sigSrc;
-            sigMeta.textContent = (sigBy ? 'Signed by ' + sigBy : 'Signed') + (sigAt ? ' • ' + sigAt : '');
-            sigBox.classList.remove('hidden');
-          } else {
-            sigImg.src = '';
-            sigBox.classList.add('hidden');
-          }
-        }
-
-        var dlLink = document.getElementById('doc-modal-download-link');
-        if (dlLink) {
-          if (doc.fileUrl) {
-            dlLink.href = doc.fileUrl;
-            dlLink.classList.remove('hidden');
-          } else {
-            dlLink.href = '#';
-            dlLink.classList.add('hidden');
-          }
-        }
-        var docModalEl = document.getElementById('doc-modal');
-        if (docModalEl) {
-          docModalEl.classList.remove('hidden');
-          docModalEl.style.display = 'flex';
-        }
-      }
-
-      var signaturePadState = {
-        initialized: false,
-        drawing: false,
-        hasStroke: false
+      // 3-Step Project Planner State
+      var plannerState = {
+        step: 1,
+        projectType: 'Extension',
+        timing: 'As soon as possible',
+        budget: ''
       };
 
-      function clearSignatureCanvas() {
-        var canvas = document.getElementById('sign-canvas');
-        if (!canvas) return;
-        var ctx = canvas.getContext('2d');
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
-        signaturePadState.hasStroke = false;
-      }
+      function updateStepUI(stepNum) {
+        plannerState.step = stepNum;
+        document.getElementById('enquiry-step-1').classList.toggle('hidden', stepNum !== 1);
+        document.getElementById('enquiry-step-2').classList.toggle('hidden', stepNum !== 2);
+        document.getElementById('enquiry-step-3').classList.toggle('hidden', stepNum !== 3);
+        document.getElementById('step-indicator').textContent = 'Step ' + stepNum + ' of 3';
 
-      function initSignaturePad() {
-        var canvas = document.getElementById('sign-canvas');
-        if (!canvas || signaturePadState.initialized) return;
-        signaturePadState.initialized = true;
-        var ctx = canvas.getContext('2d');
+        var b1 = document.getElementById('progress-bar-1');
+        var b2 = document.getElementById('progress-bar-2');
+        var b3 = document.getElementById('progress-bar-3');
+        if (b1) b1.className = 'h-1.5 sm:h-2 rounded-full transition-colors duration-300 ' + (stepNum >= 1 ? 'bg-amber-700' : 'bg-slate-200');
+        if (b2) b2.className = 'h-1.5 sm:h-2 rounded-full transition-colors duration-300 ' + (stepNum >= 2 ? 'bg-amber-700' : 'bg-slate-200');
+        if (b3) b3.className = 'h-1.5 sm:h-2 rounded-full transition-colors duration-300 ' + (stepNum >= 3 ? 'bg-amber-700' : 'bg-slate-200');
 
-        function getPos(e) {
-          var rect = canvas.getBoundingClientRect();
-          var scaleX = canvas.width / (rect.width || 1);
-          var scaleY = canvas.height / (rect.height || 1);
-          return {
-            x: (e.clientX - rect.left) * scaleX,
-            y: (e.clientY - rect.top) * scaleY
-          };
+        if (stepNum === 3) {
+          var budgetBit = plannerState.budget ? (' · Budget: ' + plannerState.budget) : '';
+          document.getElementById('summary-text').textContent =
+            'Project: ' + (plannerState.projectType || 'TBC') + ' · Starting ' + (plannerState.timing || 'TBC').toLowerCase() + budgetBit;
         }
-
-        canvas.addEventListener('pointerdown', function (e) {
-          e.preventDefault();
-          canvas.setPointerCapture(e.pointerId);
-          signaturePadState.drawing = true;
-          signaturePadState.hasStroke = true;
-          var pos = getPos(e);
-          ctx.strokeStyle = '#0F172A';
-          ctx.lineWidth = 2.8;
-          ctx.lineCap = 'round';
-          ctx.lineJoin = 'round';
-          ctx.beginPath();
-          ctx.moveTo(pos.x, pos.y);
-        });
-
-        canvas.addEventListener('pointermove', function (e) {
-          if (!signaturePadState.drawing) return;
-          e.preventDefault();
-          var pos = getPos(e);
-          ctx.lineTo(pos.x, pos.y);
-          ctx.stroke();
-        });
-
-        function stopDrawing() {
-          signaturePadState.drawing = false;
-        }
-        canvas.addEventListener('pointerup', stopDrawing);
-        canvas.addEventListener('pointercancel', stopDrawing);
       }
 
-      function openSignModal(varId) {
-        var proj = getCurrentProject();
-        var variation = proj.variations.find(function (v) { return v.id === varId; });
-        if (!variation) return;
-        appState.signingVariationId = varId;
-        document.getElementById('sign-modal-var-code').textContent = variation.code + ' • Issued ' + variation.raisedDate;
-        document.getElementById('sign-modal-var-title').textContent = variation.title;
-        document.getElementById('sign-modal-var-amount').textContent =
-          'Additional Cost: +' + formatGBP(variation.grossAmount) + ' inc. VAT (Net ' + formatGBP(variation.netAmount) + ' + VAT ' + formatGBP(variation.vatAmount) + ')';
-        document.getElementById('sign-modal-name-input').value = proj.clientName;
-        initSignaturePad();
-        clearSignatureCanvas();
-        document.getElementById('sign-modal').classList.remove('hidden');
-      }
+      document.querySelectorAll('.project-card').forEach(function (card) {
+        card.addEventListener('click', function () {
+          plannerState.projectType = card.getAttribute('data-project-type') || '';
+          document.querySelectorAll('.project-card').forEach(function (c) {
+            var active = c === card;
+            c.className = 'project-card text-left cursor-pointer rounded-xl p-3.5 transition duration-200 flex flex-col justify-between ' +
+              (active ? 'border-2 border-amber-700 bg-amber-50/80' : 'border border-slate-200 hover:border-amber-700 bg-white');
+          });
+        });
+      });
 
-      function sendChatMessage(senderRole, text, imageUrl) {
-        var proj = getCurrentProject();
-        if (!proj) {
-          showToast('No active project selected', 'info');
+      document.querySelectorAll('.timing-pill').forEach(function (pill) {
+        pill.addEventListener('click', function () {
+          plannerState.timing = pill.getAttribute('data-timing') || '';
+          document.querySelectorAll('.timing-pill').forEach(function (p) {
+            var active = p === pill;
+            p.className = 'timing-pill text-left cursor-pointer rounded-xl p-3.5 text-sm transition ' +
+              (active ? 'border-2 border-amber-700 bg-amber-50/80 font-semibold text-slate-900' : 'border border-slate-200 hover:border-amber-700 bg-white font-medium text-slate-700');
+          });
+        });
+      });
+
+      document.querySelectorAll('.budget-pill').forEach(function (pill) {
+        pill.addEventListener('click', function () {
+          var val = pill.getAttribute('data-budget') || '';
+          plannerState.budget = plannerState.budget === val ? '' : val;
+          document.querySelectorAll('.budget-pill').forEach(function (p) {
+            var active = p.getAttribute('data-budget') === plannerState.budget && plannerState.budget !== '';
+            p.className = 'budget-pill cursor-pointer rounded-xl p-3 text-xs sm:text-sm text-center transition ' +
+              (active ? 'border-2 border-amber-700 bg-amber-50/80 font-bold text-slate-900' : 'border border-slate-200 hover:border-amber-700 bg-white font-medium text-slate-700');
+          });
+        });
+      });
+
+      document.getElementById('step-1-next').addEventListener('click', function () {
+        var err = document.getElementById('step-1-error');
+        if (!plannerState.projectType || !plannerState.timing) {
+          err.classList.remove('hidden');
           return;
         }
-        var siteLead = getSiteLead(proj);
-        var nowTime = getNowTime24();
-        proj.messages.push({
-          id: 'm-' + Date.now(),
-          sender: senderRole,
-          senderName: senderRole === 'client' ? proj.clientName : siteLead.name,
-          text: text,
-          imageUrl: imageUrl || '',
-          time: nowTime
-        });
-        savePersistedState();
-        renderClientChat(proj);
-        var hasAssignedBuilder = (Array.isArray(proj.assignedBuilders) && proj.assignedBuilders.length > 0) || !!(proj.siteLeadName && String(proj.siteLeadName).trim());
-        queueNotification(
-          'chat',
-          senderRole === 'builder' ? 'client' : (hasAssignedBuilder ? 'builder' : 'owner'),
-          (senderRole === 'builder' ? siteLead.name : proj.clientName) + ' — ' + proj.address,
-          text
-        );
-      }
-
-
-    document.getElementById('client-chat-form').addEventListener('submit', function (e) {
-      e.preventDefault();
-      var input = document.getElementById('client-chat-input');
-      var text = input.value.trim();
-      if (!text) return;
-      input.value = '';
-      sendChatMessage('client', text, '');
-    });
-
-    document.getElementById('client-chat-photo-input').addEventListener('change', function (e) {
-      var file = e.target.files[0];
-      if (!file) return;
-      var fname = file.name || 'chat_photo.jpg';
-      compressImageFile(file, 720, 0.65, function (dataUrl) {
-        showToast('Uploading image to Firebase...', 'info');
-        OTI.uploadFileToFirebase(dataUrl, 'chat', fname).then(function (res) {
-          sendChatMessage('client', 'Shared an image from site/home:', res.url || dataUrl);
-        });
+        err.classList.add('hidden');
+        updateStepUI(2);
       });
-      e.target.value = '';
-    });
 
-          document.getElementById('client-doc-upload-input').addEventListener('change', function (e) {
-            var file = e.target.files[0];
-            if (!file) return;
-            var proj = getCurrentProject();
-            if (!proj) return;
-            e.target.value = '';
-            showToast('Uploading "' + file.name + '" to Firebase...', 'info');
-            OTI.uploadFileToFirebase(file, 'documents', file.name, proj.id).then(function (res) {
-              proj.documents.unshift({
-                id: 'd-' + Date.now(),
-                title: file.name,
-                category: 'Building Control',
-                date: 'Today, ' + getNowTime24(),
-                size: Math.max(1, Math.round(file.size / 1024)) + ' KB',
-                status: 'Client Uploaded',
-                ref: 'CLIENT-' + Math.floor(100 + Math.random() * 900),
-                fileUrl: res.url || '',
-                storagePath: res.storagePath || '',
-                summary: 'Uploaded directly by ' + proj.clientName + ' into the Olive Tree Interiors Client Portal.',
-                financials: 'Contract Ref: ' + proj.ref + ' • Shared immediately with ' + getSiteLead(proj).name
-              });
-              if (!Array.isArray(proj.messages)) proj.messages = [];
-              proj.messages.push({
-                id: 'm-client-doc-' + Date.now(),
-                sender: 'client',
-                senderName: proj.clientName || 'Client',
-                text: 'Uploaded document "' + file.name + '" to the Documents tab for Olive Tree Interiors to review.',
-                time: getNowTime24()
-              });
-              savePersistedState(proj.id);
-              renderAll();
-              queueNotification('document', 'builder', 'Document Uploaded — ' + proj.address, proj.clientName + ' uploaded "' + file.name + '"');
-              showToast(res.storedInStorage ? 'Uploaded "' + file.name + '" to Firebase Storage' : 'Saved "' + file.name + '" metadata (enable Firebase Storage to store file bytes)', 'success');
-            });
-          });
-
-          // Digital Variation Sign-Off Form Submit
-          document.getElementById('sign-variation-form').addEventListener('submit', function (e) {
-            e.preventDefault();
-            var proj = getCurrentProject();
-            var variation = proj.variations.find(function (v) { return v.id === appState.signingVariationId; });
-            var signerName = document.getElementById('sign-modal-name-input').value.trim();
-            if (!variation || !signerName) return;
-
-            if (!signaturePadState.hasStroke) {
-              showToast('Please draw your signature in the box above before confirming.', 'info');
-              return;
-            }
-
-            var canvas = document.getElementById('sign-canvas');
-            var sigDataUrl = canvas ? canvas.toDataURL('image/png') : '';
-
-            var timeStr = getNowTime24();
-            variation.status = 'Approved';
-            variation.signedBy = signerName;
-            variation.signedAt = 'Today, ' + timeStr;
-            variation.signatureImage = sigDataUrl;
-
-            var linkedDoc = (proj.documents || []).find(function (d) {
-              return d.variationId === variation.id || d.id === variation.docId;
-            });
-            if (linkedDoc) {
-              linkedDoc.status = 'Signed by Client';
-              linkedDoc.signedBy = signerName;
-              linkedDoc.signedAt = variation.signedAt;
-              linkedDoc.signatureImage = sigDataUrl;
-            }
-
-            proj.messages.push({
-              id: 'm-' + Date.now(),
-              sender: 'client',
-              senderName: signerName,
-              text: '✓ DIGITAL SIGN-OFF RECEIPT: Approved ' + variation.code + ' ("' + variation.title + '") for +' + formatGBP(variation.grossAmount) + ' inc. VAT.',
-              time: timeStr
-            });
-
-            document.getElementById('sign-modal').classList.add('hidden');
-            savePersistedState();
-            renderAll();
-            queueNotification('variation', 'builder', 'Variation Approved — ' + proj.address, signerName + ' signed ' + variation.code + ' (+' + formatGBP(variation.grossAmount) + ')');
-            showToast(variation.code + ' digitally signed & added to Contract Sum', 'success');
-          });
-
-          // Admin Photo File Picker
-
-    document.addEventListener('click', function (e) {
-      var trigger = e.target.closest('[data-action]');
-      if (!trigger) {
-        if (e.target.id === 'photo-modal') document.getElementById('photo-modal').classList.add('hidden');
-        if (e.target.id === 'doc-modal') {
-          var dModalBg = document.getElementById('doc-modal');
-          if (dModalBg) { dModalBg.classList.add('hidden'); dModalBg.style.display = ''; }
-        }
-        if (e.target.id === 'sign-modal') document.getElementById('sign-modal').classList.add('hidden');
-        return;
-      }
-      var action = trigger.dataset.action;
-
-      if (action === 'select-tab') {
-        selectTab(trigger.dataset.tab);
-      } else if (action === 'filter-photos') {
-        appState.photoFilter = trigger.dataset.filter;
-        updateFilterPills('photo-filter-bar', appState.photoFilter);
-        renderPhotos(getCurrentProject());
-      } else if (action === 'open-photo' || action === 'open-lightbox') {
-        openLightbox(trigger.dataset.photoId);
-      } else if (action === 'lightbox-prev') {
-        if (appState.lightboxList.length > 0) {
-          appState.lightboxIndex = (appState.lightboxIndex - 1 + appState.lightboxList.length) % appState.lightboxList.length;
-          refreshLightbox();
-        }
-      } else if (action === 'lightbox-next') {
-        if (appState.lightboxList.length > 0) {
-          appState.lightboxIndex = (appState.lightboxIndex + 1) % appState.lightboxList.length;
-          refreshLightbox();
-        }
-      } else if (action === 'close-photo-modal' || action === 'close-lightbox') {
-        document.getElementById('photo-modal').classList.add('hidden');
-      } else if (action === 'filter-docs') {
-        appState.docFilter = trigger.dataset.filter;
-        updateFilterPills('doc-filter-bar', appState.docFilter);
-        renderDocuments(getCurrentProject());
-      } else if (action === 'open-doc' || action === 'open-doc-modal') {
-        openDocModal(trigger.dataset.docId);
-      } else if (action === 'close-doc-modal') {
-        var dModal = document.getElementById('doc-modal');
-        if (dModal) { dModal.classList.add('hidden'); dModal.style.display = ''; }
-      } else if (action === 'save-doc-pdf') {
-        OTI.downloadQuotePdf(document.getElementById('doc-modal-sheet'), {
-          ref: (activeDocForPdf && (activeDocForPdf.ref || activeDocForPdf.title)) || 'Olive-Tree-Document'
-        });
-      } else if (action === 'print-doc') {
-        window.print();
-      } else if (action === 'open-sign-modal') {
-        openSignModal(trigger.dataset.varId);
-      } else if (action === 'close-sign-modal') {
-        document.getElementById('sign-modal').classList.add('hidden');
-      } else if (action === 'clear-signature') {
-        clearSignatureCanvas();
-      } else if (action === 'approve-var-direct') {
-        openSignModal(trigger.dataset.varId);
-      } else if (action === 'confirm-bacs') {
-        var projBacs = getCurrentProject();
-        if (!projBacs) return;
-        var payList = Array.isArray(projBacs.payments) ? projBacs.payments : [];
-        var payIdx = payList.findIndex(function (p) { return p.id === trigger.dataset.payId; });
-        var payItem = payIdx >= 0 ? payList[payIdx] : null;
-        if (payItem && payItem.status !== 'Paid') {
-          var bacsTime = getNowTime24();
-          payItem.status = 'Paid';
-          payItem.paidAt = 'Today, ' + bacsTime;
-          if (typeof OTI.getStageForPayment === 'function') {
-            var targetStageNum = OTI.getStageForPayment(projBacs, payItem, payIdx, payList.length);
-            projBacs.activeStage = Math.max(Number(projBacs.activeStage) || 1, targetStageNum);
-          }
-          var allPaid = payList.length > 0 && payList.every(function (p) { return p.status === 'Paid'; });
-          if (allPaid) projBacs.progress = 100;
-          if (!Array.isArray(projBacs.messages)) projBacs.messages = [];
-          projBacs.messages.push({
-            id: 'm-' + Date.now(),
-            sender: 'client',
-            senderName: projBacs.clientName,
-            text: '✓ BACS PAYMENT SENT: Confirmed ' + formatGBP(payItem.grossAmount || 0) + ' inc. VAT for "' + payItem.stage + '" (Ref: ' + (payItem.ref || 'BACS') + ').',
-            time: bacsTime
-          });
-          savePersistedState(projBacs.id);
-          renderAll();
-          queueNotification('payment', 'builder', 'BACS Payment Confirmed — ' + projBacs.address, projBacs.clientName + ' confirmed ' + formatGBP(payItem.grossAmount || 0) + ' for ' + payItem.stage);
-          showToast('BACS transfer confirmed for ' + payItem.stage, 'success');
-        }
-      }
-    });
-
-    var CLIENT_QUOTES_KEY = 'oti_quotes_v1';
-    var clientQuotes = {};
-    var clientQuotesSubscribed = false;
-    var activeClientQuoteId = '';
-    var quoteSignState = { initialized: false, drawing: false, hasStroke: false };
-
-    function loadLocalClientQuotes() {
-      try {
-        var raw = window.localStorage.getItem(CLIENT_QUOTES_KEY);
-        if (raw) {
-          var parsed = JSON.parse(raw);
-          if (parsed && typeof parsed === 'object') clientQuotes = parsed;
-        }
-      } catch (e) {}
-    }
-
-    function persistLocalClientQuotes() {
-      try {
-        window.localStorage.setItem(CLIENT_QUOTES_KEY, JSON.stringify(clientQuotes));
-      } catch (e) {}
-    }
-
-    function subscribeClientQuotes() {
-      if (clientQuotesSubscribed || !firebaseState.db || !firebaseState.user) return;
-      clientQuotesSubscribed = true;
-      firebaseState.db.collection('quotes').onSnapshot(function (snap) {
-        var updated = {};
-        snap.forEach(function (doc) {
-          var d = doc.data() || {};
-          d.id = d.id || doc.id;
-          if (!Array.isArray(d.items)) d.items = [];
-          if (!Array.isArray(d.photos)) d.photos = [];
-          updated[doc.id] = d;
-        });
-        clientQuotes = updated;
-        persistLocalClientQuotes();
-        renderClientQuotes();
-        if (activeClientQuoteId && !document.getElementById('client-quote-modal').classList.contains('hidden')) {
-          openClientQuoteModal(activeClientQuoteId);
-        }
-      }, function () {});
-    }
-
-    function getVisibleClientQuotes() {
-      var keys = Object.keys(clientQuotes);
-      var role = firebaseState.userRole;
-      if (role === 'owner' || role === 'builder') {
-        return keys.map(function (k) { return clientQuotes[k]; });
-      }
-      var uEmail = (firebaseState.user && firebaseState.user.email ? firebaseState.user.email : '').trim().toLowerCase();
-      var uUid = (firebaseState.user && firebaseState.user.uid) ? firebaseState.user.uid : '';
-      var proj = getCurrentProject();
-      var projClientEmail = (proj && proj.clientEmail ? proj.clientEmail : '').trim().toLowerCase();
-      var projClientName = (proj && proj.clientName ? proj.clientName : '').trim().toLowerCase();
-      var profiles = typeof OTI.getProfiles === 'function' ? OTI.getProfiles() : { clients: [] };
-      var matchedClients = (profiles.clients || []).filter(function (c) {
-        var ce = String(c.email || '').trim().toLowerCase();
-        return (uEmail && ce === uEmail) || (uUid && c.authUid === uUid);
+      document.getElementById('step-2-back').addEventListener('click', function () {
+        updateStepUI(1);
       });
-      var matchedIds = {};
-      var matchedEmails = {};
-      var matchedNames = {};
-      if (uEmail) matchedEmails[uEmail] = true;
-      if (projClientEmail) matchedEmails[projClientEmail] = true;
-      if (projClientName) matchedNames[projClientName] = true;
-      matchedClients.forEach(function (c) {
-        if (c.id) matchedIds[c.id] = true;
-        var ce = String(c.email || '').trim().toLowerCase();
-        var cn = String(c.name || '').trim().toLowerCase();
-        if (ce) matchedEmails[ce] = true;
-        if (cn) matchedNames[cn] = true;
+
+      document.getElementById('step-2-next').addEventListener('click', function () {
+        var plans = (document.getElementById('plans-text').value || '').trim();
+        var err = document.getElementById('step-2-error');
+        if (!plans) {
+          err.classList.remove('hidden');
+          return;
+        }
+        err.classList.add('hidden');
+        updateStepUI(3);
       });
-      return keys.map(function (k) { return clientQuotes[k]; }).filter(function (q) {
-        if (!q || q.archived) return false;
-        var qId = String(q.clientId || '').trim();
-        var qEmail = String(q.clientEmail || '').trim().toLowerCase();
-        var qName = String(q.clientName || '').trim().toLowerCase();
-        if (qId && matchedIds[qId]) return true;
-        if (qEmail && matchedEmails[qEmail]) return true;
-        if (qName && matchedNames[qName] && (!qEmail || matchedEmails[qEmail])) return true;
-        return false;
+
+      document.getElementById('step-3-back').addEventListener('click', function () {
+        updateStepUI(2);
       });
-    }
 
-    function renderClientQuotes() {
-      var listEl = document.getElementById('client-quotes-list');
-      var badgeEl = document.getElementById('badge-quotes');
-      var sumBadgeEl = document.getElementById('quotes-summary-badge');
-      var list = getVisibleClientQuotes().sort(function (a, b) {
-        return String(b.updatedAt || '').localeCompare(String(a.updatedAt || ''));
-      });
-      if (badgeEl) badgeEl.textContent = String(list.length);
-      if (sumBadgeEl) sumBadgeEl.textContent = list.length + (list.length === 1 ? ' Quote' : ' Quotes');
-      if (!listEl) return;
+      var lastSubmittedEnquiry = null;
 
-      if (!list.length) {
-        listEl.innerHTML =
-          '<div class="bg-white rounded-2xl border border-slate-200 p-8 text-center text-sm text-slate-500">' +
-            'No quotations assigned to your account yet.' +
-          '</div>';
-        return;
-      }
+      document.getElementById('enquiry-submit-btn').addEventListener('click', function () {
+        var fullName = (document.getElementById('enquiry-fullname').value || '').trim();
+        var email = (document.getElementById('enquiry-email').value || '').trim();
+        var phone = (document.getElementById('enquiry-phone').value || '').trim();
+        var postcode = (document.getElementById('enquiry-postcode').value || '').trim().toUpperCase();
+        var plans = (document.getElementById('plans-text').value || '').trim();
+        var consent = document.getElementById('enquiry-consent').checked;
+        var contactEl = document.querySelector('input[name="contact_method"]:checked');
+        var contactMethod = contactEl ? contactEl.value : 'Telephone';
+        var errEl = document.getElementById('step-3-error');
 
-      listEl.innerHTML = list.map(function (q) {
-        var isSigned = !!q.signatureImage;
-        var statusBadge = isSigned
-          ? '<span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">✓ Signed &amp; Accepted</span>'
-          : '<span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800">' + escapeHtml(q.status || 'Sent') + '</span>';
-        var photoCount = Array.isArray(q.photos) ? q.photos.length : 0;
-        return (
-          '<article class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">' +
-            '<div class="space-y-1 min-w-0">' +
-              '<div class="flex flex-wrap items-center gap-2">' +
-                '<span class="text-xs font-mono font-bold text-amber-800">' + escapeHtml(q.ref || q.id) + '</span>' +
-                statusBadge +
-              '</div>' +
-              '<h4 class="font-bold text-sm sm:text-base text-slate-900">' + escapeHtml(q.title || 'Quotation') + '</h4>' +
-              '<p class="text-xs text-slate-500">' + escapeHtml(q.address || '') + ' • ' + (q.items ? q.items.length : 0) + ' line items • ' + photoCount + ' photos</p>' +
-              (isSigned ? '<p class="text-[11px] font-semibold text-emerald-700">Digitally signed by ' + escapeHtml(q.signedBy || q.clientName) + (q.signedAt ? ' on ' + escapeHtml(q.signedAt) : '') + '</p>' : '') +
-            '</div>' +
-            '<div class="flex flex-col sm:items-end gap-2 shrink-0">' +
-              '<p class="text-base font-extrabold font-mono text-slate-900">' + formatGBP(q.grandTotal || 0) + ' <span class="text-xs font-normal text-slate-500">inc. VAT</span></p>' +
-              '<button type="button" data-action="open-client-quote" data-quote-id="' + escapeHtml(q.id) + '" class="px-4 py-2 rounded-xl ' + (isSigned ? 'bg-slate-900 hover:bg-slate-800 text-amber-400' : 'bg-emerald-600 hover:bg-emerald-700 text-white') + ' text-xs font-bold transition-colors">' +
-                (isSigned ? '📄 View / Print Signed PDF' : '✍️ Review &amp; Digitally Sign') +
-              '</button>' +
-            '</div>' +
-          '</article>'
-        );
-      }).join('');
-    }
+        if (!fullName || !email || !postcode || !consent) {
+          errEl.classList.remove('hidden');
+          return;
+        }
+        errEl.classList.add('hidden');
 
-    function clearQuoteSignCanvas() {
-      var canvas = document.getElementById('quote-sign-canvas');
-      if (!canvas) return;
-      var ctx = canvas.getContext('2d');
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      quoteSignState.hasStroke = false;
-    }
+        var submitBtn = document.getElementById('enquiry-submit-btn');
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Sending Enquiry...';
 
-    function initQuoteSignPad() {
-      if (quoteSignState.initialized) return;
-      var canvas = document.getElementById('quote-sign-canvas');
-      if (!canvas) return;
-      quoteSignState.initialized = true;
-      var ctx = canvas.getContext('2d');
-      ctx.lineWidth = 2.5;
-      ctx.lineCap = 'round';
-      ctx.lineJoin = 'round';
-      ctx.strokeStyle = '#0F172A';
-
-      function getPos(ev) {
-        var rect = canvas.getBoundingClientRect();
-        var clientX = ev.touches ? ev.touches[0].clientX : ev.clientX;
-        var clientY = ev.touches ? ev.touches[0].clientY : ev.clientY;
-        return {
-          x: (clientX - rect.left) * (canvas.width / rect.width),
-          y: (clientY - rect.top) * (canvas.height / rect.height)
+        var enqId = 'enq-' + Date.now();
+        var enqRef = 'OTI-ENQ-' + String(Math.floor(1000 + Math.random() * 9000));
+        var nowIso = new Date().toISOString();
+        var enquiryPayload = {
+          id: enqId,
+          ref: enqRef,
+          status: 'Enquiry',
+          source: 'landing-page',
+          projectType: plannerState.projectType,
+          preferredTiming: plannerState.timing,
+          estimatedBudget: plannerState.budget || 'Not specified',
+          preferredContact: contactMethod,
+          title: plannerState.projectType + ' — ' + postcode,
+          clientName: fullName,
+          clientEmail: email,
+          clientPhone: phone,
+          address: postcode,
+          scope: plans,
+          notes: 'Timing: ' + plannerState.timing + ' | Budget: ' + (plannerState.budget || 'Not specified') + ' | Preferred contact: ' + contactMethod,
+          items: [],
+          photos: [],
+          grandTotal: 0,
+          createdAt: nowIso,
+          updatedAt: nowIso
         };
-      }
+        lastSubmittedEnquiry = enquiryPayload;
 
-      function startDraw(ev) {
-        ev.preventDefault();
-        quoteSignState.drawing = true;
-        quoteSignState.hasStroke = true;
-        var p = getPos(ev);
-        ctx.beginPath();
-        ctx.moveTo(p.x, p.y);
-      }
+        try {
+          var pendingRaw = window.localStorage.getItem('oti_pending_enquiries_v1');
+          var pendingList = pendingRaw ? JSON.parse(pendingRaw) : [];
+          if (!Array.isArray(pendingList)) pendingList = [];
+          pendingList.unshift(enquiryPayload);
+          window.localStorage.setItem('oti_pending_enquiries_v1', JSON.stringify(pendingList));
+        } catch (e) {}
 
-      function moveDraw(ev) {
-        if (!quoteSignState.drawing) return;
-        ev.preventDefault();
-        var p = getPos(ev);
-        ctx.lineTo(p.x, p.y);
-        ctx.stroke();
-      }
-
-      function endDraw() {
-        quoteSignState.drawing = false;
-      }
-
-      canvas.addEventListener('mousedown', startDraw);
-      canvas.addEventListener('mousemove', moveDraw);
-      window.addEventListener('mouseup', endDraw);
-      canvas.addEventListener('touchstart', startDraw, { passive: false });
-      canvas.addEventListener('touchmove', moveDraw, { passive: false });
-      window.addEventListener('touchend', endDraw);
-    }
-
-    function openClientQuoteModal(qid) {
-      var q = clientQuotes[qid];
-      var modal = document.getElementById('client-quote-modal');
-      var body = document.getElementById('client-quote-body');
-      var signSec = document.getElementById('client-quote-sign-section');
-      if (!q || !modal || !body) return;
-      activeClientQuoteId = qid;
-
-      try {
-        body.innerHTML = OTI.renderBrandedQuoteHtml(q);
-      } catch (err) {
-        console.error('Failed to render client quote:', err);
-        showToast('Could not render quote preview', 'info');
-        return;
-      }
-
-      if (signSec) {
-        signSec.classList.toggle('hidden', !!q.signatureImage);
-      }
-      var signerInput = document.getElementById('quote-signer-name');
-      if (signerInput && !signerInput.value) {
-        signerInput.value = q.clientName || '';
-      }
-      modal.classList.remove('hidden');
-      modal.style.display = 'flex';
-      modal.scrollTop = 0;
-      if (!q.signatureImage) {
-        initQuoteSignPad();
-        clearQuoteSignCanvas();
-      }
-    }
-
-    loadLocalClientQuotes();
-
-    document.addEventListener('click', function (e) {
-      var trig = e.target.closest('[data-action]');
-      if (!trig) return;
-      var act = trig.dataset.action;
-      if (act === 'open-client-quote') {
-        openClientQuoteModal(trig.dataset.quoteId);
-      } else if (act === 'close-client-quote-modal') {
-        var cqm = document.getElementById('client-quote-modal');
-        if (cqm) {
-          cqm.classList.add('hidden');
-          cqm.style.display = '';
-        }
-      } else if (act === 'save-client-quote-pdf') {
-        var cqBody = document.getElementById('client-quote-body');
-        OTI.downloadQuotePdf(cqBody, clientQuotes[activeClientQuoteId]);
-      } else if (act === 'print-client-quote') {
-        window.print();
-      } else if (act === 'clear-quote-signature') {
-        clearQuoteSignCanvas();
-      } else if (act === 'submit-quote-signature') {
-        var q = clientQuotes[activeClientQuoteId];
-        if (!q) return;
-        var signerName = (document.getElementById('quote-signer-name').value || '').trim() || q.clientName || 'Client';
-        if (!quoteSignState.hasStroke) {
-          showToast('Please draw your signature in the signature box first', 'info');
-          return;
-        }
-        var canvas = document.getElementById('quote-sign-canvas');
-        var sigDataUrl = canvas ? canvas.toDataURL('image/png') : '';
-        var signedAtStr = new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) + ' ' + getNowTime24();
-
-        q.signatureImage = sigDataUrl;
-        q.signedBy = signerName;
-        q.signedAt = signedAtStr;
-        q.status = 'Accepted';
-        q.updatedAt = new Date().toISOString();
-        persistLocalClientQuotes();
-        renderClientQuotes();
-        openClientQuoteModal(q.id);
+        var finishSuccess = function () {
+          submitBtn.disabled = false;
+          submitBtn.textContent = 'Send My Project Enquiry';
+          document.getElementById('enquiry-success-msg').textContent =
+            'Thank you, ' + fullName + '. Reference ' + enqRef + ' (' + plannerState.projectType + ' at ' + postcode + ') has been logged for Chris and the Olive Tree Interiors team.';
+          document.getElementById('enquiry-success').classList.remove('hidden');
+        };
 
         if (firebaseState.db && firebaseState.configured) {
-          firebaseState.db.collection('quotes').doc(q.id).set({
-            signatureImage: sigDataUrl,
-            signedBy: signerName,
-            signedAt: signedAtStr,
-            status: 'Accepted',
-            updatedAt: q.updatedAt
-          }, { merge: true }).then(function () {
-            showToast('Quotation ' + (q.ref || q.id) + ' digitally signed & saved to Firebase', 'success');
-          }).catch(function (err) {
-            showToast('Signed locally (Firebase: ' + (err && err.message ? err.message : 'sync note') + ')', 'info');
+          var writePromise = firebaseState.db.collection('quoteEnquiries').doc(enqId).set(enquiryPayload);
+          if (firebaseState.user) {
+            writePromise = writePromise.then(function () {
+              return firebaseState.db.collection('quotes').doc(enqId).set(enquiryPayload, { merge: true }).catch(function () {});
+            });
+          }
+          writePromise.then(finishSuccess).catch(function () {
+            finishSuccess();
           });
         } else {
-          showToast('Quotation ' + (q.ref || q.id) + ' digitally signed', 'success');
+          finishSuccess();
         }
-        queueNotification('variation', 'builder', 'Quote Accepted & Signed — ' + (q.ref || q.id), signerName + ' digitally signed quote ' + (q.ref || q.id));
-      }
-    });
+      });
 
-    window.onOtiRoleGuard = applyClientGuard;
-    window.onOtiRender = renderClientPortal;
-    window.addEventListener('storage', function (e) {
-      if (e && e.key === 'whb_client_portal_mvp_v2' && e.newValue) {
-        try {
-          var parsed = JSON.parse(e.newValue);
-          if (parsed && typeof parsed === 'object') {
-            OTI.setProjects(parsed);
-            OTI.renderAll();
-          }
-        } catch (err) {}
+      document.getElementById('enquiry-reset-btn').addEventListener('click', function () {
+        document.getElementById('enquiry-form').reset();
+        document.getElementById('enquiry-success').classList.add('hidden');
+        plannerState.budget = '';
+        updateStepUI(1);
+      });
+
+      // Sign Up Modal Logic
+      var signupModal = document.getElementById('signup-modal');
+      function openSignupModal(prefillFromEnquiry) {
+        if (prefillFromEnquiry && lastSubmittedEnquiry) {
+          document.getElementById('signup-name').value = lastSubmittedEnquiry.clientName || '';
+          document.getElementById('signup-email').value = lastSubmittedEnquiry.clientEmail || '';
+          document.getElementById('signup-phone').value = lastSubmittedEnquiry.clientPhone || '';
+          document.getElementById('signup-postcode').value = lastSubmittedEnquiry.address || '';
+        }
+        document.getElementById('signup-error-msg').classList.add('hidden');
+        signupModal.classList.remove('hidden');
       }
-    });
-    OTI.initSharedUI();
-    applyClientGuard(firebaseState.userRole);
-    OTI.renderAll();
-  })();
+      function closeSignupModal() {
+        signupModal.classList.add('hidden');
+      }
+
+      document.querySelectorAll('[data-action="open-signup"]').forEach(function (btn) {
+        btn.addEventListener('click', function () { openSignupModal(false); });
+      });
+      var enqSignupBtn = document.getElementById('enquiry-signup-cta');
+      if (enqSignupBtn) {
+        enqSignupBtn.addEventListener('click', function () { openSignupModal(true); });
+      }
+      document.getElementById('signup-close-btn').addEventListener('click', closeSignupModal);
+      signupModal.addEventListener('click', function (e) {
+        if (e.target === signupModal) closeSignupModal();
+      });
+
+      function applySignupPersistence() {
+        var remember = !!document.getElementById('signup-remember').checked;
+        try {
+          if (remember) window.localStorage.setItem('oti_keep_signed_in_v1', '1');
+          else window.localStorage.removeItem('oti_keep_signed_in_v1');
+          window.sessionStorage.setItem('oti_active_tab_session_v1', '1');
+        } catch (e) {}
+        if (firebaseState.auth && typeof firebaseState.auth.setPersistence === 'function' && window.firebase && window.firebase.auth && window.firebase.auth.Auth && window.firebase.auth.Auth.Persistence) {
+          var mode = remember ? window.firebase.auth.Auth.Persistence.LOCAL : window.firebase.auth.Auth.Persistence.SESSION;
+          return firebaseState.auth.setPersistence(mode).catch(function () {});
+        }
+        return Promise.resolve();
+      }
+
+      document.getElementById('landing-signup-form').addEventListener('submit', function (e) {
+        e.preventDefault();
+        var errEl = document.getElementById('signup-error-msg');
+        var btn = document.getElementById('signup-submit-btn');
+        errEl.classList.add('hidden');
+
+        if (!firebaseState.auth) {
+          errEl.textContent = 'Firebase is not configured yet. Please use Portal Log In.';
+          errEl.classList.remove('hidden');
+          return;
+        }
+
+        var name = (document.getElementById('signup-name').value || '').trim();
+        var email = (document.getElementById('signup-email').value || '').trim();
+        var phone = (document.getElementById('signup-phone').value || '').trim();
+        var postcode = (document.getElementById('signup-postcode').value || '').trim();
+        var password = document.getElementById('signup-password').value || '';
+
+        btn.disabled = true;
+        btn.textContent = 'Creating Account...';
+
+        applySignupPersistence().then(function () {
+          return firebaseState.auth.createUserWithEmailAndPassword(email, password);
+        }).then(function (cred) {
+          var user = cred && cred.user;
+          if (!user) return;
+          var tasks = [];
+          if (name && typeof user.updateProfile === 'function') {
+            tasks.push(user.updateProfile({ displayName: name }).catch(function () {}));
+          }
+          if (firebaseState.db) {
+            tasks.push(firebaseState.db.collection('users').doc(user.uid).set({
+              email: email,
+              displayName: name,
+              phone: phone,
+              address: postcode,
+              role: 'client',
+              projectId: '',
+              projectIds: [],
+              createdAt: new Date().toISOString()
+            }, { merge: true }).catch(function () {}));
+            if (lastSubmittedEnquiry && lastSubmittedEnquiry.clientEmail && lastSubmittedEnquiry.clientEmail.toLowerCase() === email.toLowerCase()) {
+              tasks.push(firebaseState.db.collection('quotes').doc(lastSubmittedEnquiry.id).set(lastSubmittedEnquiry, { merge: true }).catch(function () {}));
+            }
+          }
+          return Promise.all(tasks);
+        }).then(function () {
+          window.location.href = './client.html';
+        }).catch(function (err) {
+          btn.disabled = false;
+          btn.textContent = 'Create Account & Open Portal';
+          errEl.textContent = (err && err.message) ? err.message : 'Could not create account.';
+          errEl.classList.remove('hidden');
+        });
+      });
+
+      document.getElementById('signup-google-btn').addEventListener('click', function () {
+        var errEl = document.getElementById('signup-error-msg');
+        errEl.classList.add('hidden');
+        if (!firebaseState.auth || !window.firebase || !window.firebase.auth || !window.firebase.auth.GoogleAuthProvider) return;
+        var provider = new window.firebase.auth.GoogleAuthProvider();
+        applySignupPersistence().then(function () {
+          return firebaseState.auth.signInWithPopup(provider);
+        }).then(function () {
+          window.location.href = './client.html';
+        }).catch(function (err) {
+          errEl.textContent = (err && err.message) ? err.message : 'Google sign-up failed.';
+          errEl.classList.remove('hidden');
+        });
+      });
+
+      // Initialise shared Firebase without auto-redirecting visitors away from landing page
+      if (typeof OTI.initSharedUI === 'function') {
+        OTI.initSharedUI();
+      }
+    })();
   </script>
 </body>
 </html>

@@ -1492,7 +1492,7 @@
           window.location.href = './builder.html';
           return;
         } else if (role === 'client') {
-          window.location.href = './index.html';
+          window.location.href = './client.html';
           return;
         }
       }
@@ -3628,6 +3628,26 @@
         console.warn('Quotes Firestore listener note:', err);
         renderQuotesList();
       });
+
+      firebaseState.db.collection('quoteEnquiries').onSnapshot(function (snap) {
+        if (!snap || snap.empty) return;
+        var changed = false;
+        snap.forEach(function (doc) {
+          var d = doc.data() || {};
+          var eid = d.id || doc.id;
+          if (!ownerQuotes[eid]) {
+            d.id = eid;
+            if (!Array.isArray(d.items)) d.items = [];
+            if (!Array.isArray(d.photos)) d.photos = [];
+            ownerQuotes[eid] = d;
+            changed = true;
+          }
+        });
+        if (changed) {
+          persistLocalQuotes();
+          renderQuotesList();
+        }
+      }, function () {});
     }
 
     function syncQuoteClientDropdown() {

@@ -58,6 +58,12 @@ service cloud.firestore {
       allow delete: if isOwner();
     }
 
+    // Public landing-page project quote enquiries: anyone can submit; Chris (Owner) can read/manage.
+    match /quoteEnquiries/{enquiryId} {
+      allow create: if true;
+      allow read, update, delete: if isOwner();
+    }
+
     // Notification queue: portal writes events here; Cloud Functions reads/updates via Admin SDK.
     match /notifications/{notificationId} {
       allow read, create: if isSignedIn();

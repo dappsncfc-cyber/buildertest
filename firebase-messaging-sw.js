@@ -34,7 +34,7 @@ function initSwMessaging(cfg) {
         tag: data.projectId || 'whb-portal-update',
         renotify: true,
         data: {
-          url: data.url || './index.html',
+          url: data.url || './client.html',
           projectId: data.projectId || ''
         }
       };
@@ -55,7 +55,7 @@ self.addEventListener('message', function (event) {
 
 self.addEventListener('notificationclick', function (event) {
   event.notification.close();
-  var targetUrl = (event.notification.data && event.notification.data.url) || './index.html';
+  var targetUrl = (event.notification.data && event.notification.data.url) || './client.html';
   event.waitUntil(
     clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (clientList) {
       for (var i = 0; i < clientList.length; i++) {

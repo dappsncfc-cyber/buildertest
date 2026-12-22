@@ -72,6 +72,7 @@ service cloud.firestore {
         (data.get('clientEmail', '') is string
           && data.get('clientEmail', '') != ''
           && (data.clientEmail == request.auth.token.email
+              || data.clientEmail == authEmail()
               || data.clientEmail.lower() == authEmail()))
         // Client linked from their /users/{uid} document.
         || u.get('projectId', '') == projectId
@@ -90,6 +91,7 @@ service cloud.firestore {
         (data.get('clientEmail', '') is string
           && data.get('clientEmail', '') != ''
           && (data.clientEmail == request.auth.token.email
+              || data.clientEmail == authEmail()
               || data.clientEmail.lower() == authEmail()))
         || (myProfileId() != ''
             && data.get('clientId', '') == myProfileId())

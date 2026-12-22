@@ -1,38 +1,127 @@
 rules_version = '2';
 
+// Olive Tree Interiors portal — per-project Firestore security rules.
+//
+// Membership model (as stored by the app today):
+//   /users/{uid}        role ('owner'|'builder'|'client'), profileId
+//                       (directory profile id), projectId + projectIds[]
+//                       (projects a client is linked to)
+//   /projects/{id}      clientEmail, assignedBuilders[] (builder profile ids)
+//   /quotes/{id}        clientEmail, clientId (client profile id)
+//   /profiles/directory builders[] + clients[] directory (names/emails/phones)
+//
+// A signed-in user may only touch a project they are linked to: the client
+// whose email / users-doc projectIds match, or a builder whose profileId is
+// in assignedBuilders. Owners keep full access. Everything else is denied.
+//
+// IMPORTANT: rules are not filters. The app must query with matching
+// constraints (see subscribeToProjects / subscribeClientQuotes); a bare
+// collection listener for a non-owner will be denied.
+
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Helper: check if the user is signed in
+
     function isSignedIn() {
       return request.auth != null;
     }
 
-    // Helper: check if the signed-in user has the 'owner' role (Chris)
+    function authEmail() {
+      return isSignedIn() && request.auth.token.email != null
+        ? request.auth.token.email.lower()
+        : '';
+    }
+
+    function isOwnerEmail() {
+      return authEmail() in [
+        'chris@olivetreeinteriors.co.uk',
+        'info@whitehorsecromer.co.uk'
+      ];
+    }
+
+    function userDocPath() {
+      return /databases/$(database)/documents/users/$(request.auth.uid);
+    }
+
+    function hasUserDoc() {
+      return isSignedIn() && exists(userDocPath());
+    }
+
+    function userData() {
+      return hasUserDoc() ? get(userDocPath()).data : {};
+    }
+
+    function myRole() {
+      return isOwnerEmail() ? 'owner' : userData().get('role', '');
+    }
+
     function isOwner() {
-      return isSignedIn()
-        && (
-          (request.auth.token.email != null && request.auth.token.email.lower() in ['chris@olivetreeinteriors.co.uk', 'info@whitehorsecromer.co.uk'])
-          || (exists(/databases/$(database)/documents/users/$(request.auth.uid))
-              && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'owner')
-        );
+      return isSignedIn() && myRole() == 'owner';
     }
 
-    // Helper: check if the signed-in user has the 'builder' or 'owner' role in /users/{uid}
-    function isBuilder() {
-      return isSignedIn()
-        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
-        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role in ['builder', 'owner'];
+    function myProfileId() {
+      return userData().get('profileId', '');
     }
 
-    // User profiles: users can read/write their own profile,
-    // while Chris (Owner) can list users and assign client/builder/owner roles.
+    // Is the caller linked to this project document?
+    function isProjectMember(projectId, data) {
+      let u = userData();
+      return isSignedIn() && (
+        // Client linked by email on the project itself. The exact-match
+        // branch is what makes where('clientEmail','==',email) queries
+        // provable; the lower() branch covers case differences on get.
+        (data.get('clientEmail', '') is string
+          && data.get('clientEmail', '') != ''
+          && (data.clientEmail == request.auth.token.email
+              || data.clientEmail.lower() == authEmail()))
+        // Client linked from their /users/{uid} document.
+        || u.get('projectId', '') == projectId
+        || (u.get('projectIds', []) is list
+            && projectId in u.get('projectIds', []))
+        // Builder assigned to the project (profile id, as stored).
+        || (u.get('role', '') == 'builder'
+            && myProfileId() != ''
+            && data.get('assignedBuilders', []) is list
+            && myProfileId() in data.get('assignedBuilders', []))
+      );
+    }
+
+    function isQuoteClient(data) {
+      return isSignedIn() && (
+        (data.get('clientEmail', '') is string
+          && data.get('clientEmail', '') != ''
+          && (data.clientEmail == request.auth.token.email
+              || data.clientEmail.lower() == authEmail()))
+        || (myProfileId() != ''
+            && data.get('clientId', '') == myProfileId())
+      );
+    }
+
+    // ---- User accounts -------------------------------------------------
+    // Users read their own doc; owners read/list all. Self-signup may only
+    // create a plain client account with no project/profile links — role
+    // and links are assigned by the owner, never self-granted.
     match /users/{userId} {
-      allow read: if isSignedIn() && (request.auth.uid == userId || isOwner());
-      allow create: if isSignedIn() && (request.auth.uid == userId || isOwner());
+      allow get: if isOwner() || (isSignedIn() && request.auth.uid == userId);
+      allow list: if isOwner();
+
+      allow create: if isOwner()
+        || (isSignedIn()
+            && request.auth.uid == userId
+            && request.resource.data.get('role', 'client') == 'client'
+            && request.resource.data.get('profileId', '') == ''
+            && request.resource.data.get('projectId', '') == ''
+            && request.resource.data.get('projectIds', []).size() == 0
+            && request.resource.data.get('email', '').lower() == authEmail());
+
+      // Self-service edits are limited to contact details. Role, profileId
+      // and project links can only be changed by an owner.
       allow update: if isOwner()
         || (isSignedIn()
-          && request.auth.uid == userId
-          && request.resource.data.role == resource.data.role);
+            && request.auth.uid == userId
+            && request.resource.data.diff(resource.data).affectedKeys()
+                 .hasOnly(['displayName', 'phone', 'address', 'email', 'updatedAt'])
+            && request.resource.data.get('email', '').lower() == authEmail());
+
       allow delete: if isOwner();
 
       match /fcmTokens/{tokenId} {
@@ -40,33 +129,117 @@ service cloud.firestore {
       }
     }
 
-    // Builder & Client directory profiles: readable by signed-in users, writable ONLY by Chris (Owner).
+    // ---- Builder/client directory --------------------------------------
+    // Single directory document the portals need to resolve names and
+    // assignments, so any signed-in user may read it; only owners write.
+    // Residual risk: it contains every client/builder name, email and
+    // phone. Splitting it into per-user docs is a follow-up.
     match /profiles/{docId} {
-      allow read: if isSignedIn();
-      allow write: if isOwner();
+      allow get: if isSignedIn() && docId == 'directory';
+      allow list: if isOwner();
+      allow write: if isOwner() && docId == 'directory';
     }
 
-    // Projects collection:
-    // Signed-in users can read projects and post updates (variations sign-off, BACS confirmation, chat, docs).
+    // ---- Projects --------------------------------------------------------
     match /projects/{projectId} {
-      allow read, write: if isSignedIn();
-    }
-
-    // Quotes collection: signed-in owner/users can create/update/read quotes; Chris (Owner) can delete.
-    match /quotes/{quoteId} {
-      allow read, create, update: if isSignedIn();
+      allow get, list: if isOwner() || isProjectMember(projectId, resource.data);
+      allow create: if isOwner();
+      // Members (client/builder) may update project content — chat, diary,
+      // photos, sign-offs, payment confirmations — but may not change who
+      // the project belongs to, who is assigned, or archive it.
+      allow update: if isOwner()
+        || (isProjectMember(projectId, resource.data)
+            && request.resource.data.get('clientEmail', '')
+                 == resource.data.get('clientEmail', '')
+            && request.resource.data.get('assignedBuilders', [])
+                 == resource.data.get('assignedBuilders', [])
+            && request.resource.data.get('archived', false)
+                 == resource.data.get('archived', false));
       allow delete: if isOwner();
     }
 
-    // Public landing-page project quote enquiries: anyone can submit; Chris (Owner) can read/manage.
-    match /quoteEnquiries/{enquiryId} {
-      allow create: if true;
-      allow read, update, delete: if isOwner();
+    // ---- Quotes ----------------------------------------------------------
+    match /quotes/{quoteId} {
+      allow get, list: if isOwner() || isQuoteClient(resource.data);
+      // A signed-in client may file their own landing-page enquiry as a
+      // quote; owners create/manage all other quotes.
+      allow create: if isOwner()
+        || (isSignedIn()
+            && request.resource.data.get('clientEmail', '').lower() == authEmail()
+            && request.resource.data.get('status', '') == 'Enquiry');
+      // Clients may only sign/accept their own quote.
+      allow update: if isOwner()
+        || (isQuoteClient(resource.data)
+            && request.resource.data.diff(resource.data).affectedKeys()
+                 .hasOnly(['signatureImage', 'signedBy', 'signedAt', 'status', 'updatedAt'])
+            && request.resource.data.get('status', '') == 'Accepted');
+      allow delete: if isOwner();
     }
 
-    // Notification queue: portal writes events here; Cloud Functions reads/updates via Admin SDK.
+    // ---- Public quote enquiries ------------------------------------------
+    // Anyone may submit the landing-page form, with strict shape/size
+    // validation. Only owners can read or manage enquiries.
+    match /quoteEnquiries/{enquiryId} {
+      allow create: if
+        request.resource.data.keys().hasOnly([
+          'id', 'ref', 'status', 'source', 'projectType', 'preferredTiming',
+          'estimatedBudget', 'preferredContact', 'title', 'clientName',
+          'clientEmail', 'clientPhone', 'address', 'scope', 'notes',
+          'items', 'photos', 'grandTotal', 'createdAt', 'updatedAt'
+        ])
+        && request.resource.data.id == enquiryId
+        && request.resource.data.status == 'Enquiry'
+        && request.resource.data.source == 'landing-page'
+        && request.resource.data.ref is string
+        && request.resource.data.ref.matches('OTI-ENQ-[0-9]+')
+        && request.resource.data.clientName is string
+        && request.resource.data.clientName.size() > 0
+        && request.resource.data.clientName.size() <= 200
+        && request.resource.data.clientEmail is string
+        && request.resource.data.clientEmail.size() <= 320
+        && request.resource.data.clientEmail.matches('[^@\\s]+@[^@\\s]+\\.[^@\\s]+')
+        && request.resource.data.clientPhone is string
+        && request.resource.data.clientPhone.size() <= 40
+        && request.resource.data.address is string
+        && request.resource.data.address.size() <= 20
+        && request.resource.data.scope is string
+        && request.resource.data.scope.size() <= 5000
+        && request.resource.data.title is string
+        && request.resource.data.title.size() <= 300
+        && request.resource.data.notes is string
+        && request.resource.data.notes.size() <= 1000
+        && request.resource.data.items is list
+        && request.resource.data.items.size() == 0
+        && request.resource.data.photos is list
+        && request.resource.data.photos.size() == 0
+        && request.resource.data.grandTotal == 0;
+      allow get, list, update, delete: if isOwner();
+    }
+
+    // ---- Notification queue ----------------------------------------------
+    // Portal writes events; Cloud Functions (Admin SDK) dispatch push.
+    // Signed-in users read only notifications targeted at their role.
     match /notifications/{notificationId} {
-      allow read, create: if isSignedIn();
+      allow create: if isSignedIn()
+        && request.resource.data.keys().hasOnly([
+             'projectId', 'projectName', 'type', 'targetRole', 'title',
+             'body', 'createdAtMs', 'createdByUid', 'sent'
+           ])
+        && request.resource.data.createdByUid == request.auth.uid
+        && request.resource.data.targetRole in ['client', 'builder']
+        && request.resource.data.title is string
+        && request.resource.data.title.size() <= 300
+        && request.resource.data.body is string
+        && request.resource.data.body.size() <= 2000
+        && request.resource.data.sent == false;
+      allow get, list: if isOwner()
+        || (isSignedIn() && resource.data.targetRole == myRole());
+      allow update, delete: if false;
+    }
+
+    // Default deny for anything not matched above.
+    match /{document=**} {
+      allow read, write: if false;
     }
   }
 }

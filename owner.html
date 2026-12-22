@@ -1404,7 +1404,6 @@
               <label for="auth-role-select" class="block text-xs font-semibold text-slate-700">Account Role</label>
               <select id="auth-role-select" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2 text-sm text-slate-900 focus:outline-none focus:border-amber-500">
                 <option value="client">Client (Homeowner — View, Sign Variations, Chat)</option>
-                <option value="builder">Builder (Site Admin — Full Project Management)</option>
               </select>
             </div>
 
@@ -2330,9 +2329,9 @@
                   '<p class="text-[11px] text-slate-500">' + escapeHtml(u.email || doc.id) + '</p>' +
                 '</div>' +
                 '<div class="flex flex-wrap items-center gap-1.5">' +
-                  '<button type="button" data-action="set-user-role" data-uid="' + escapeHtml(doc.id) + '" data-role="client" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold ' + (role === 'client' ? 'bg-sky-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200') + '">Client</button>' +
-                  '<button type="button" data-action="set-user-role" data-uid="' + escapeHtml(doc.id) + '" data-role="builder" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold ' + (role === 'builder' ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200') + '">Builder</button>' +
-                  '<button type="button" data-action="set-user-role" data-uid="' + escapeHtml(doc.id) + '" data-role="owner" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold ' + (role === 'owner' ? 'bg-amber-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200') + '">Owner</button>' +
+                  '<button type="button" data-action="set-user-role" data-uid="' + escapeHtml(doc.id) + '" data-email="' + escapeHtml(u.email || '') + '" data-role="client" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold ' + (role === 'client' ? 'bg-sky-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200') + '">Client</button>' +
+                  '<button type="button" data-action="set-user-role" data-uid="' + escapeHtml(doc.id) + '" data-email="' + escapeHtml(u.email || '') + '" data-role="builder" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold ' + (role === 'builder' ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200') + '">Builder</button>' +
+                  '<button type="button" data-action="set-user-role" data-uid="' + escapeHtml(doc.id) + '" data-email="' + escapeHtml(u.email || '') + '" data-role="owner" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold ' + (role === 'owner' ? 'bg-amber-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200') + '">Owner</button>' +
                   '<button type="button" data-action="delete-firebase-user" data-uid="' + escapeHtml(doc.id) + '" data-email="' + escapeHtml(u.email || '') + '" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold border border-rose-200 text-rose-700 hover:bg-rose-50">Remove</button>' +
                 '</div>' +
               '</div>'
@@ -2483,6 +2482,7 @@
             });
             if (firebaseState.db) {
               var userPatch = {
+                profileId: cData.id,
                 projectId: cData.projectId || '',
                 projectIds: cData.projectIds,
                 displayName: cData.name,
@@ -3265,7 +3265,26 @@
         if (!firebaseState.db || firebaseState.userRole !== 'owner') return;
         var targetUid = trigger.dataset.uid;
         var targetRole = trigger.dataset.role;
-        firebaseState.db.collection('users').doc(targetUid).set({ role: targetRole }, { merge: true }).then(function () {
+        var targetEmail = (trigger.dataset.email || '').toLowerCase();
+        // Link the account to its directory profile so security rules can
+        // match builder assignments (profileId) and client projects.
+        var rolePatch = { role: targetRole };
+        if (targetRole === 'builder') {
+          var mb = (profiles.builders || []).find(function (b) {
+            return b.authUid === targetUid || (targetEmail && (b.email || '').toLowerCase() === targetEmail);
+          });
+          if (mb) rolePatch.profileId = mb.id;
+        } else if (targetRole === 'client') {
+          var mc = (profiles.clients || []).find(function (c) {
+            return c.authUid === targetUid || (targetEmail && (c.email || '').toLowerCase() === targetEmail);
+          });
+          if (mc) {
+            rolePatch.profileId = mc.id;
+            rolePatch.projectId = mc.projectId || '';
+            rolePatch.projectIds = Array.isArray(mc.projectIds) ? mc.projectIds : (mc.projectId ? [mc.projectId] : []);
+          }
+        }
+        firebaseState.db.collection('users').doc(targetUid).set(rolePatch, { merge: true }).then(function () {
           showToast('Updated user role to ' + targetRole, 'success');
           loadOwnerUsersList();
         }).catch(function (err) {

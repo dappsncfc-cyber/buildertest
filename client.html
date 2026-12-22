@@ -1014,7 +1014,6 @@
               <label for="auth-role-select" class="block text-xs font-semibold text-slate-700">Account Role</label>
               <select id="auth-role-select" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2 text-sm text-slate-900 focus:outline-none focus:border-amber-500">
                 <option value="client">Client (Homeowner — View, Sign Variations, Chat)</option>
-                <option value="builder">Builder (Site Admin — Full Project Management)</option>
               </select>
             </div>
 
@@ -1927,28 +1926,45 @@
     function subscribeClientQuotes() {
       if (clientQuotesSubscribed || !firebaseState.db || !firebaseState.user) return;
       clientQuotesSubscribed = true;
-      firebaseState.db.collection('quotes').onSnapshot(function (snap) {
-        var updated = {};
-        snap.forEach(function (doc) {
-          var d = doc.data() || {};
-          d.id = d.id || doc.id;
-          if (!Array.isArray(d.items)) d.items = [];
-          if (!Array.isArray(d.photos)) d.photos = [];
-          updated[doc.id] = d;
-        });
-        clientQuotes = updated;
-        persistLocalClientQuotes();
-        renderClientQuotes();
-        if (activeClientQuoteId && !document.getElementById('client-quote-modal').classList.contains('hidden')) {
-          openClientQuoteModal(activeClientQuoteId);
-        }
-      }, function () {});
+      // Rules only allow reading your own quotes, and rules are not
+      // filters: query by client email / profile id instead of the
+      // whole collection (owners keep the full listener).
+      var col = firebaseState.db.collection('quotes');
+      var queries = [];
+      if (firebaseState.userRole === 'owner') {
+        queries.push(col);
+      } else {
+        var email = (firebaseState.user.email || '').toLowerCase();
+        if (email) queries.push(col.where('clientEmail', '==', email));
+        if (firebaseState.profileId) queries.push(col.where('clientId', '==', firebaseState.profileId));
+      }
+      clientQuotes = {};
+      queries.forEach(function (q) {
+        q.onSnapshot(function (snap) {
+          snap.docChanges().forEach(function (change) {
+            if (change.type === 'removed') {
+              delete clientQuotes[change.doc.id];
+              return;
+            }
+            var d = change.doc.data() || {};
+            d.id = d.id || change.doc.id;
+            if (!Array.isArray(d.items)) d.items = [];
+            if (!Array.isArray(d.photos)) d.photos = [];
+            clientQuotes[change.doc.id] = d;
+          });
+          persistLocalClientQuotes();
+          renderClientQuotes();
+          if (activeClientQuoteId && !document.getElementById('client-quote-modal').classList.contains('hidden')) {
+            openClientQuoteModal(activeClientQuoteId);
+          }
+        }, function () {});
+      });
     }
 
     function getVisibleClientQuotes() {
       var keys = Object.keys(clientQuotes);
       var role = firebaseState.userRole;
-      if (role === 'owner' || role === 'builder') {
+      if (role === 'owner') {
         return keys.map(function (k) { return clientQuotes[k]; });
       }
       var uEmail = (firebaseState.user && firebaseState.user.email ? firebaseState.user.email : '').trim().toLowerCase();

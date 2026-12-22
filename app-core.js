@@ -34,8 +34,11 @@
         user: null,
         userRole: null,
         assignedProjectId: '',
+        assignedProjectIds: [],
+        profileId: '',
         authMode: 'signin',
         unsubscribeProjects: null,
+        unsubscribeProjectListeners: [],
         unsubscribeNotifications: null,
         unsubscribeProfiles: null,
         sessionStartedAt: Date.now()
@@ -172,7 +175,7 @@
           window.localStorage.setItem(PROFILES_STORAGE_KEY, JSON.stringify(profiles));
         } catch (err) {}
 
-        if (firebaseState.db && firebaseState.configured) {
+        if (firebaseState.db && firebaseState.configured && firebaseState.userRole === 'owner') {
           var cleanProfiles = JSON.parse(JSON.stringify(profiles));
           firebaseState.db.collection('profiles').doc('directory').set(cleanProfiles, { merge: true }).catch(function (err) {
             console.warn('Firestore profiles write error:', err);
@@ -474,6 +477,7 @@
               role: role,
               profileId: profileId || '',
               projectId: projectId || '',
+              projectIds: projectId ? [projectId] : [],
               createdByOwner: true,
               createdAt: new Date().toISOString()
             }, { merge: true });
@@ -495,31 +499,38 @@
           firebaseState.unsubscribeProjects();
           firebaseState.unsubscribeProjects = null;
         }
+        (firebaseState.unsubscribeProjectListeners || []).forEach(function (u) {
+          try { u(); } catch (err) {}
+        });
+        firebaseState.unsubscribeProjectListeners = [];
 
-        firebaseState.unsubscribeProjects = firebaseState.db.collection('projects').onSnapshot(function (snapshot) {
-          if (snapshot.empty) {
-            // Seed default projects if Firestore collection is brand new
-            seedProjectsToFirestore(false);
-            return;
-          }
-          var updated = {};
-          snapshot.forEach(function (doc) {
-            var d = doc.data() || {};
-            if (!d.id) d.id = doc.id;
-            if (!Array.isArray(d.photos)) d.photos = [];
-            if (!Array.isArray(d.documents)) d.documents = [];
-            if (!Array.isArray(d.variations)) d.variations = [];
-            if (!Array.isArray(d.payments)) d.payments = [];
-            if (!Array.isArray(d.messages)) d.messages = [];
-            updated[doc.id] = d;
-          });
-          projects = updated;
-          firebaseState.connected = true;
-          updateDbStatusUI('live', 'Firestore Live');
+        // Firestore rules only allow reading projects the user is linked
+        // to, and rules are not filters: non-owners must query with
+        // matching constraints or the listener is denied outright.
+        if (!firebaseState.user) {
+          projects = {};
+          updateDbStatusUI('auth-required', 'Sign In to Sync');
           refreshProjectSelector();
           renderAll();
-          renderOwnerConsole();
-        }, function (err) {
+          return;
+        }
+
+        var role = firebaseState.userRole;
+        var email = (firebaseState.user.email || '').toLowerCase();
+        var col = firebaseState.db.collection('projects');
+
+        function normaliseProject(doc) {
+          var d = doc.data() || {};
+          if (!d.id) d.id = doc.id;
+          if (!Array.isArray(d.photos)) d.photos = [];
+          if (!Array.isArray(d.documents)) d.documents = [];
+          if (!Array.isArray(d.variations)) d.variations = [];
+          if (!Array.isArray(d.payments)) d.payments = [];
+          if (!Array.isArray(d.messages)) d.messages = [];
+          return d;
+        }
+
+        function onProjectsError(err) {
           console.warn('Firestore listener error:', err);
           firebaseState.connected = false;
           if (err && err.code === 'permission-denied') {
@@ -527,6 +538,88 @@
           } else {
             updateDbStatusUI('local', 'Setup Required');
           }
+        }
+
+        function applySnapshot(snapshot) {
+          snapshot.docChanges().forEach(function (change) {
+            if (change.type === 'removed') {
+              delete projects[change.doc.id];
+            } else {
+              projects[change.doc.id] = normaliseProject(change.doc);
+            }
+          });
+          firebaseState.connected = true;
+          updateDbStatusUI('live', 'Firestore Live');
+          refreshProjectSelector();
+          renderAll();
+          renderOwnerConsole();
+        }
+
+        projects = {};
+
+        if (role === 'owner') {
+          firebaseState.unsubscribeProjects = col.onSnapshot(function (snapshot) {
+            if (snapshot.empty) {
+              seedProjectsToFirestore(false);
+              return;
+            }
+            var updated = {};
+            snapshot.forEach(function (doc) {
+              updated[doc.id] = normaliseProject(doc);
+            });
+            projects = updated;
+            firebaseState.connected = true;
+            updateDbStatusUI('live', 'Firestore Live');
+            refreshProjectSelector();
+            renderAll();
+            renderOwnerConsole();
+          }, onProjectsError);
+          return;
+        }
+
+        var queries = [];
+        if (role === 'builder') {
+          if (firebaseState.profileId) {
+            queries.push(col.where('assignedBuilders', 'array-contains', firebaseState.profileId));
+          }
+        } else {
+          // Client: projects linked by email, plus any project ids the
+          // owner has linked on the user's account document.
+          if (email) queries.push(col.where('clientEmail', '==', email));
+          var linkedIds = {};
+          if (firebaseState.assignedProjectId) linkedIds[firebaseState.assignedProjectId] = true;
+          (firebaseState.assignedProjectIds || []).forEach(function (pid) {
+            if (pid) linkedIds[pid] = true;
+          });
+          Object.keys(linkedIds).forEach(function (pid) {
+            queries.push(col.doc(pid));
+          });
+        }
+
+        if (!queries.length) {
+          firebaseState.connected = true;
+          updateDbStatusUI('live', 'Firestore Live');
+          refreshProjectSelector();
+          renderAll();
+          renderOwnerConsole();
+          return;
+        }
+
+        queries.forEach(function (q) {
+          var unsub = q.onSnapshot(function (snapshot) {
+            // Document listeners deliver a single doc, queries a snapshot.
+            if (snapshot && typeof snapshot.docChanges === 'function') {
+              applySnapshot(snapshot);
+            } else if (snapshot && snapshot.exists) {
+              projects[snapshot.id] = normaliseProject(snapshot);
+              firebaseState.connected = true;
+              updateDbStatusUI('live', 'Firestore Live');
+              refreshProjectSelector();
+              renderAll();
+              renderOwnerConsole();
+            }
+          }, onProjectsError);
+          firebaseState.unsubscribeProjectListeners.push(unsub);
         });
       }
 
@@ -558,7 +651,7 @@
               renderAll();
               renderOwnerConsole();
             }
-          } else {
+          } else if (firebaseState.userRole === 'owner') {
             firebaseState.db.collection('profiles').doc('directory').set(profiles, { merge: true }).catch(function () {});
           }
         }, function () {});
@@ -568,6 +661,7 @@
         if (!user) {
           firebaseState.assignedProjectId = '';
           firebaseState.assignedProjectIds = [];
+          firebaseState.profileId = '';
           return Promise.resolve('client');
         }
         var emailLower = (user.email || '').toLowerCase();
@@ -577,6 +671,7 @@
         if (isDesignatedOwner) {
           firebaseState.assignedProjectId = '';
           firebaseState.assignedProjectIds = [];
+          firebaseState.profileId = '';
           userRef.set({
             email: user.email || '',
             displayName: user.displayName || 'Chris (Owner)',
@@ -598,27 +693,32 @@
 
         return Promise.all([userRef.get(), dirPromise]).then(function (results) {
           var doc = results[0];
-          var isListedBuilder = (profiles.builders || []).some(function (b) {
+          // Directory match only identifies the profile id for queries;
+          // role and project links come from /users/{uid}, which only an
+          // owner can assign (security rules reject self-promotion).
+          var matchedBuilder = (profiles.builders || []).find(function (b) {
             return (b.email && b.email.toLowerCase() === emailLower) || (b.authUid && b.authUid === user.uid);
+          });
+          var matchedClient = (profiles.clients || []).find(function (c) {
+            return (c.email && c.email.toLowerCase() === emailLower) || (c.authUid && c.authUid === user.uid);
           });
           if (doc.exists && doc.data().role) {
             var docData = doc.data();
             firebaseState.assignedProjectId = docData.projectId || '';
             firebaseState.assignedProjectIds = Array.isArray(docData.projectIds) ? docData.projectIds : [];
-            if (isListedBuilder && docData.role !== 'builder' && docData.role !== 'owner') {
-              userRef.set({ role: 'builder' }, { merge: true }).catch(function () {});
-              return 'builder';
-            }
+            firebaseState.profileId = docData.profileId
+              || (docData.role === 'builder' && matchedBuilder ? matchedBuilder.id : '')
+              || (docData.role === 'client' && matchedClient ? matchedClient.id : '');
             return docData.role;
           }
-          var defaultRole = isListedBuilder ? 'builder' : 'client';
+          firebaseState.profileId = matchedClient ? matchedClient.id : '';
           return userRef.set({
             email: user.email || '',
             displayName: user.displayName || '',
-            role: defaultRole,
+            role: 'client',
             createdAt: new Date().toISOString()
           }, { merge: true }).then(function () {
-            return defaultRole;
+            return 'client';
           });
         }).catch(function () {
           return 'client';
@@ -883,13 +983,16 @@
           firebaseState.unsubscribeNotifications();
           firebaseState.unsubscribeNotifications = null;
         }
+        var notifyRole = firebaseState.userRole;
+        if (!firebaseState.user || (notifyRole !== 'client' && notifyRole !== 'builder')) return;
         firebaseState.unsubscribeNotifications = firebaseState.db.collection('notifications')
-          .where('createdAtMs', '>', firebaseState.sessionStartedAt)
+          .where('targetRole', '==', notifyRole)
           .onSnapshot(function (snapshot) {
             snapshot.docChanges().forEach(function (change) {
               if (change.type !== 'added') return;
               var n = change.doc.data();
               if (!n) return;
+              if (!(n.createdAtMs > firebaseState.sessionStartedAt)) return;
               // Don't notify the same user/tab that triggered the event
               if (firebaseState.user && n.createdByUid === firebaseState.user.uid) return;
               var currentRole = firebaseState.userRole || appState.role;
@@ -1631,7 +1734,7 @@
         errBox.classList.add('hidden');
 
         if (firebaseState.authMode === 'signup') {
-          var selectedRole = document.getElementById('auth-role-select').value || 'client';
+          var selectedRole = 'client'; // Builder/owner roles are assigned by the owner only.
           firebaseState.auth.createUserWithEmailAndPassword(email, password).then(function (cred) {
             return firebaseState.db.collection('users').doc(cred.user.uid).set({
               email: email,

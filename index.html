@@ -3,16 +3,29 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#0F172A" />
+  <meta name="theme-color" content="#232D1E" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" href="./icon-192.png" />
   <link rel="apple-touch-icon" href="./icon-192.png" />
-  <title>Olive Tree Interiors | Design, Build &amp; Client Project Portal</title>
+  <title>Olive Tree Interiors | Kitchens, Bathrooms, Extensions &amp; Renovations</title>
+  <meta name="description" content="Olive Tree Interiors designs and installs kitchens, bathrooms, loft and garage conversions, extensions and full renovations — backed by a 5-year warranty, with live progress tracking in your Client Portal." />
+  <link rel="canonical" href="https://dappsncfc-cyber.github.io/buildertest/index.html" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Olive Tree Interiors" />
+  <meta property="og:title" content="Olive Tree Interiors | Transforming Spaces with Expert Home Improvement" />
+  <meta property="og:description" content="Expert design and installation — kitchens to loft conversions — backed by a 5-year warranty. Plan your project and track every stage live in your Client Portal." />
+  <meta property="og:url" content="https://dappsncfc-cyber.github.io/buildertest/index.html" />
+  <meta property="og:image" content="https://images.pexels.com/photos/6587896/pexels-photo-6587896.jpeg?auto=compress&amp;cs=tinysrgb&amp;w=1200" />
+  <meta property="og:image:alt" content="Modern kitchen interior with marble flooring" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Olive Tree Interiors | Transforming Spaces with Expert Home Improvement" />
+  <meta name="twitter:description" content="Kitchens, bathrooms, conversions, extensions and renovations — backed by a 5-year warranty, tracked live in your Client Portal." />
+  <meta name="twitter:image" content="https://images.pexels.com/photos/6587896/pexels-photo-6587896.jpeg?auto=compress&amp;cs=tinysrgb&amp;w=1200" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = {
@@ -59,6 +72,8 @@
       font-family: 'Inter', system-ui, -apple-system, sans-serif;
       overflow-x: hidden;
     }
+    .font-display { font-family: 'Fraunces', Georgia, serif; }
+    img { max-width: 100%; }
   </style>
 </head>
 <body class="bg-slate-50 text-slate-900 font-sans min-h-screen flex flex-col antialiased">
@@ -70,7 +85,7 @@
         <img src="./logo.png" alt="Olive Tree Interiors Logo" class="w-10 h-10 sm:w-11 sm:h-11 rounded-xl object-cover border border-amber-200 shadow-xs shrink-0" />
         <div class="min-w-0">
           <h1 class="font-extrabold text-sm sm:text-base text-slate-900 leading-tight truncate">Olive Tree Interiors</h1>
-          <p class="text-[11px] text-amber-800 font-semibold truncate">Bespoke Extensions, Renovations &amp; Joinery</p>
+          <p class="hidden sm:block text-[11px] text-amber-800 font-semibold truncate">Bespoke Extensions, Renovations &amp; Joinery</p>
         </div>
       </a>
 
@@ -90,50 +105,50 @@
 
   <!-- HERO SECTION -->
   <section class="bg-slate-900 text-white relative overflow-hidden">
-    <div class="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(156,175,136,0.18),transparent_55%)] pointer-events-none"></div>
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 lg:py-20 relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
-      <div class="lg:col-span-7 space-y-5">
-        <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-900/60 border border-amber-500/40 text-amber-300 text-xs font-bold tracking-wide uppercase">
-          Backed by a 5-Year Warranty • Design &amp; Installation
+    <div class="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(198,161,91,0.22),transparent_55%)] pointer-events-none"></div>
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-12 pb-14 sm:pt-16 sm:pb-20 lg:py-24 relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+      <div class="lg:col-span-6 space-y-6">
+        <span class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 border border-amber-400/40 text-amber-300 text-[11px] sm:text-xs font-bold tracking-widest uppercase">
+          5-Year Warranty &bull; Design &amp; Installation
         </span>
-        <h2 class="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight leading-tight">
-          Transforming Spaces with Expert Home Improvement
+        <h2 class="font-display text-4xl sm:text-5xl lg:text-6xl font-semibold tracking-tight leading-[1.05]">
+          Transforming spaces with expert home improvement
         </h2>
-        <p class="text-sm sm:text-base text-slate-300 leading-relaxed max-w-2xl">
-          Olive Tree Interiors delivers expert design and installation, from kitchens to loft conversions, ensuring quality and style backed by a 5-year warranty. Plan your project in three simple steps and track every stage live in your Client Portal.
+        <p class="text-base sm:text-lg text-slate-200 leading-relaxed max-w-xl">
+          From kitchens to loft conversions, Olive Tree Interiors delivers expert design and installation with quality and style — backed by a 5-year warranty. Plan your project in three simple steps and track every stage live in your Client Portal.
         </p>
-
-        <div class="flex flex-wrap items-center gap-3 pt-1">
-          <a href="#quote-planner" class="px-5 py-3 rounded-xl bg-amber-600 hover:bg-amber-500 text-white font-bold text-sm shadow-md transition-colors whitespace-nowrap">
+        <div class="flex flex-col sm:flex-row flex-wrap gap-3 pt-1">
+          <a href="#quote-planner" class="px-6 py-3.5 rounded-full bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold text-sm sm:text-base shadow-lg transition-colors text-center">
             Plan Your Project &amp; Get a Quote
           </a>
-          <button type="button" data-action="open-signup" class="px-5 py-3 rounded-xl bg-white hover:bg-slate-100 text-slate-900 font-bold text-sm transition-colors whitespace-nowrap">
-            Create Client Account
-          </button>
-          <a href="./login.html" class="px-5 py-3 rounded-xl border border-slate-700 hover:border-amber-400 text-slate-200 hover:text-amber-300 font-semibold text-sm transition-colors whitespace-nowrap">
+          <a href="./login.html" class="px-6 py-3.5 rounded-full border border-white/40 hover:border-amber-300 text-white hover:text-amber-300 font-semibold text-sm sm:text-base transition-colors text-center">
             Existing Client / Team Log In &rarr;
           </a>
         </div>
+        <ul class="flex flex-wrap gap-x-5 gap-y-2 text-xs sm:text-sm text-slate-300 pt-1" aria-label="Why Olive Tree Interiors">
+          <li class="flex items-center gap-1.5"><span class="text-amber-400" aria-hidden="true">&#10003;</span> 5-year warranty</li>
+          <li class="flex items-center gap-1.5"><span class="text-amber-400" aria-hidden="true">&#10003;</span> Itemised quotations</li>
+          <li class="flex items-center gap-1.5"><span class="text-amber-400" aria-hidden="true">&#10003;</span> Live portal tracking &amp; sign-off</li>
+        </ul>
       </div>
 
-      <div class="lg:col-span-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-3.5">
-        <div class="bg-slate-800/80 border border-slate-700 rounded-2xl p-4 space-y-1.5">
-          <div class="flex items-center justify-between">
-            <span class="text-xs font-bold uppercase tracking-wider text-amber-400">01 • Free Project Quote</span>
-            <span class="text-lg">📋</span>
-          </div>
-          <p class="text-sm font-bold text-white">Personalised Home Improvement Quote</p>
-          <p class="text-xs text-slate-300 leading-relaxed">Select your kitchen, bathroom, loft conversion, or extension plans for an itemised UK VAT quotation.</p>
-        </div>
-        <div class="bg-slate-800/80 border border-slate-700 rounded-2xl p-4 space-y-1.5">
-          <div class="flex items-center justify-between">
-            <span class="text-xs font-bold uppercase tracking-wider text-amber-400">02 • 5-Year Warranty &amp; Portal</span>
-            <span class="text-lg">📸</span>
-          </div>
-          <p class="text-sm font-bold text-white">Stage Photos, Invoices &amp; Sign-Off</p>
-          <p class="text-xs text-slate-300 leading-relaxed">Sign up or log in to view stage-by-stage progress photos, warranties, digital sign-off, and direct site chat.</p>
+      <div class="lg:col-span-6 relative">
+        <img src="./images/hero-kitchen.svg" alt="Spacious modern kitchen with marble flooring and light cabinetry" width="1400" height="935" fetchpriority="high" class="w-full h-64 sm:h-96 lg:h-[30rem] object-cover rounded-[2rem] shadow-2xl border border-white/10" />
+        <img src="./images/hero-bathroom.svg" alt="Modern bathroom with wooden accents and contemporary fixtures" width="900" height="601" loading="lazy" class="hidden sm:block absolute -bottom-8 -left-4 lg:-left-10 w-44 lg:w-56 h-32 lg:h-40 object-cover rounded-3xl shadow-2xl border-4 border-slate-900" />
+        <div class="absolute -bottom-5 right-3 sm:right-6 bg-white text-slate-900 rounded-2xl shadow-2xl px-4 py-3 max-w-[15rem]">
+          <p class="text-[11px] font-bold uppercase tracking-wider text-amber-700">Client Portal</p>
+          <p class="text-xs sm:text-sm font-semibold leading-snug mt-0.5">Stage photos, invoices &amp; digital sign-off — live as your build progresses.</p>
         </div>
       </div>
+    </div>
+  </section>
+
+  <!-- PROCESS STRIP -->
+  <section aria-label="How it works" class="bg-slate-950 text-white">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 grid grid-cols-1 sm:grid-cols-3 gap-6">
+      <div class="flex gap-3.5"><span class="font-display text-2xl text-amber-400 leading-none">01</span><div><p class="font-bold text-sm">Free project quote</p><p class="text-xs text-slate-300 leading-relaxed mt-1">Tell us your plans in three simple steps for a personalised, itemised quotation.</p></div></div>
+      <div class="flex gap-3.5"><span class="font-display text-2xl text-amber-400 leading-none">02</span><div><p class="font-bold text-sm">Design &amp; installation</p><p class="text-xs text-slate-300 leading-relaxed mt-1">Expert craftsmanship across kitchens, bathrooms, conversions and extensions.</p></div></div>
+      <div class="flex gap-3.5"><span class="font-display text-2xl text-amber-400 leading-none">03</span><div><p class="font-bold text-sm">Track it live</p><p class="text-xs text-slate-300 leading-relaxed mt-1">Progress photos, documents, payments and sign-off in your Client Portal.</p></div></div>
     </div>
   </section>
 
@@ -142,7 +157,7 @@
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
       <div class="max-w-2xl">
         <span class="text-xs font-bold uppercase tracking-wider text-amber-700">Transform Your Space with Expert Craftsmanship</span>
-        <h3 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight mt-1">
+        <h3 class="font-display text-3xl sm:text-4xl font-semibold text-slate-900 tracking-tight mt-1">
           Our Home Improvement Services
         </h3>
         <p class="text-sm text-slate-600 mt-1.5">
@@ -150,32 +165,34 @@
         </p>
       </div>
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-        <a href="#quote-planner" data-select-service="Kitchen Installation" class="group rounded-2xl border border-slate-200 hover:border-amber-600 bg-slate-50/70 hover:bg-amber-50/40 p-5 transition-all space-y-1.5">
-          <span class="text-xl block">🍽️</span>
+        <a href="#quote-planner" data-select-service="Kitchen Installation" class="group rounded-3xl overflow-hidden border border-slate-200 hover:border-amber-600 bg-slate-50/70 hover:bg-amber-50/40 transition-all">
+          <img src="./images/service-kitchen.svg" alt="Contemporary kitchen with wooden cabinets and marble worktop" width="900" height="600" loading="lazy" class="w-full h-36 object-cover" />
+          <span class="block p-5 space-y-1.5">
           <h4 class="font-bold text-sm sm:text-base text-slate-900 group-hover:text-amber-800">Kitchen Installations</h4>
-          <p class="text-xs text-slate-600 leading-relaxed">Enhance your kitchen with our precise design and seamless installation services tailored to your lifestyle.</p>
+          <p class="text-xs text-slate-600 leading-relaxed">Enhance your kitchen with our precise design and seamless installation services tailored to your lifestyle.</p></span>
         </a>
-        <a href="#quote-planner" data-select-service="Loft Conversion" class="group rounded-2xl border border-slate-200 hover:border-amber-600 bg-slate-50/70 hover:bg-amber-50/40 p-5 transition-all space-y-1.5">
+        <a href="#quote-planner" data-select-service="Loft Conversion" class="group rounded-3xl border border-slate-200 hover:border-amber-600 bg-slate-50/70 hover:bg-amber-50/40 p-5 transition-all space-y-1.5">
           <span class="text-xl block">📐</span>
           <h4 class="font-bold text-sm sm:text-base text-slate-900 group-hover:text-amber-800">Loft Conversions</h4>
           <p class="text-xs text-slate-600 leading-relaxed">Maximise your home's potential with our expert, stylish, and functional loft conversion solutions.</p>
         </a>
-        <a href="#quote-planner" data-select-service="Bathroom Renovation" class="group rounded-2xl border border-slate-200 hover:border-amber-600 bg-slate-50/70 hover:bg-amber-50/40 p-5 transition-all space-y-1.5">
-          <span class="text-xl block">🚿</span>
+        <a href="#quote-planner" data-select-service="Bathroom Renovation" class="group rounded-3xl overflow-hidden border border-slate-200 hover:border-amber-600 bg-slate-50/70 hover:bg-amber-50/40 transition-all">
+          <img src="./images/hero-bathroom.svg" alt="Modern bathroom renovation with wooden accents" width="900" height="601" loading="lazy" class="w-full h-36 object-cover" />
+          <span class="block p-5 space-y-1.5">
           <h4 class="font-bold text-sm sm:text-base text-slate-900 group-hover:text-amber-800">Bathroom Renovations</h4>
-          <p class="text-xs text-slate-600 leading-relaxed">Custom bathroom designs and wet rooms tailored to blend style and functionality perfectly.</p>
+          <p class="text-xs text-slate-600 leading-relaxed">Custom bathroom designs and wet rooms tailored to blend style and functionality perfectly.</p></span>
         </a>
-        <a href="#quote-planner" data-select-service="Garage Conversion" class="group rounded-2xl border border-slate-200 hover:border-amber-600 bg-slate-50/70 hover:bg-amber-50/40 p-5 transition-all space-y-1.5">
+        <a href="#quote-planner" data-select-service="Garage Conversion" class="group rounded-3xl border border-slate-200 hover:border-amber-600 bg-slate-50/70 hover:bg-amber-50/40 p-5 transition-all space-y-1.5">
           <span class="text-xl block">🚪</span>
           <h4 class="font-bold text-sm sm:text-base text-slate-900 group-hover:text-amber-800">Garage Conversions</h4>
           <p class="text-xs text-slate-600 leading-relaxed">Turn underused garage space into warm, practical living rooms, home offices, or utility suites.</p>
         </a>
-        <a href="#quote-planner" data-select-service="Home Extension" class="group rounded-2xl border border-slate-200 hover:border-amber-600 bg-slate-50/70 hover:bg-amber-50/40 p-5 transition-all space-y-1.5">
+        <a href="#quote-planner" data-select-service="Home Extension" class="group rounded-3xl border border-slate-200 hover:border-amber-600 bg-slate-50/70 hover:bg-amber-50/40 p-5 transition-all space-y-1.5">
           <span class="text-xl block">🏗️</span>
           <h4 class="font-bold text-sm sm:text-base text-slate-900 group-hover:text-amber-800">Extensions</h4>
           <p class="text-xs text-slate-600 leading-relaxed">Seamless single or two-storey expansions and structural alterations backed by our 5-year warranty.</p>
         </a>
-        <a href="#quote-planner" data-select-service="Interior Design" class="group rounded-2xl border border-slate-200 hover:border-amber-600 bg-slate-50/70 hover:bg-amber-50/40 p-5 transition-all space-y-1.5">
+        <a href="#quote-planner" data-select-service="Interior Design" class="group rounded-3xl border border-slate-200 hover:border-amber-600 bg-slate-50/70 hover:bg-amber-50/40 p-5 transition-all space-y-1.5">
           <span class="text-xl block">✨</span>
           <h4 class="font-bold text-sm sm:text-base text-slate-900 group-hover:text-amber-800">Interior Design &amp; Joinery</h4>
           <p class="text-xs text-slate-600 leading-relaxed">Personalised interiors, bespoke joinery, and complete refurbishments managed under one roof.</p>
@@ -192,7 +209,7 @@
       <div class="lg:col-span-5 space-y-5">
         <div>
           <span class="text-xs font-bold uppercase tracking-wider text-amber-700">Free Consultation &amp; Quotation</span>
-          <h3 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight mt-1">
+          <h3 class="font-display text-3xl sm:text-4xl font-semibold text-slate-900 tracking-tight mt-1">
             Schedule Your Consultation &amp; Quote
           </h3>
           <p class="text-sm text-slate-600 mt-2 leading-relaxed">
@@ -475,7 +492,7 @@
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
       <div class="max-w-2xl">
         <span class="text-xs font-bold uppercase tracking-wider text-amber-700">Client Reviews</span>
-        <h3 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight mt-1">
+        <h3 class="font-display text-3xl sm:text-4xl font-semibold text-slate-900 tracking-tight mt-1">
           Bespoke Kitchen and Bathroom Transformations
         </h3>
         <p class="text-sm text-slate-600 mt-1.5">
@@ -515,15 +532,26 @@
   </section>
 
   <!-- FOOTER -->
-  <footer class="bg-slate-950 text-slate-400 border-t border-slate-800 py-6">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
-      <p>© 2026 Olive Tree Interiors. All rights reserved.</p>
-      <div class="flex flex-wrap items-center gap-4">
-        <a href="#quote-planner" class="hover:text-amber-400 transition-colors">Get a Quote</a>
-        <button type="button" data-action="open-signup" class="hover:text-amber-400 transition-colors">Sign Up</button>
-        <a href="./login.html" class="hover:text-amber-400 transition-colors">Portal Log In</a>
+  <footer class="bg-slate-950 text-slate-300 border-t border-slate-800">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 grid grid-cols-1 sm:grid-cols-3 gap-8 text-sm">
+      <div class="space-y-2">
+        <p class="font-display text-lg text-white">Olive Tree Interiors</p>
+        <p class="text-xs leading-relaxed text-slate-400">Bespoke extensions, renovations &amp; joinery — expert design and installation backed by a 5-year warranty.</p>
+      </div>
+      <nav aria-label="Footer" class="space-y-2 text-xs">
+        <p class="font-bold uppercase tracking-wider text-amber-400">Explore</p>
+        <a href="#services" class="block hover:text-amber-300 py-1">Our Services</a>
+        <a href="#quote-planner" class="block hover:text-amber-300 py-1">Get a Quote</a>
+        <a href="#testimonials" class="block hover:text-amber-300 py-1">Client Reviews</a>
+      </nav>
+      <div class="space-y-2 text-xs">
+        <p class="font-bold uppercase tracking-wider text-amber-400">Client Portal</p>
+        <a href="./login.html" class="block hover:text-amber-300 py-1">Portal Log In</a>
+        <button type="button" data-action="open-signup" class="block hover:text-amber-300 py-1 text-left">Create Client Account</button>
+        <a href="mailto:enquiries@otinteriors.co.uk" class="block hover:text-amber-300 py-1">enquiries@otinteriors.co.uk</a>
       </div>
     </div>
+    <div class="border-t border-slate-800 py-4 text-center text-xs text-slate-500">© 2026 Olive Tree Interiors. All rights reserved.</div>
   </footer>
 
   <!-- CLIENT SIGN UP MODAL -->

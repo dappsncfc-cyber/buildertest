@@ -397,32 +397,32 @@
           <div class="hidden sm:flex bg-white rounded-2xl border border-slate-200 px-3 sm:px-5 items-center gap-4 sm:gap-6 overflow-x-auto shadow-xs">
             <button type="button" data-action="select-tab" data-tab="photos" id="tab-btn-photos" class="py-3.5 px-1 text-xs sm:text-sm font-bold text-slate-900 border-b-2 border-amber-700 whitespace-nowrap flex items-center gap-2 transition-colors">
               <span>Site Progress &amp; Photos</span>
-              <span id="badge-photos" class="bg-amber-100 text-amber-800 text-xs font-bold px-2 py-0.5 rounded-full">4</span>
+              <span id="badge-photos" class="bg-amber-100 text-amber-800 text-xs font-bold px-2 py-0.5 rounded-full hidden"></span>
             </button>
 
             <button type="button" data-action="select-tab" data-tab="documents" id="tab-btn-documents" class="py-3.5 px-1 text-xs sm:text-sm font-medium text-slate-500 hover:text-slate-900 border-b-2 border-transparent whitespace-nowrap flex items-center gap-2 transition-colors">
               <span>Documents &amp; Certificates</span>
-              <span id="badge-documents" class="bg-slate-100 text-slate-700 text-xs font-semibold px-2 py-0.5 rounded-full">5</span>
+              <span id="badge-documents" class="bg-slate-100 text-slate-700 text-xs font-semibold px-2 py-0.5 rounded-full hidden"></span>
             </button>
 
             <button type="button" data-action="select-tab" data-tab="variations" id="tab-btn-variations" class="py-3.5 px-1 text-xs sm:text-sm font-medium text-slate-500 hover:text-slate-900 border-b-2 border-transparent whitespace-nowrap flex items-center gap-2 transition-colors">
               <span>Variations &amp; Sign-Offs</span>
-              <span id="badge-variations" class="bg-amber-100 text-amber-800 text-xs font-bold px-2 py-0.5 rounded-full">1 Pending</span>
+              <span id="badge-variations" class="bg-amber-100 text-amber-800 text-xs font-bold px-2 py-0.5 rounded-full hidden"></span>
             </button>
 
             <button type="button" data-action="select-tab" data-tab="payments" id="tab-btn-payments" class="py-3.5 px-1 text-xs sm:text-sm font-medium text-slate-500 hover:text-slate-900 border-b-2 border-transparent whitespace-nowrap flex items-center gap-2 transition-colors">
               <span>Valuations &amp; Payments</span>
-              <span id="badge-payments" class="bg-slate-100 text-slate-700 text-xs font-semibold px-2 py-0.5 rounded-full">4</span>
+              <span id="badge-payments" class="bg-slate-100 text-slate-700 text-xs font-semibold px-2 py-0.5 rounded-full hidden"></span>
             </button>
 
             <button type="button" data-action="select-tab" data-tab="quotes" id="tab-btn-quotes" class="py-3.5 px-1 text-xs sm:text-sm font-medium text-slate-500 hover:text-slate-900 border-b-2 border-transparent whitespace-nowrap flex items-center gap-2 transition-colors">
-              <span>Quotes</span>
-              <span id="badge-quotes" class="bg-slate-100 text-slate-700 text-xs font-semibold px-2 py-0.5 rounded-full">0</span>
+              Quotes
+              <span id="badge-quotes" class="bg-slate-100 text-slate-700 text-xs font-semibold px-2 py-0.5 rounded-full hidden"></span>
             </button>
 
             <button type="button" data-action="select-tab" data-tab="chat" id="tab-btn-chat" class="lg:hidden py-3.5 px-1 text-xs sm:text-sm font-medium text-slate-500 hover:text-slate-900 border-b-2 border-transparent whitespace-nowrap flex items-center gap-2 transition-colors">
               <span>Site Chat</span>
-              <span id="badge-chat-sm" class="bg-emerald-100 text-emerald-800 text-xs font-bold px-2 py-0.5 rounded-full">Live</span>
+              <span id="badge-chat-sm" class="bg-emerald-100 text-emerald-800 text-xs font-bold px-2 py-0.5 rounded-full hidden"></span>
             </button>
           </div>
 
@@ -626,27 +626,27 @@
   <nav id="mobile-bottom-nav" aria-label="Mobile navigation" class="hidden lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-md border-t border-slate-200 shadow-lg px-2 py-1.5 flex items-center justify-around">
     <button type="button" data-action="select-tab" data-tab="photos" id="mob-tab-photos" class="flex flex-col items-center gap-0.5 px-2.5 py-1 rounded-xl text-[11px] font-bold text-amber-800 bg-amber-50">
       <span class="text-base leading-none">📷</span>
-      <span>Photos</span>
+      <span class="relative">Photos<span id="mob-badge-photos" class="hidden absolute -top-2 -right-4 bg-amber-500 text-white text-[10px] font-bold px-1.5 py-px rounded-full"></span></span>
     </button>
     <button type="button" data-action="select-tab" data-tab="documents" id="mob-tab-documents" class="flex flex-col items-center gap-0.5 px-2.5 py-1 rounded-xl text-[11px] font-medium text-slate-600">
       <span class="text-base leading-none">📄</span>
-      <span>Docs</span>
+      <span class="relative">Docs<span id="mob-badge-documents" class="hidden absolute -top-2 -right-4 bg-amber-500 text-white text-[10px] font-bold px-1.5 py-px rounded-full"></span></span>
     </button>
     <button type="button" data-action="select-tab" data-tab="variations" id="mob-tab-variations" class="flex flex-col items-center gap-0.5 px-2.5 py-1 rounded-xl text-[11px] font-medium text-slate-600">
       <span class="text-base leading-none">✍️</span>
-      <span>Sign-Offs</span>
+      <span class="relative">Sign-Offs<span id="mob-badge-variations" class="hidden absolute -top-2 -right-4 bg-amber-500 text-white text-[10px] font-bold px-1.5 py-px rounded-full"></span></span>
     </button>
     <button type="button" data-action="select-tab" data-tab="payments" id="mob-tab-payments" class="flex flex-col items-center gap-0.5 px-2 py-1 rounded-xl text-[11px] font-medium text-slate-600">
       <span class="text-base leading-none">💷</span>
-      <span>Pay</span>
+      <span class="relative">Pay<span id="mob-badge-payments" class="hidden absolute -top-2 -right-4 bg-amber-500 text-white text-[10px] font-bold px-1.5 py-px rounded-full"></span></span>
     </button>
     <button type="button" data-action="select-tab" data-tab="quotes" id="mob-tab-quotes" class="flex flex-col items-center gap-0.5 px-2 py-1 rounded-xl text-[11px] font-medium text-slate-600">
       <span class="text-base leading-none">📋</span>
-      <span>Quotes</span>
+      <span class="relative">Quotes<span id="mob-badge-quotes" class="hidden absolute -top-2 -right-4 bg-amber-500 text-white text-[10px] font-bold px-1.5 py-px rounded-full"></span></span>
     </button>
     <button type="button" data-action="select-tab" data-tab="chat" id="mob-tab-chat" class="flex flex-col items-center gap-0.5 px-2 py-1 rounded-xl text-[11px] font-medium text-slate-600">
       <span class="text-base leading-none">💬</span>
-      <span>Chat</span>
+      <span class="relative">Chat<span id="mob-badge-chat" class="hidden absolute -top-2 -right-4 bg-amber-500 text-white text-[10px] font-bold px-1.5 py-px rounded-full"></span></span>
     </button>
   </nav>
 
@@ -1104,6 +1104,71 @@
       }
     }
 
+
+    // Tab badges: only shown when something is new or needs the client's
+    // attention — never for plain totals. "New" = item IDs not seen before,
+    // tracked per user/project/tab in localStorage (per-device; Firestore
+    // would be needed for cross-device sync). First visit seeds everything
+    // currently present as seen so existing content doesn't badge as new.
+    function tabSeenKey(tab, proj) {
+      var uid = (firebaseState.user && (firebaseState.user.uid || firebaseState.user.email)) || 'anon';
+      return 'oti_tab_seen_v1:' + uid + ':' + (proj && proj.id ? proj.id : 'none') + ':' + tab;
+    }
+    function readSeenIds(tab, proj) {
+      try {
+        var raw = window.localStorage.getItem(tabSeenKey(tab, proj));
+        return raw ? JSON.parse(raw) : null;
+      } catch (e) { return null; }
+    }
+    function writeSeenIds(tab, proj, ids) {
+      try { window.localStorage.setItem(tabSeenKey(tab, proj), JSON.stringify(ids)); } catch (e) {}
+    }
+    function itemIds(items) {
+      return (Array.isArray(items) ? items : []).map(function (i) { return String(i && i.id); }).filter(function (id) { return id && id !== 'undefined'; });
+    }
+    // Count items not seen before. Seeds on first visit; viewing the tab
+    // (activeTab match) marks everything seen and returns 0.
+    function newItemCount(tab, proj, items) {
+      var ids = itemIds(items);
+      var seen = readSeenIds(tab, proj);
+      if (!seen) { writeSeenIds(tab, proj, ids); return 0; }
+      if (appState.activeTab === tab) { writeSeenIds(tab, proj, ids); return 0; }
+      var seenSet = {};
+      seen.forEach(function (id) { seenSet[id] = true; });
+      return ids.filter(function (id) { return !seenSet[id]; }).length;
+    }
+    function markTabSeen(tab, proj) {
+      if (!proj) return;
+      var lists = { photos: proj.photos, documents: proj.documents, chat: proj.messages };
+      if (lists[tab]) writeSeenIds(tab, proj, itemIds(lists[tab]));
+    }
+    function setTabBadge(badgeId, mobBadgeId, text) {
+      [badgeId, mobBadgeId].forEach(function (id) {
+        var el = document.getElementById(id);
+        if (!el) return;
+        el.textContent = text || '';
+        el.classList.toggle('hidden', !text);
+      });
+    }
+    function updateClientTabBadges(proj) {
+      if (!proj) return;
+      var newPhotos = newItemCount('photos', proj, proj.photos);
+      setTabBadge('badge-photos', 'mob-badge-photos', newPhotos ? newPhotos + ' New' : '');
+      var docs = (proj.documents || []).filter(function (d) { return d.status !== 'Client Uploaded'; });
+      var newDocs = newItemCount('documents', proj, docs);
+      setTabBadge('badge-documents', 'mob-badge-documents', newDocs ? newDocs + ' New' : '');
+      var pendingVars = (proj.variations || []).filter(function (v) { return v.status !== 'Approved'; }).length;
+      setTabBadge('badge-variations', 'mob-badge-variations', pendingVars ? pendingVars + ' Pending' : '');
+      var duePayments = (proj.payments || []).filter(function (pay) { return pay.status === 'Due Now'; }).length;
+      setTabBadge('badge-payments', 'mob-badge-payments', duePayments ? duePayments + ' Due' : '');
+      // Chat is a permanently visible aside on desktop, a tab on mobile.
+      var chatVisible = appState.activeTab === 'chat' ||
+        (window.matchMedia && window.matchMedia('(min-width: 1024px)').matches);
+      var incoming = (proj.messages || []).filter(function (m) { return m.sender !== 'client'; });
+      var unread = chatVisible ? (markTabSeen('chat', proj), 0) : newItemCount('chat', proj, incoming);
+      setTabBadge('badge-chat-sm', 'mob-badge-chat', unread ? String(unread) : '');
+    }
+
     function renderClientPortal() {
       if (typeof subscribeClientQuotes === 'function') subscribeClientQuotes();
       if (typeof renderClientQuotes === 'function') renderClientQuotes();
@@ -1162,11 +1227,7 @@
       document.getElementById('hero-contract-sum').textContent = formatGBP(totals.totalGross) + ' inc. VAT';
       document.getElementById('hero-handover-text').textContent = 'Target Handover: ' + proj.targetHandover;
 
-      var pendingVars = proj.variations.filter(function (v) { return v.status !== 'Approved'; }).length;
-      document.getElementById('badge-photos').textContent = String(proj.photos.length);
-      document.getElementById('badge-documents').textContent = String(proj.documents.length);
-      document.getElementById('badge-variations').textContent = pendingVars > 0 ? pendingVars + ' Pending' : String(proj.variations.length);
-      document.getElementById('badge-payments').textContent = String(proj.payments.length);
+      updateClientTabBadges(proj);
 
       var tabLeadText = 'On Site Today: ' + siteLead.name;
       ['photos-site-lead-pill', 'docs-site-lead-pill', 'vars-site-lead-pill', 'pay-site-lead-pill'].forEach(function (pillId) {
@@ -1477,6 +1538,9 @@
 
       function selectTab(tabName) {
         appState.activeTab = tabName;
+        var currentProj = getCurrentProject();
+        markTabSeen(tabName, currentProj);
+        if (currentProj) updateClientTabBadges(currentProj);
         var tabKeys = ['photos', 'documents', 'variations', 'payments', 'quotes', 'chat'];
         tabKeys.forEach(function (key) {
           var btn = document.getElementById('tab-btn-' + key);
@@ -2009,7 +2073,8 @@
       var list = getVisibleClientQuotes().sort(function (a, b) {
         return String(b.updatedAt || '').localeCompare(String(a.updatedAt || ''));
       });
-      if (badgeEl) badgeEl.textContent = String(list.length);
+      var pendingQuotes = list.filter(function (q) { return !q.signatureImage && q.status !== 'Accepted'; }).length;
+      setTabBadge('badge-quotes', 'mob-badge-quotes', pendingQuotes ? pendingQuotes + ' Pending' : '');
       if (sumBadgeEl) sumBadgeEl.textContent = list.length + (list.length === 1 ? ' Quote' : ' Quotes');
       if (!listEl) return;
 

@@ -222,18 +222,94 @@
         return Promise.resolve({ savedToFirestore: false });
       }
 
+      // Owner-only hard delete. Removes the project document and cleans up
+      // references to it: client profiles (profiles/directory), user docs
+      // (projectId/projectIds) and quotes (convertedProjectId cleared, the
+      // quote itself is kept). Notification queue entries are NOT deleted:
+      // firestore.rules forbids deleting them (allow update, delete: if
+      // false), so they remain as a historical push log. Uploaded Storage
+      // photos/documents are also not deleted. Returns a Promise resolving
+      // to { deleted: bool, warnings: [string] }; the local copy is only
+      // removed once Firestore confirms the delete (or immediately when
+      // Firestore is not configured, e.g. local demo mode).
       function deleteProjectFromFirestore(pid) {
-        if (!pid) return;
-        delete projects[pid];
-        try {
-          window.localStorage.setItem(STORAGE_KEY, JSON.stringify(projects));
-        } catch (err) {}
-        if (firebaseState.db && firebaseState.configured) {
-          firebaseState.db.collection('projects').doc(pid).delete().catch(function (err) {
-            console.warn('Firestore delete error:', err);
-            showToast('Could not delete project from Firestore: ' + (err && err.message ? err.message : 'Unknown error'), 'info');
-          });
+        if (!pid) return Promise.resolve({ deleted: false, warnings: ['No project id'] });
+        var warnings = [];
+
+        function removeLocalCopy() {
+          delete projects[pid];
+          if (appState.projectId === pid) appState.projectId = '';
+          try {
+            window.localStorage.setItem(STORAGE_KEY, JSON.stringify(projects));
+          } catch (err) {}
         }
+
+        // Client profiles in the directory that point at this project.
+        var profilesChanged = false;
+        (profiles.clients || []).forEach(function (c) {
+          if (Array.isArray(c.projectIds) && c.projectIds.indexOf(pid) !== -1) {
+            c.projectIds = c.projectIds.filter(function (id) { return id !== pid; });
+            profilesChanged = true;
+          }
+          if (c.projectId === pid) {
+            c.projectId = (Array.isArray(c.projectIds) && c.projectIds[0]) || '';
+            profilesChanged = true;
+          }
+        });
+        if (profilesChanged) savePersistedProfiles();
+
+        if (!firebaseState.db || !firebaseState.configured) {
+          removeLocalCopy();
+          return Promise.resolve({ deleted: true, warnings: warnings });
+        }
+        var db = firebaseState.db;
+
+        function cleanQuotes() {
+          return db.collection('quotes').where('convertedProjectId', '==', pid).get()
+            .then(function (snap) {
+              var ops = [];
+              snap.forEach(function (doc) {
+                ops.push(doc.ref.update({ convertedProjectId: '', updatedAt: new Date().toISOString() }));
+              });
+              return Promise.all(ops);
+            })
+            .catch(function (err) {
+              console.warn('Quote cleanup error:', err);
+              warnings.push('linked quote reference could not be cleared');
+            });
+        }
+
+        function cleanUsers() {
+          return db.collection('users').where('projectIds', 'array-contains', pid).get()
+            .then(function (snap) {
+              var ops = [];
+              snap.forEach(function (doc) {
+                var data = doc.data() || {};
+                var remaining = (Array.isArray(data.projectIds) ? data.projectIds : [])
+                  .filter(function (id) { return id !== pid; });
+                var patch = { projectIds: remaining };
+                if (data.projectId === pid) patch.projectId = remaining[0] || '';
+                ops.push(doc.ref.update(patch));
+              });
+              return Promise.all(ops);
+            })
+            .catch(function (err) {
+              console.warn('User cleanup error:', err);
+              warnings.push('user project links could not be cleaned up');
+            });
+        }
+
+        return cleanQuotes()
+          .then(cleanUsers)
+          .then(function () { return db.collection('projects').doc(pid).delete(); })
+          .then(function () {
+            removeLocalCopy();
+            return { deleted: true, warnings: warnings };
+          })
+          .catch(function (err) {
+            console.warn('Firestore delete error:', err);
+            return { deleted: false, warnings: warnings, error: err };
+          });
       }
 
       // =====================================================================
@@ -357,7 +433,10 @@
       function getVisibleProjectKeys() {
         var allKeys = Object.keys(projects);
         var role = firebaseState.userRole;
-        var activeKeys = (role === 'owner' || role === 'client')
+        // Archived projects are hidden from owner and builder default
+        // lists (owner reaches them via the Archive tab). Clients still
+        // see their own archived/completed project, labelled as such.
+        var activeKeys = (role === 'client')
           ? allKeys
           : allKeys.filter(function (k) { return !(projects[k] && projects[k].archived); });
         if (firebaseState.user && role === 'client') {

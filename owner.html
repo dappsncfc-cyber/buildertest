@@ -587,6 +587,12 @@
             <select id="owner-edit-project-selector" aria-label="Select live project to edit" class="bg-slate-800 text-white text-xs font-medium rounded-xl px-3 py-1.5 border border-slate-700 focus:outline-none focus:border-amber-500 max-w-[240px] truncate cursor-pointer">
               <option value="">— Create New Project —</option>
             </select>
+            <button type="button" id="owner-proj-archive-btn" data-action="toggle-archive-editor-project" class="hidden text-xs font-semibold px-3 py-1.5 rounded-xl border border-amber-400/60 bg-amber-500/10 text-amber-300 hover:bg-amber-500/20 transition-colors">
+              Archive Project
+            </button>
+            <button type="button" id="owner-proj-delete-btn" data-action="delete-editor-project" class="hidden text-xs font-semibold px-3 py-1.5 rounded-xl border border-rose-400/60 bg-rose-500/10 text-rose-300 hover:bg-rose-600 hover:text-white transition-colors">
+              Delete Project
+            </button>
             <button type="button" data-action="reset-project-builder" class="text-xs font-semibold text-amber-400 hover:text-amber-300 px-2 py-1">
               Reset Builder
             </button>
@@ -1976,6 +1982,7 @@
 
         renderProjectBuilderControls();
         renderArchivedProjects();
+        syncEditorProjectActions();
       }
 
       function updateArchiveTabBadge() {
@@ -2141,15 +2148,15 @@
         var quickJobSel = document.getElementById('quick-assign-job');
         if (quickJobSel) {
           var prevJob = quickJobSel.value;
-          var pKeys = Object.keys(projects);
+          var pKeys = Object.keys(projects).filter(function (k) { return !(projects[k] && projects[k].archived); });
           if (!pKeys.length) {
-            quickJobSel.innerHTML = '<option value="">No jobs yet — create a project below</option>';
+            quickJobSel.innerHTML = '<option value="">No active jobs yet — create a project below or restore from Archive</option>';
           } else {
             quickJobSel.innerHTML = pKeys.map(function (k) {
               var p = projects[k];
               return '<option value="' + escapeHtml(k) + '">' + escapeHtml(p.address + ', ' + p.postcode + ' — ' + p.title) + '</option>';
             }).join('');
-            if (prevJob && projects[prevJob]) quickJobSel.value = prevJob;
+            if (prevJob && pKeys.indexOf(prevJob) !== -1) quickJobSel.value = prevJob;
           }
         }
 
@@ -2203,17 +2210,35 @@
         var editSel = document.getElementById('owner-edit-project-selector');
         if (editSel) {
           var currentEditId = (document.getElementById('owner-proj-edit-id') ? document.getElementById('owner-proj-edit-id').value.trim() : '');
-          var pKeysEdit = Object.keys(projects);
+          var pKeysEdit = Object.keys(projects).filter(function (k) {
+            return !(projects[k] && projects[k].archived) || k === currentEditId;
+          });
           editSel.innerHTML = '<option value="">— Create New Project —</option>' +
             pKeysEdit.map(function (k) {
               var p = projects[k];
-              return '<option value="' + escapeHtml(k) + '">' + escapeHtml(p.address + ', ' + p.postcode + ' — ' + p.title) + '</option>';
+              return '<option value="' + escapeHtml(k) + '">' + escapeHtml((p.archived ? '[Archived] ' : '') + p.address + ', ' + p.postcode + ' — ' + p.title) + '</option>';
             }).join('');
           editSel.value = (currentEditId && projects[currentEditId]) ? currentEditId : '';
         }
 
         renderBuilderStagesList();
         renderBuilderPaymentsList();
+      }
+
+      // Show Archive/Restore + Delete in the Project Builder header only
+      // while an existing project is loaded in the editor.
+      function syncEditorProjectActions() {
+        var editIdEl = document.getElementById('owner-proj-edit-id');
+        var editId = editIdEl ? editIdEl.value.trim() : '';
+        var projects = OTI.getProjects();
+        var proj = editId ? projects[editId] : null;
+        var archBtn = document.getElementById('owner-proj-archive-btn');
+        var delBtn = document.getElementById('owner-proj-delete-btn');
+        if (archBtn) {
+          archBtn.classList.toggle('hidden', !proj);
+          archBtn.textContent = proj && proj.archived ? 'Restore Project' : 'Archive Project';
+        }
+        if (delBtn) delBtn.classList.toggle('hidden', !proj);
       }
 
       function loadProjectIntoEditor(editPid, shouldScroll) {
@@ -2262,6 +2287,7 @@
         }
         renderOwnerConsole();
 
+        syncEditorProjectActions();
         if (shouldScroll) {
           document.getElementById('owner-project-builder-section').scrollIntoView({ behavior: 'smooth', block: 'start' });
         }
@@ -2286,6 +2312,7 @@
         resetBuilderPayments(65000);
         var editSel = document.getElementById('owner-edit-project-selector');
         if (editSel) editSel.value = '';
+        syncEditorProjectActions();
         renderOwnerConsole();
         if (showMessage) {
           document.getElementById('owner-project-builder-section').scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -3184,8 +3211,10 @@
                 renderAll();
                 showToast('Removed ' + (removedBuilder ? removedBuilder.name : 'builder') + ' from ' + remProj.address, 'info');
               }
-            } else if (action === 'toggle-archive-project') {
-              var archPid = trigger.dataset.projId;
+            } else if (action === 'toggle-archive-project' || action === 'toggle-archive-editor-project') {
+              var archPid = action === 'toggle-archive-editor-project'
+                ? (document.getElementById('owner-proj-edit-id') ? document.getElementById('owner-proj-edit-id').value.trim() : '')
+                : trigger.dataset.projId;
               var archProj = projects[archPid];
               if (archProj) {
                 archProj.archived = !archProj.archived;
@@ -3195,16 +3224,42 @@
                 renderOwnerHeader();
                 showToast((archProj.archived ? 'Archived' : 'Restored') + ' project: ' + archProj.address, 'info');
               }
-            } else if (action === 'delete-project') {
-              var delPid = trigger.dataset.projId;
+            } else if (action === 'delete-project' || action === 'delete-editor-project') {
+              var delPid = action === 'delete-editor-project'
+                ? (document.getElementById('owner-proj-edit-id') ? document.getElementById('owner-proj-edit-id').value.trim() : '')
+                : trigger.dataset.projId;
               var delProj = projects[delPid];
-              if (delProj && window.confirm('Permanently delete "' + delProj.address + '"? This will remove the project from Firebase Firestore and cannot be undone.')) {
+              if (delProj) {
                 var delAddr = delProj.address;
-                OTI.deleteProjectFromFirestore(delPid);
-                refreshProjectSelector();
-                renderOwnerConsole();
-                renderOwnerHeader();
-                showToast('Deleted project: ' + delAddr, 'info');
+                var typed = window.prompt(
+                  'Permanently delete "' + delAddr + '"?\n\n' +
+                  'This removes the project from Firebase Firestore for everyone ' +
+                  '(owner, client and builders) and cannot be undone. Linked quote ' +
+                  'and user references are cleaned up; the quote itself is kept.\n\n' +
+                  'To confirm, type DELETE below:');
+                if (typed !== null && typed.trim().toUpperCase() === 'DELETE') {
+                  showToast('Deleting project: ' + delAddr + '…', 'info');
+                  OTI.deleteProjectFromFirestore(delPid).then(function (result) {
+                    if (result && result.deleted) {
+                      var editIdEl = document.getElementById('owner-proj-edit-id');
+                      if (editIdEl && editIdEl.value.trim() === delPid) resetProjectEditor(false);
+                      refreshProjectSelector();
+                      renderOwnerConsole();
+                      renderOwnerHeader();
+                      var warn = result.warnings && result.warnings.length
+                        ? ' Note: ' + result.warnings.join('; ') + '.'
+                        : '';
+                      showToast('Deleted project: ' + delAddr + '.' + warn, 'success');
+                    } else {
+                      var delErr = result && result.error;
+                      showToast('Could not delete project from Firestore: ' +
+                        (delErr && delErr.message ? delErr.message : 'Unknown error'), 'info');
+                      renderOwnerConsole();
+                    }
+                  });
+                } else if (typed !== null) {
+                  showToast('Delete cancelled — confirmation text did not match.', 'info');
+                }
               }
             } else if (action === 'edit-project' || action === 'select-overview-project') {
               if (typeof switchOwnerTab === 'function') switchOwnerTab('console');

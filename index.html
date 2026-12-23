@@ -146,9 +146,9 @@
   <!-- PROCESS STRIP -->
   <section aria-label="How it works" class="bg-slate-950 text-white">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 grid grid-cols-1 sm:grid-cols-3 gap-6">
-      <div><img src="./images/process-quote.svg" alt="Couple reviewing home improvement floor plans together" width="900" height="600" loading="lazy" class="w-full h-36 sm:h-32 object-cover rounded-2xl mb-4 border border-white/10" /><div class="flex gap-3.5"><span class="font-display text-2xl text-amber-400 leading-none">01</span><div><p class="font-bold text-sm">Free project quote</p><p class="text-xs text-slate-300 leading-relaxed mt-1">Tell us your plans in three simple steps for a personalised, itemised quotation.</p></div></div></div>
-      <div><img src="./images/process-install.svg" alt="Carpenter checking a level during indoor installation work" width="900" height="600" loading="lazy" class="w-full h-36 sm:h-32 object-cover rounded-2xl mb-4 border border-white/10" /><div class="flex gap-3.5"><span class="font-display text-2xl text-amber-400 leading-none">02</span><div><p class="font-bold text-sm">Design &amp; installation</p><p class="text-xs text-slate-300 leading-relaxed mt-1">Expert craftsmanship across kitchens, bathrooms, conversions and extensions.</p></div></div></div>
-      <div><img src="./images/process-track.svg" alt="Checking renovation progress on a tablet on site" width="900" height="600" loading="lazy" class="w-full h-36 sm:h-32 object-cover rounded-2xl mb-4 border border-white/10" /><div class="flex gap-3.5"><span class="font-display text-2xl text-amber-400 leading-none">03</span><div><p class="font-bold text-sm">Track it live</p><p class="text-xs text-slate-300 leading-relaxed mt-1">Progress photos, documents, payments and sign-off in your Client Portal.</p></div></div></div>
+      <div class="flex gap-3.5"><span class="font-display text-2xl text-amber-400 leading-none">01</span><div><p class="font-bold text-sm">Free project quote</p><p class="text-xs text-slate-300 leading-relaxed mt-1">Tell us your plans in three simple steps for a personalised, itemised quotation.</p></div></div>
+      <div class="flex gap-3.5"><span class="font-display text-2xl text-amber-400 leading-none">02</span><div><p class="font-bold text-sm">Design &amp; installation</p><p class="text-xs text-slate-300 leading-relaxed mt-1">Expert craftsmanship across kitchens, bathrooms, conversions and extensions.</p></div></div>
+      <div class="flex gap-3.5"><span class="font-display text-2xl text-amber-400 leading-none">03</span><div><p class="font-bold text-sm">Track it live</p><p class="text-xs text-slate-300 leading-relaxed mt-1">Progress photos, documents, payments and sign-off in your Client Portal.</p></div></div>
     </div>
   </section>
 
@@ -221,8 +221,6 @@
           </p>
         </div>
 
-        <img src="./images/quote-consultation.svg" alt="Reviewing architectural plans during a home improvement consultation" width="900" height="600" loading="lazy" class="w-full h-56 object-cover rounded-3xl shadow-lg border border-slate-200" />
-
         <div class="bg-white rounded-2xl border border-slate-200 p-5 space-y-3 shadow-xs">
           <h4 class="font-bold text-sm text-slate-900">What happens after you submit?</h4>
           <ul class="space-y-2.5 text-xs sm:text-sm text-slate-600">
@@ -242,7 +240,6 @@
         </div>
 
         <div class="bg-slate-900 text-white rounded-2xl p-5 space-y-3">
-          <img src="./images/process-track.svg" alt="Tracking live build progress on a tablet" width="900" height="600" loading="lazy" class="w-full h-32 object-cover rounded-xl border border-white/10" />
           <h4 class="font-bold text-sm text-amber-400">Already have an account or quote?</h4>
           <p class="text-xs text-slate-300 leading-relaxed">
             Log in to your Olive Tree Interiors portal to view your live build stages, site photographs, documents, and quotations.
@@ -286,37 +283,37 @@
               </label>
               <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                 <button type="button" data-project-type="Kitchen Installation" class="project-card text-left cursor-pointer border-2 border-amber-700 bg-amber-50/80 rounded-xl p-3.5 transition duration-200 flex flex-col justify-between">
-                  <img src="./images/service-kitchen.svg" alt="Modern kitchen installation" width="900" height="600" loading="lazy" class="w-full h-20 object-cover rounded-lg mb-2.5" />
+                  <span class="text-lg mb-1.5">🍽️</span>
                   <span class="font-bold text-sm text-slate-900 block">Kitchen Installation</span>
                   <span class="text-xs text-slate-500 mt-0.5 block">Bespoke design &amp; fit</span>
                 </button>
                 <button type="button" data-project-type="Loft Conversion" class="project-card text-left cursor-pointer border border-slate-200 hover:border-amber-700 bg-white rounded-xl p-3.5 transition duration-200 flex flex-col justify-between">
-                  <img src="./images/service-loft.svg" alt="Loft conversion with skylights" width="900" height="600" loading="lazy" class="w-full h-20 object-cover rounded-lg mb-2.5" />
+                  <span class="text-lg mb-1.5">📐</span>
                   <span class="font-bold text-sm text-slate-900 block">Loft Conversion</span>
                   <span class="text-xs text-slate-500 mt-0.5 block">Maximise your home</span>
                 </button>
                 <button type="button" data-project-type="Bathroom Renovation" class="project-card text-left cursor-pointer border border-slate-200 hover:border-amber-700 bg-white rounded-xl p-3.5 transition duration-200 flex flex-col justify-between">
-                  <img src="./images/hero-bathroom.svg" alt="Modern bathroom renovation" width="900" height="600" loading="lazy" class="w-full h-20 object-cover rounded-lg mb-2.5" />
+                  <span class="text-lg mb-1.5">🚿</span>
                   <span class="font-bold text-sm text-slate-900 block">Bathroom Renovation</span>
                   <span class="text-xs text-slate-500 mt-0.5 block">Custom suite or wet room</span>
                 </button>
                 <button type="button" data-project-type="Garage Conversion" class="project-card text-left cursor-pointer border border-slate-200 hover:border-amber-700 bg-white rounded-xl p-3.5 transition duration-200 flex flex-col justify-between">
-                  <img src="./images/service-garage.svg" alt="Garage converted into a home office" width="900" height="600" loading="lazy" class="w-full h-20 object-cover rounded-lg mb-2.5" />
+                  <span class="text-lg mb-1.5">🚪</span>
                   <span class="font-bold text-sm text-slate-900 block">Garage Conversion</span>
                   <span class="text-xs text-slate-500 mt-0.5 block">Functional living space</span>
                 </button>
                 <button type="button" data-project-type="Home Extension" class="project-card text-left cursor-pointer border border-slate-200 hover:border-amber-700 bg-white rounded-xl p-3.5 transition duration-200 flex flex-col justify-between">
-                  <img src="./images/service-extension.svg" alt="Home extension opening to the garden" width="900" height="600" loading="lazy" class="w-full h-20 object-cover rounded-lg mb-2.5" />
+                  <span class="text-lg mb-1.5">🏗️</span>
                   <span class="font-bold text-sm text-slate-900 block">Home Extension</span>
                   <span class="text-xs text-slate-500 mt-0.5 block">Single or two-storey</span>
                 </button>
                 <button type="button" data-project-type="Interior Design" class="project-card text-left cursor-pointer border border-slate-200 hover:border-amber-700 bg-white rounded-xl p-3.5 transition duration-200 flex flex-col justify-between">
-                  <img src="./images/service-joinery.svg" alt="Bespoke interior joinery and shelving" width="900" height="600" loading="lazy" class="w-full h-20 object-cover rounded-lg mb-2.5" />
+                  <span class="text-lg mb-1.5">✨</span>
                   <span class="font-bold text-sm text-slate-900 block">Interior Design</span>
                   <span class="text-xs text-slate-500 mt-0.5 block">Personalised interiors</span>
                 </button>
                 <button type="button" data-project-type="Full Renovation / Other" class="project-card text-left cursor-pointer border border-slate-200 hover:border-amber-700 bg-white rounded-xl p-3.5 transition duration-200 flex flex-col justify-between">
-                  <img src="./images/service-renovation.svg" alt="Fully renovated open-plan home interior" width="900" height="600" loading="lazy" class="w-full h-20 object-cover rounded-lg mb-2.5" />
+                  <span class="text-lg mb-1.5">🏠</span>
                   <span class="font-bold text-sm text-slate-900 block">Full Renovation</span>
                   <span class="text-xs text-slate-500 mt-0.5 block">Refurbishment or bespoke</span>
                 </button>
@@ -508,7 +505,6 @@
       </div>
       <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
         <blockquote class="rounded-2xl border border-slate-200 bg-slate-50/70 p-5 flex flex-col justify-between gap-4">
-          <img src="./images/testimonial-kitchen.svg" alt="Finished modern kitchen with white cabinetry" width="900" height="600" loading="lazy" class="w-full h-36 object-cover rounded-xl" />
           <p class="text-xs sm:text-sm text-slate-700 italic leading-relaxed">
             &ldquo;Olive Tree Interiors turned our outdated kitchen into a stunning, functional space beyond our expectations.&rdquo;
           </p>
@@ -518,7 +514,6 @@
           </footer>
         </blockquote>
         <blockquote class="rounded-2xl border border-slate-200 bg-slate-50/70 p-5 flex flex-col justify-between gap-4">
-          <img src="./images/testimonial-craft.svg" alt="Craftsman working carefully at a saw bench" width="900" height="600" loading="lazy" class="w-full h-36 object-cover rounded-xl" />
           <p class="text-xs sm:text-sm text-slate-700 italic leading-relaxed">
             &ldquo;Their team demonstrated unmatched professionalism and delivered craftsmanship that truly stands out.&rdquo;
           </p>
@@ -528,7 +523,6 @@
           </footer>
         </blockquote>
         <blockquote class="rounded-2xl border border-slate-200 bg-slate-50/70 p-5 flex flex-col justify-between gap-4">
-          <img src="./images/testimonial-living.svg" alt="Finished living room with wooden flooring" width="900" height="600" loading="lazy" class="w-full h-36 object-cover rounded-xl" />
           <p class="text-xs sm:text-sm text-slate-700 italic leading-relaxed">
             &ldquo;From start to finish, the process was smooth, and the final results exceeded all our hopes.&rdquo;
           </p>

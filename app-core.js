@@ -725,6 +725,7 @@
                 });
                 if (isListedBuilder && firebaseState.userRole !== 'builder') {
                   firebaseState.userRole = 'builder';
+                  subscribeToNotifications();
                   updateAuthUI();
                   if (typeof global.onOtiRoleGuard === 'function') {
                     global.onOtiRoleGuard('builder');
@@ -933,6 +934,7 @@
         if (!('serviceWorker' in navigator)) return;
         navigator.serviceWorker.register('./firebase-messaging-sw.js').then(function (reg) {
           firebaseState.swRegistration = reg;
+          if (reg.update) reg.update().catch(function () {});
           var sw = reg.active || reg.waiting || reg.installing;
           if (sw && cfg) {
             sw.postMessage({ type: 'INIT_FIREBASE_CONFIG', config: cfg });
@@ -980,7 +982,14 @@
       }
 
       function fetchAndSaveFcmToken() {
-        if (!firebaseState.messaging || !firebaseState.swRegistration) return Promise.resolve(null);
+        if (!firebaseState.messaging) return Promise.resolve(null);
+        if (!firebaseState.swRegistration) {
+          if (!('serviceWorker' in navigator)) return Promise.resolve(null);
+          return navigator.serviceWorker.ready.then(function (reg) {
+            firebaseState.swRegistration = reg;
+            return fetchAndSaveFcmToken();
+          }).catch(function () { return null; });
+        }
         var vapidKey = getActiveVapidKey();
         if (!vapidKey) return Promise.resolve(null);
         return firebaseState.messaging.getToken({
@@ -1051,21 +1060,28 @@
       }
 
       function queueNotification(type, targetRole, title, body, projectOverride) {
-        if (!firebaseState.db || !firebaseState.configured) return;
+        if (!firebaseState.db || !firebaseState.configured) return Promise.resolve(false);
         var proj = projectOverride || getCurrentProject();
-        if (!proj) return;
-        firebaseState.db.collection('notifications').add({
+        if (!proj) return Promise.resolve(false);
+        // Firestore rules cap title at 300 chars and body at 2000; a long
+        // chat message used to make the whole notification write fail
+        // silently, so nobody was alerted.
+        var safeTitle = String(title || 'Olive Tree Interiors Update').slice(0, 300);
+        var safeBody = String(body || '').slice(0, 2000);
+        return firebaseState.db.collection('notifications').add({
           projectId: proj.id,
-          projectName: proj.address + ', ' + proj.postcode,
+          projectName: [proj.address, proj.postcode].filter(Boolean).join(', '),
           type: type,
           targetRole: targetRole,
-          title: title,
-          body: body,
+          title: safeTitle,
+          body: safeBody,
           createdAtMs: Date.now(),
           createdByUid: firebaseState.user ? firebaseState.user.uid : 'anonymous',
           sent: false
-        }).catch(function (err) {
+        }).then(function () { return true; }).catch(function (err) {
           console.warn('Notification queue error:', err);
+          showToast('Could not send notification alert (' + (err && err.code ? err.code : 'error') + '). The update itself was saved.', 'info');
+          return false;
         });
       }
 
@@ -1077,8 +1093,13 @@
         }
         var notifyRole = firebaseState.userRole;
         if (!firebaseState.user || (notifyRole !== 'client' && notifyRole !== 'builder' && notifyRole !== 'owner')) return;
-        firebaseState.unsubscribeNotifications = firebaseState.db.collection('notifications')
-          .where('targetRole', '==', notifyRole)
+        // Owner sees every notification (rules allow owner list): most
+        // activity targets client/builder, so an owner-only query meant
+        // the owner got no in-app alerts for client/builder activity.
+        var notifQuery = notifyRole === 'owner'
+          ? firebaseState.db.collection('notifications')
+          : firebaseState.db.collection('notifications').where('targetRole', '==', notifyRole);
+        firebaseState.unsubscribeNotifications = notifQuery
           .onSnapshot(function (snapshot) {
             snapshot.docChanges().forEach(function (change) {
               if (change.type !== 'added') return;
@@ -1088,11 +1109,13 @@
               // Don't notify the same user/tab that triggered the event
               if (firebaseState.user && n.createdByUid === firebaseState.user.uid) return;
               var currentRole = firebaseState.userRole || appState.role;
-              if (n.targetRole && n.targetRole !== currentRole) return;
+              if (currentRole !== 'owner' && n.targetRole && n.targetRole !== currentRole) return;
               showToast(n.title + ': ' + n.body, 'info');
               showLocalDeviceNotification(n.title, n.body);
             });
-          }, function () {});
+          }, function (err) {
+            console.warn('Notifications listener error:', err);
+          });
       }
 
       function dataUrlToBlob(dataUrl) {

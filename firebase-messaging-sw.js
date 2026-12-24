@@ -1,4 +1,7 @@
 /* eslint-disable no-undef */
+// SW version: 2026-12-24b — bump on change so phones pick it up promptly.
+self.addEventListener('install', function () { self.skipWaiting(); });
+self.addEventListener('activate', function (event) { event.waitUntil(self.clients.claim()); });
 importScripts('https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js');
 importScripts('https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js');
 
@@ -26,6 +29,12 @@ function initSwMessaging(cfg) {
     messagingInstance.onBackgroundMessage(function (payload) {
       var notif = payload.notification || {};
       var data = payload.data || {};
+      // Older deployed function sends a `notification` payload, which the
+      // browser/FCM SDK displays automatically — showing it here as well
+      // duplicates (or, with the same tag, replaces) it. Only display
+      // data-only payloads (new function) ourselves, unless the
+      // notification payload has no title to auto-display.
+      if (notif.title && !data.title) return;
       var title = notif.title || data.title || 'Olive Tree Interiors Update';
       var options = {
         body: notif.body || data.body || 'There is a new update on your build portal.',

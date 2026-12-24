@@ -5,9 +5,13 @@ admin.initializeApp();
 
 /**
  * Triggers whenever the portal writes a notification event to /notifications/{notificationId}.
- * Looks up all registered FCM device tokens for the targetRole ('client' or 'builder')
- * and dispatches a push notification to those phones/browsers.
+ * Looks up registered FCM device tokens for the targetRole ('client',
+ * 'builder' or 'owner') scoped to the notification's project, plus the
+ * owner, and dispatches a push notification to those phones/browsers.
  */
+const PORTAL_BASE_URL = 'https://dappsncfc-cyber.github.io/buildertest/';
+const ROLE_PAGES = { client: 'client.html', builder: 'builder.html', owner: 'owner.html' };
+
 exports.sendPortalPushNotification = onDocumentCreated('notifications/{notificationId}', async (event) => {
   const snap = event.data;
   if (!snap) return;
@@ -17,19 +21,55 @@ exports.sendPortalPushNotification = onDocumentCreated('notifications/{notificat
   const title = data.title || 'Olive Tree Interiors Update';
   const body = data.body || 'You have a new update in your project portal.';
   const projectId = data.projectId || '';
+  const createdByUid = data.createdByUid || '';
 
   const db = admin.firestore();
 
-  // Query users matching targetRole and collect their registered FCM tokens
-  const usersSnap = await db.collection('users').where('role', '==', targetRole).get();
+  // Scope recipients to this project. Previously every user with the target
+  // role received every push, including other clients' addresses/messages.
+  let project = null;
+  if (projectId) {
+    const projSnap = await db.collection('projects').doc(projectId).get();
+    if (projSnap.exists) project = projSnap.data();
+  }
+  const clientEmail = ((project && project.clientEmail) || '').toLowerCase();
+  const assignedBuilders = (project && Array.isArray(project.assignedBuilders))
+    ? project.assignedBuilders : [];
+
+  function isProjectRecipient(userData) {
+    const projectIds = Array.isArray(userData.projectIds) ? userData.projectIds : [];
+    if (projectId && (projectIds.includes(projectId) || userData.projectId === projectId)) return true;
+    if (targetRole === 'client') {
+      return !!clientEmail && (userData.email || '').toLowerCase() === clientEmail;
+    }
+    if (targetRole === 'builder') {
+      return !!userData.profileId && assignedBuilders.includes(userData.profileId);
+    }
+    return false;
+  }
+
+  // Target-role users on this project, plus the owner (so client activity
+  // reaches the owner even when a builder is assigned). Never the sender.
+  const rolesWanted = targetRole === 'owner' ? ['owner'] : [targetRole, 'owner'];
+  const recipientDocs = new Map();
+  for (const role of rolesWanted) {
+    const usersSnap = await db.collection('users').where('role', '==', role).get();
+    usersSnap.forEach((userDoc) => {
+      if (userDoc.id === createdByUid) return;
+      if (role !== 'owner' && !isProjectRecipient(userDoc.data())) return;
+      recipientDocs.set(userDoc.id, userDoc);
+    });
+  }
+
   const tokens = [];
   const tokenRefs = [];
-
-  for (const userDoc of usersSnap.docs) {
+  const seenTokens = new Set();
+  for (const userDoc of recipientDocs.values()) {
     const tokensSnap = await userDoc.ref.collection('fcmTokens').get();
     tokensSnap.forEach((tDoc) => {
       const tData = tDoc.data();
-      if (tData && tData.token) {
+      if (tData && tData.token && !seenTokens.has(tData.token)) {
+        seenTokens.add(tData.token);
         tokens.push(tData.token);
         tokenRefs.push(tDoc.ref);
       }
@@ -41,25 +81,21 @@ exports.sendPortalPushNotification = onDocumentCreated('notifications/{notificat
     return;
   }
 
+  const page = ROLE_PAGES[targetRole] || 'index.html';
+  // Data-only payload: firebase-messaging-sw.js displays it via
+  // onBackgroundMessage. Sending a `notification` payload as well would
+  // make browsers show the push twice.
   const message = {
-    notification: {
-      title,
-      body
-    },
     data: {
+      title,
+      body,
       projectId,
       type: data.type || 'update',
-      url: './index.html'
+      url: './' + page
     },
     webpush: {
-      notification: {
-        title,
-        body,
-        icon: './icon-192.png',
-        badge: './icon-192.png'
-      },
       fcmOptions: {
-        link: './index.html'
+        link: PORTAL_BASE_URL + page
       }
     },
     tokens

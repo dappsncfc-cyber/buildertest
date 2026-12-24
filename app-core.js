@@ -17,7 +17,10 @@
       };
 
       var FIREBASE_VAPID_KEY_STORAGE = 'whb_firebase_vapid_v1';
-      var DEFAULT_VAPID_KEY = '';
+      // Firebase Web Push VAPID *public* key (Project settings > Cloud
+      // Messaging > Web Push certificates). Public by design: it identifies
+      // the app server to the push service and is safe in client code.
+      var DEFAULT_VAPID_KEY = 'BPG5vS_lsj7k9IoKWe92a_Qf8d16d8AtUGJYFbjFfZ1HJXR0hBR0SUcSlbrtQyK4mX5_CXDIlDWHVKlSBzkBstg';
 
       var PROFILES_STORAGE_KEY = 'whb_profiles_mvp_v1';
       var OWNER_EMAILS = ['chris@olivetreeinteriors.co.uk', 'info@whitehorsecromer.co.uk'];
@@ -900,11 +903,14 @@
       // PWA & MOBILE PUSH NOTIFICATIONS (FCM + WEB NOTIFICATIONS)
       // =====================================================================
       function getActiveVapidKey() {
+        // The built-in key wins so a stale key saved in an old browser
+        // session can never silently break push on that device.
+        if (DEFAULT_VAPID_KEY) return DEFAULT_VAPID_KEY;
         try {
           var stored = window.localStorage.getItem(FIREBASE_VAPID_KEY_STORAGE);
           if (stored && stored.trim()) return stored.trim();
         } catch (err) {}
-        return DEFAULT_VAPID_KEY || '';
+        return '';
       }
 
       function updateNotificationBtnUI() {
@@ -937,10 +943,16 @@
               firebaseState.messaging = window.firebase.messaging();
               firebaseState.messaging.onMessage(function (payload) {
                 var notif = payload.notification || {};
-                var title = notif.title || 'Olive Tree Interiors Update';
-                var body = notif.body || 'New update in your build portal.';
-                showToast(title + ': ' + body, 'info');
-                showLocalDeviceNotification(title, body);
+                var data = payload.data || {};
+                var title = notif.title || data.title || 'Olive Tree Interiors Update';
+                var body = notif.body || data.body || 'New update in your build portal.';
+                // Foreground: in-app toast while the portal is on screen;
+                // a system notification only if the tab is in the background.
+                if (document.visibilityState === 'visible') {
+                  showToast(title + ': ' + body, 'info');
+                } else {
+                  showLocalDeviceNotification(title, body);
+                }
               });
               if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
                 fetchAndSaveFcmToken();
@@ -1024,14 +1036,16 @@
           }
           if (firebaseState.configured && getActiveVapidKey()) {
             fetchAndSaveFcmToken().then(function (token) {
-              if (token) {
+              if (token && firebaseState.user) {
                 showToast('Phone push notifications enabled & linked to your account!', 'success');
+              } else if (token) {
+                showToast('Alerts enabled — sign in so this device can be linked to your account.', 'success');
               } else {
-                showToast('Browser alerts enabled! Add your VAPID key in Firebase Setup for background phone push.', 'success');
+                showToast('Alerts allowed, but this device could not register for push. Check you are signed in and try again.', 'info');
               }
             });
           } else {
-            showToast('Alerts enabled! Connect Firebase + VAPID key for background phone push.', 'success');
+            showToast('Alerts enabled on this device.', 'success');
           }
           showLocalDeviceNotification('Olive Tree Interiors Portal', 'Notifications are now active on this device.');
         });
@@ -1063,7 +1077,7 @@
           firebaseState.unsubscribeNotifications = null;
         }
         var notifyRole = firebaseState.userRole;
-        if (!firebaseState.user || (notifyRole !== 'client' && notifyRole !== 'builder')) return;
+        if (!firebaseState.user || (notifyRole !== 'client' && notifyRole !== 'builder' && notifyRole !== 'owner')) return;
         firebaseState.unsubscribeNotifications = firebaseState.db.collection('notifications')
           .where('targetRole', '==', notifyRole)
           .onSnapshot(function (snapshot) {

@@ -61,6 +61,12 @@ self.addEventListener('notificationclick', function (event) {
       for (var i = 0; i < clientList.length; i++) {
         var client = clientList[i];
         if ('focus' in client) {
+          // Bring the existing portal tab to the page the push points at.
+          if ('navigate' in client) {
+            return client.navigate(targetUrl).then(function (c) {
+              return (c || client).focus();
+            }).catch(function () { return client.focus(); });
+          }
           return client.focus();
         }
       }

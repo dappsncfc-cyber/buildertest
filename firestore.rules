@@ -228,7 +228,7 @@ service cloud.firestore {
              'body', 'createdAtMs', 'createdByUid', 'sent'
            ])
         && request.resource.data.createdByUid == request.auth.uid
-        && request.resource.data.targetRole in ['client', 'builder']
+        && request.resource.data.targetRole in ['client', 'builder', 'owner']
         && request.resource.data.title is string
         && request.resource.data.title.size() <= 300
         && request.resource.data.body is string

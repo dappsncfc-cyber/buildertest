@@ -1675,9 +1675,14 @@
         var statBuilders = document.getElementById('owner-stat-builders');
         var statClients = document.getElementById('owner-stat-clients');
         var statProjects = document.getElementById('owner-stat-projects');
+        // Header stats: builders/clients count everyone selectable
+        // (directory profiles plus role accounts with no profile yet,
+        // deduped, all statuses) so the numbers match the dropdowns;
+        // projects count live (non-archived) projects, matching the
+        // overview grid below.
         if (statBuilders) statBuilders.textContent = String(getSelectableBuilders().length);
-        if (statClients) statClients.textContent = String(profiles.clients.length);
-        if (statProjects) statProjects.textContent = String(Object.keys(projects).length);
+        if (statClients) statClients.textContent = String(getSelectableClients().length);
+        if (statProjects) statProjects.textContent = String(Object.keys(projects).filter(function (k) { return !(projects[k] && projects[k].archived); }).length);
 
         var clientProjBox = document.getElementById('owner-client-projects-checkboxes');
         if (clientProjBox) {
@@ -2085,7 +2090,18 @@
 
       function getSelectableClients() {
         var profiles = OTI.getProfiles();
-        var directory = (profiles.clients || []).slice();
+        var seen = {};
+        var directory = (profiles.clients || []).filter(function (c) {
+          if (!c || !c.id) return false;
+          var key = String(c.id);
+          var emailKey = c.email ? 'email:' + String(c.email).toLowerCase() : '';
+          var uidKey = c.authUid ? 'uid:' + c.authUid : '';
+          if (seen[key] || (emailKey && seen[emailKey]) || (uidKey && seen[uidKey])) return false;
+          seen[key] = true;
+          if (emailKey) seen[emailKey] = true;
+          if (uidKey) seen[uidKey] = true;
+          return true;
+        }).slice();
         var rank = { Active: 0, Pending: 1, Completed: 2 };
         directory.sort(function (a, b) {
           var ra = rank[a.status] !== undefined ? rank[a.status] : 1;
@@ -2467,20 +2483,33 @@
         });
       }
 
+      var ownerUsersUnsubscribe = null;
+
+      // Live listener (not a one-time get): new sign-ups, role changes
+      // and removals update the selectable client/builder lists and the
+      // header counts immediately, without a page refresh. Repeated
+      // calls are no-ops while the listener is already running.
       function loadOwnerUsersList() {
         var container = document.getElementById('owner-users-list');
         if (!container) return;
         if (!firebaseState.db || !firebaseState.user || firebaseState.userRole !== 'owner') {
+          if (ownerUsersUnsubscribe) {
+            ownerUsersUnsubscribe();
+            ownerUsersUnsubscribe = null;
+          }
           container.innerHTML = '<p class="text-xs text-slate-500">Connect Firebase &amp; sign in as Chris (Owner) to manage registered Firebase user roles.</p>';
           return;
         }
+        if (ownerUsersUnsubscribe) return;
         container.innerHTML = '<p class="text-xs text-slate-500">Loading Firebase user accounts...</p>';
-        firebaseState.db.collection('users').get().then(function (snapshot) {
+        ownerUsersUnsubscribe = firebaseState.db.collection('users').onSnapshot(function (snapshot) {
           if (snapshot.empty) {
             ownerClientUsers = [];
             ownerBuilderUsers = [];
             container.innerHTML = '<p class="text-xs text-slate-500">No registered Firebase users yet.</p>';
-            renderProjectBuilderControls();
+            syncClientSelect(document.getElementById('owner-proj-client-select'), '— Custom Client Name Below —');
+            syncQuoteClientDropdown();
+            renderOwnerConsole();
             return;
           }
           var rows = [];
@@ -2527,7 +2556,8 @@
           syncClientSelect(document.getElementById('owner-proj-client-select'), '— Custom Client Name Below —');
           syncQuoteClientDropdown();
           renderOwnerConsole();
-        }).catch(function (err) {
+        }, function (err) {
+          ownerUsersUnsubscribe = null;
           container.innerHTML = '<p class="text-xs text-rose-600">Could not load users: ' + escapeHtml(err.message) + '</p>';
         });
       }

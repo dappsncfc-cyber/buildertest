@@ -406,10 +406,10 @@
             </div>
           </div>
 
-          <!-- 3. Raise a New Priced Variation (Auto-calculates 20% UK VAT) -->
+          <!-- 3. Raise a New Priced Variation (VAT auto-calculated at the project VAT rate) -->
           <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-xs space-y-4">
             <div>
-              <h3 class="font-bold text-base text-slate-900">3. Raise a New Priced Variation (20% UK VAT Auto-Calc)</h3>
+              <h3 id="admin-var-heading" class="font-bold text-base text-slate-900">3. Raise a New Priced Variation (VAT Auto-Calc)</h3>
               <p class="text-xs text-slate-500">Sends a formal scope variation to the homeowner for digital signature &amp; logs a chat notification.</p>
             </div>
 
@@ -426,8 +426,8 @@
               </div>
 
               <div class="bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2 flex items-center justify-between text-xs">
-                <span class="text-slate-500">Live UK VAT Calculation (20%):</span>
-                <span id="admin-var-vat-preview" class="font-bold text-slate-900">Net £0 + VAT £0 = £0 inc. VAT</span>
+                <span id="admin-var-vat-label" class="text-slate-500">Live VAT Calculation:</span>
+                <span id="admin-var-vat-preview" class="font-bold text-slate-900">Net £0 + VAT £0 = £0</span>
               </div>
 
               <div>
@@ -614,7 +614,7 @@
   </div>
 
 
-  <script src="./app-core.js?v=20261224i"></script>
+  <script src="./app-core.js?v=20261224j"></script>
   <script>
   (function () {
     'use strict';
@@ -628,6 +628,32 @@
     var getCurrentProject = OTI.getCurrentProject;
     var getSiteLead = OTI.getSiteLead;
     var getContractTotals = OTI.getContractTotals;
+    var getProjectVatRate = OTI.getProjectVatRate;
+    var vatFromNet = OTI.vatFromNet;
+    var grossFromNet = OTI.grossFromNet;
+    var vatSuffix = OTI.vatSuffix;
+    var vatLabel = OTI.vatLabel;
+
+    function updateBuilderVariationVatPreview() {
+      var proj = getCurrentProject();
+      var rate = getProjectVatRate(proj);
+      var headingEl = document.getElementById('admin-var-heading');
+      if (headingEl) {
+        headingEl.textContent = rate === 0
+          ? '3. Raise a New Priced Variation (No VAT)'
+          : '3. Raise a New Priced Variation (' + rate + '% UK VAT Auto-Calc)';
+      }
+      var labelEl = document.getElementById('admin-var-vat-label');
+      if (labelEl) {
+        labelEl.textContent = rate === 0 ? 'Live Calculation (No VAT):' : 'Live UK VAT Calculation (' + rate + '%):';
+      }
+      var netEl = document.getElementById('admin-var-net');
+      var net = netEl ? (parseFloat(netEl.value) || 0) : 0;
+      var previewEl = document.getElementById('admin-var-vat-preview');
+      if (previewEl) {
+        previewEl.textContent = 'Net ' + formatGBP(net) + ' + VAT ' + formatGBP(vatFromNet(net, rate, true)) + ' = ' + formatGBP(grossFromNet(net, rate, true)) + vatSuffix(rate);
+      }
+    }
     var formatGBP = OTI.formatGBP;
     var getNowTime24 = OTI.getNowTime24;
     var escapeHtml = OTI.escapeHtml;
@@ -720,6 +746,7 @@
 
       document.getElementById('admin-banner-subtitle').textContent =
         'Managing ' + proj.address + ', ' + proj.postcode + ' (' + proj.clientName + ')';
+      updateBuilderVariationVatPreview();
       var stageSelectEl = document.getElementById('admin-stage-select');
       var stageLabelEl = document.getElementById('admin-stage-label-input');
       var projectStages = OTI.getProjectStages(proj);
@@ -899,13 +926,9 @@
             }
           });
 
-          // Admin Variation Net Amount Live 20% VAT Preview
-          document.getElementById('admin-var-net').addEventListener('input', function (e) {
-            var net = parseFloat(e.target.value) || 0;
-            var vat = Math.round(net * 0.2);
-            var gross = Math.round(net + vat);
-            document.getElementById('admin-var-vat-preview').textContent =
-              'Net ' + formatGBP(net) + ' + VAT ' + formatGBP(vat) + ' = ' + formatGBP(gross) + ' inc. VAT';
+          // Admin Variation Net Amount Live VAT Preview (project VAT rate)
+          document.getElementById('admin-var-net').addEventListener('input', function () {
+            updateBuilderVariationVatPreview();
           });
 
           // Client Chat Form Submit
@@ -1003,8 +1026,8 @@
             var desc = document.getElementById('admin-var-desc').value.trim();
             if (!title || isNaN(netAmount)) return;
 
-            var vatAmount = Math.round(netAmount * 0.2);
-            var grossAmount = Math.round(netAmount + vatAmount);
+            var vatAmount = vatFromNet(netAmount, proj, true);
+            var grossAmount = grossFromNet(netAmount, proj, true);
             var code = 'VAR-0' + (proj.variations.length + 1);
 
             var varId = 'var-' + Date.now();
@@ -1038,20 +1061,20 @@
               status: 'Awaiting Client Signature',
               ref: code,
               summary: (desc || title) + ' — Issued by ' + leadName + ' (Olive Tree Interiors) for client review and digital signature.',
-              financials: 'Variation Net: ' + formatGBP(netAmount) + ' • UK VAT (20%): ' + formatGBP(vatAmount) + ' • Total Gross: ' + formatGBP(grossAmount) + ' inc. VAT'
+              financials: 'Variation Net: ' + formatGBP(netAmount) + ' • ' + vatLabel(proj) + ': ' + formatGBP(vatAmount) + ' • Total Gross: ' + formatGBP(grossAmount) + vatSuffix(proj)
             };
             var varDocMessage = {
               id: 'm-' + Date.now(),
               sender: 'builder',
               senderName: leadName,
-              text: 'New sign-off & document issued (' + code + '): "' + title + '" (+' + formatGBP(grossAmount) + ' inc. VAT). Please review and sign in your Sign-Offs or Documents tab.',
+              text: 'New sign-off & document issued (' + code + '): "' + title + '" (+' + formatGBP(grossAmount) + vatSuffix(proj) + '). Please review and sign in your Sign-Offs or Documents tab.',
               time: getNowTime24()
             };
 
             document.getElementById('admin-var-title').value = '';
             document.getElementById('admin-var-net').value = '';
             document.getElementById('admin-var-desc').value = '';
-            document.getElementById('admin-var-vat-preview').textContent = 'Net £0 + VAT £0 = £0 inc. VAT';
+            updateBuilderVariationVatPreview();
 
             savePersistedState(proj.id);
             OTI.addProjectDocument(proj.id, varDocEntry, varDocMessage).then(function (saveRes) {
@@ -1060,7 +1083,7 @@
                 showToast(code + ' document failed to save — please try again.', 'error');
                 return;
               }
-              queueNotification('variation', 'client', 'New Variation ' + code + ' — ' + proj.address, title + ' (+' + formatGBP(grossAmount) + ' inc. VAT)');
+              queueNotification('variation', 'client', 'New Variation ' + code + ' — ' + proj.address, title + ' (+' + formatGBP(grossAmount) + vatSuffix(proj) + ')');
               showToast(code + ' issued to ' + proj.clientName + ' for digital sign-off', 'success');
             });
           });

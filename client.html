@@ -526,7 +526,7 @@
                   <h3 class="font-bold text-base text-slate-900">JCT Stage Payment Schedule</h3>
                   <span id="pay-site-lead-pill" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200"></span>
                 </div>
-                <p class="text-xs text-slate-500 mt-0.5">Milestone-linked stage valuations with 20% UK VAT breakdown and Olive Tree Interiors BACS details.</p>
+                <p id="payments-vat-subtitle" class="text-xs text-slate-500 mt-0.5">Milestone-linked stage valuations with VAT breakdown and Olive Tree Interiors BACS details.</p>
               </div>
               <div id="payments-paid-badge" class="bg-emerald-50 border border-emerald-200 text-emerald-900 px-3.5 py-2 rounded-xl text-xs font-bold shrink-0"></div>
             </div>
@@ -951,7 +951,7 @@
   </div>
 
 
-  <script src="./app-core.js?v=20261224i"></script>
+  <script src="./app-core.js?v=20261224j"></script>
   <script>
   (function () {
     'use strict';
@@ -966,6 +966,12 @@
     var getCurrentProject = OTI.getCurrentProject;
     var getSiteLead = OTI.getSiteLead;
     var getContractTotals = OTI.getContractTotals;
+    var normaliseVatRate = OTI.normaliseVatRate;
+    var getProjectVatRate = OTI.getProjectVatRate;
+    var vatFromNet = OTI.vatFromNet;
+    var grossFromNet = OTI.grossFromNet;
+    var vatSuffix = OTI.vatSuffix;
+    var vatLabel = OTI.vatLabel;
     var formatGBP = OTI.formatGBP;
     var getNowTime24 = OTI.getNowTime24;
     var escapeHtml = OTI.escapeHtml;
@@ -1133,7 +1139,7 @@
 
       document.getElementById('hero-progress-pct').textContent = heroPct + '%';
       document.getElementById('hero-progress-bar').style.width = heroPct + '%';
-      document.getElementById('hero-contract-sum').textContent = formatGBP(totals.totalGross) + ' inc. VAT';
+      document.getElementById('hero-contract-sum').textContent = formatGBP(totals.totalGross) + vatSuffix(proj);
       document.getElementById('hero-handover-text').textContent = 'Target Handover: ' + proj.targetHandover;
 
       updateClientTabBadges(proj);
@@ -1315,7 +1321,7 @@
 
       function renderVariations(proj, totals) {
         document.getElementById('variations-summary-badge').textContent =
-          'Live Contract Sum: ' + formatGBP(totals.totalGross) + ' inc. VAT';
+          'Live Contract Sum: ' + formatGBP(totals.totalGross) + vatSuffix(proj);
 
         var listEl = document.getElementById('variations-list');
         if (!proj.variations.length) {
@@ -1365,8 +1371,8 @@
                   '<p class="text-xs sm:text-sm text-slate-600 leading-relaxed">' + escapeHtml(v.description) + '</p>' +
                 '</div>' +
                 '<div class="bg-slate-50 border border-slate-200 rounded-xl p-3 text-left sm:text-right shrink-0 min-w-[175px]">' +
-                  '<p class="text-[11px] text-slate-500">Net: ' + formatGBP(v.netAmount) + ' + VAT: ' + formatGBP(v.vatAmount) + '</p>' +
-                  '<p class="text-base font-extrabold text-slate-900">+' + formatGBP(v.grossAmount) + ' inc. VAT</p>' +
+                  '<p class="text-[11px] text-slate-500">Net: ' + formatGBP(v.netAmount) + ' + ' + vatLabel(proj) + ': ' + formatGBP(vatFromNet(v.netAmount, proj, true)) + '</p>' +
+                  '<p class="text-base font-extrabold text-slate-900">+' + formatGBP(grossFromNet(v.netAmount, proj, true)) + vatSuffix(proj) + '</p>' +
                 '</div>' +
               '</div>' +
               footerHtml +
@@ -1376,13 +1382,20 @@
       }
 
       function renderPayments(proj) {
+        var payVatRate = getProjectVatRate(proj);
+        var paySubtitleEl = document.getElementById('payments-vat-subtitle');
+        if (paySubtitleEl) {
+          paySubtitleEl.textContent = payVatRate === 0
+            ? 'Milestone-linked stage valuations (No VAT on this project) and Olive Tree Interiors BACS details.'
+            : 'Milestone-linked stage valuations with ' + payVatRate + '% UK VAT breakdown and Olive Tree Interiors BACS details.';
+        }
         var paidGross = proj.payments
           .filter(function (p) { return p.status === 'Paid'; })
-          .reduce(function (s, p) { return s + Number(p.grossAmount || 0); }, 0);
-        var totalGross = proj.payments.reduce(function (s, p) { return s + Number(p.grossAmount || 0); }, 0);
+          .reduce(function (s, p) { return s + grossFromNet(p.netAmount, proj); }, 0);
+        var totalGross = proj.payments.reduce(function (s, p) { return s + grossFromNet(p.netAmount, proj); }, 0);
 
         document.getElementById('payments-paid-badge').textContent =
-          'Paid to Date: ' + formatGBP(paidGross) + ' of ' + formatGBP(totalGross) + ' inc. VAT';
+          'Paid to Date: ' + formatGBP(paidGross) + ' of ' + formatGBP(totalGross) + vatSuffix(proj);
         document.getElementById('bacs-reference-pill').textContent = 'Ref: ' + proj.ref;
 
         var listEl = document.getElementById('payments-list');
@@ -1408,10 +1421,10 @@
                   '<span class="text-xs text-slate-400">Milestone Date: ' + escapeHtml(pay.dueDate) + '</span>' +
                 '</div>' +
                 '<h4 class="font-bold text-sm text-slate-900">' + escapeHtml(pay.stage) + '</h4>' +
-                '<p class="text-xs text-slate-500">Net: ' + formatGBP(pay.netAmount) + ' • UK VAT @ 20%: ' + formatGBP(pay.grossAmount - pay.netAmount) + '</p>' +
+                '<p class="text-xs text-slate-500">Net: ' + formatGBP(pay.netAmount) + ' • ' + vatLabel(proj) + ': ' + formatGBP(vatFromNet(pay.netAmount, proj)) + '</p>' +
               '</div>' +
               '<div class="flex items-center justify-between sm:justify-end gap-3 shrink-0">' +
-                '<span class="text-base font-extrabold text-slate-900">' + formatGBP(pay.grossAmount) + '</span>' +
+                '<span class="text-base font-extrabold text-slate-900">' + formatGBP(grossFromNet(pay.netAmount, proj)) + '</span>' +
                 actionBtn +
               '</div>' +
             '</div>'
@@ -1642,7 +1655,7 @@
         document.getElementById('sign-modal-var-code').textContent = variation.code + ' • Issued ' + variation.raisedDate;
         document.getElementById('sign-modal-var-title').textContent = variation.title;
         document.getElementById('sign-modal-var-amount').textContent =
-          'Additional Cost: +' + formatGBP(variation.grossAmount) + ' inc. VAT (Net ' + formatGBP(variation.netAmount) + ' + VAT ' + formatGBP(variation.vatAmount) + ')';
+          'Additional Cost: +' + formatGBP(grossFromNet(variation.netAmount, proj, true)) + vatSuffix(proj) + ' (Net ' + formatGBP(variation.netAmount) + ' + ' + vatLabel(proj) + ' ' + formatGBP(vatFromNet(variation.netAmount, proj, true)) + ')';
         document.getElementById('sign-modal-name-input').value = proj.clientName;
         initSignaturePad();
         clearSignatureCanvas();
@@ -1791,6 +1804,8 @@
             var sigDataUrl = canvas ? canvas.toDataURL('image/png') : '';
 
             var timeStr = getNowTime24();
+            variation.vatAmount = vatFromNet(variation.netAmount, proj, true);
+            variation.grossAmount = grossFromNet(variation.netAmount, proj, true);
             variation.status = 'Approved';
             variation.signedBy = signerName;
             variation.signedAt = 'Today, ' + timeStr;
@@ -1818,7 +1833,7 @@
               id: 'm-' + Date.now(),
               sender: 'client',
               senderName: signerName,
-              text: '✓ DIGITAL SIGN-OFF RECEIPT: Approved ' + variation.code + ' ("' + variation.title + '") for +' + formatGBP(variation.grossAmount) + ' inc. VAT.',
+              text: '✓ DIGITAL SIGN-OFF RECEIPT: Approved ' + variation.code + ' ("' + variation.title + '") for +' + formatGBP(variation.grossAmount) + vatSuffix(proj) + '.',
               time: timeStr
             });
 
@@ -1895,6 +1910,8 @@
         var payItem = payIdx >= 0 ? payList[payIdx] : null;
         if (payItem && payItem.status !== 'Paid') {
           var bacsTime = getNowTime24();
+          payItem.vatAmount = vatFromNet(payItem.netAmount, projBacs);
+          payItem.grossAmount = grossFromNet(payItem.netAmount, projBacs);
           payItem.status = 'Paid';
           payItem.paidAt = 'Today, ' + bacsTime;
           if (typeof OTI.getStageForPayment === 'function') {
@@ -1908,7 +1925,7 @@
             id: 'm-' + Date.now(),
             sender: 'client',
             senderName: projBacs.clientName,
-            text: '✓ BACS PAYMENT SENT: Confirmed ' + formatGBP(payItem.grossAmount || 0) + ' inc. VAT for "' + payItem.stage + '" (Ref: ' + (payItem.ref || 'BACS') + ').',
+            text: '✓ BACS PAYMENT SENT: Confirmed ' + formatGBP(payItem.grossAmount || 0) + vatSuffix(projBacs) + ' for "' + payItem.stage + '" (Ref: ' + (payItem.ref || 'BACS') + ').',
             time: bacsTime
           });
           savePersistedState(projBacs.id);
@@ -2092,7 +2109,7 @@
               (isSigned ? '<p class="text-[11px] font-semibold text-emerald-700">Digitally signed by ' + escapeHtml(q.signedBy || q.clientName) + (q.signedAt ? ' on ' + escapeHtml(q.signedAt) : '') + '</p>' : '') +
             '</div>' +
             '<div class="flex flex-col sm:items-end gap-2 shrink-0">' +
-              '<p class="text-base font-extrabold font-mono text-slate-900">' + formatGBP(q.grandTotal || 0) + ' <span class="text-xs font-normal text-slate-500">inc. VAT</span></p>' +
+              '<p class="text-base font-extrabold font-mono text-slate-900">' + formatGBP(q.grandTotal || 0) + ' <span class="text-xs font-normal text-slate-500">' + vatSuffix(normaliseVatRate(q.vatRate, 0)).trim() + '</span></p>' +
               '<button type="button" data-action="open-client-quote" data-quote-id="' + escapeHtml(q.id) + '" class="px-4 py-2 rounded-xl ' + (isSigned ? 'bg-slate-900 hover:bg-slate-800 text-amber-400' : 'bg-emerald-600 hover:bg-emerald-700 text-white') + ' text-xs font-bold transition-colors">' +
                 (isSigned ? '📄 View / Print Signed PDF' : '✍️ Review &amp; Digitally Sign') +
               '</button>' +

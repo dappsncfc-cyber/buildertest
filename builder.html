@@ -253,7 +253,7 @@
             </span>
           </div>
           <p class="text-xs text-slate-500 mt-0.5">
-            Registered in England &amp; Wales • North Norfolk, UK
+            Registered in England &amp; Wales
           </p>
         </div>
       </div>
@@ -448,19 +448,18 @@
           <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-xs space-y-4">
             <div>
               <h3 class="font-bold text-base text-slate-900">4. Publish Document / Certificate to Client Vault</h3>
-              <p class="text-xs text-slate-500">Issue Building Control sign-off notices, NICEIC/Gas Safe certificates, or interim valuations.</p>
+              <p class="text-xs text-slate-500">Issue NICEIC/Gas Safe certificates or interim valuations.</p>
             </div>
 
             <form id="admin-doc-form" class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
               <div class="sm:col-span-7">
                 <label for="admin-doc-title" class="block text-xs font-semibold text-slate-700 mb-1">Document Filename (.pdf)</label>
-                <input id="admin-doc-title" type="text" placeholder="e.g. NNDC_Pre_Plaster_Inspection_Certificate.pdf" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:border-amber-500" required />
+                <input id="admin-doc-title" type="text" placeholder="e.g. Electrical_Installation_Certificate.pdf" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:border-amber-500" required />
               </div>
               <div class="sm:col-span-5">
                 <label for="admin-doc-category" class="block text-xs font-semibold text-slate-700 mb-1">Vault Category</label>
                 <select id="admin-doc-category" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm">
                   <option value="Contracts">Contracts</option>
-                  <option value="Building Control">Building Control</option>
                   <option value="Structural">Structural</option>
                   <option value="Valuations & Invoices">Valuations &amp; Invoices</option>
                   <option value="Certificates" selected>Certificates</option>
@@ -541,7 +540,7 @@
   <footer class="bg-white border-t border-slate-200 mt-10">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
       <span>&copy; 2026 Olive Tree Interiors • Registered in England &amp; Wales</span>
-      <span>North Norfolk Residential Construction Portal</span>
+      <span>Residential Construction Portal</span>
     </div>
   </footer>
 
@@ -1162,7 +1161,7 @@
                 fileUrl: fileUrl || '',
                 storagePath: storagePath || '',
                 summary: 'Published by ' + leadInfo.name + ' (' + leadInfo.title + ', Olive Tree Interiors) for ' + proj.address + ', ' + proj.postcode + '.',
-                financials: 'Contract Ref: ' + proj.ref + ' • NNDC Building Control Compliant'
+                financials: 'Contract Ref: ' + proj.ref
               });
 
               if (!Array.isArray(proj.messages)) proj.messages = [];

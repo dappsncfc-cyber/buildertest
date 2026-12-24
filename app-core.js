@@ -59,7 +59,7 @@
           '<rect width="800" height="500" fill="#0F172A"/>' +
           '<rect x="24" y="24" width="752" height="452" rx="16" fill="#1E293B" stroke="#D97706" stroke-width="2"/>' +
           '<text x="400" y="235" fill="#F8FAFC" font-family="sans-serif" font-size="22" font-weight="bold" text-anchor="middle">OLIVE TREE INTERIORS</text>' +
-          '<text x="400" y="270" fill="#FBBF24" font-family="sans-serif" font-size="14" text-anchor="middle">North Norfolk Site Progress Photograph</text>' +
+          '<text x="400" y="270" fill="#FBBF24" font-family="sans-serif" font-size="14" text-anchor="middle">Site Progress Photograph</text>' +
         '</svg>'
       );
 
@@ -77,7 +77,7 @@
       var PHOTO_PRESETS = [];
 
       var SITE_LEAD_AUTO_REPLIES = [
-        'Thanks for the message! North Norfolk District Council Building Control are booked in for Thursday at 09:30—I will upload the sign-off certificate straight after.',
+        'Thanks for the message! I will upload the latest site photos and an update straight after.',
         'All noted on our site log. I have confirmed the measurements with our lead sparky and carpenter on site this morning.',
         'Cheers! I will snap a couple more progress photos before we lock up the site at 16:30 today.'
       ];
@@ -1416,7 +1416,7 @@
           '<div style="display: flex; flex-direction: column; align-items: center; text-align: center; margin-bottom: 18px; padding-bottom: 12px; border-bottom: 2px solid #232D1E; box-shadow: 0 3px 0 0 #fff, 0 4.5px 0 0 #C5A059;">' +
             '<img src="' + QUOTE_LOGO_URI + '" alt="Olive Tree Interiors Logo" style="width: 56px; height: 56px; border-radius: 9999px; object-fit: cover; border: 2px solid #C5A059; margin-bottom: 8px; background: #fff;" />' +
             '<h1 style="font-family: Georgia, \'Times New Roman\', serif; font-size: 26px; font-weight: 600; letter-spacing: 0.08em; color: #232D1E; margin: 0;">OLIVE TREE INTERIORS</h1>' +
-            '<p style="font-family: Inter, system-ui, sans-serif; font-size: 9.5px; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: #8A6D3B; margin: 4px 0 0 0;">Bespoke Residential Construction &amp; Interiors &bull; North Norfolk</p>' +
+            '<p style="font-family: Inter, system-ui, sans-serif; font-size: 9.5px; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: #8A6D3B; margin: 4px 0 0 0;">Bespoke Residential Construction &amp; Interiors</p>' +
           '</div>';
 
         var pageWatermarkHtml =

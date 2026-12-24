@@ -251,10 +251,10 @@
       <!-- Left Row: DB Status + Project Selector + Mobile Quick Buttons -->
       <div class="flex items-center justify-between gap-2 w-full lg:w-auto min-w-0 flex-1">
         <div class="flex items-center gap-2.5 min-w-0 flex-1">
-          <button id="db-status-pill" type="button" data-action="open-firebase-modal" title="Configure Firebase Firestore connection" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-500/20 text-amber-400 border border-amber-500/30 hover:bg-amber-500/30 tracking-wider uppercase transition-colors cursor-pointer shrink-0 whitespace-nowrap">
+          <span id="db-status-pill" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-500/20 text-amber-400 border border-amber-500/30 tracking-wider uppercase shrink-0 whitespace-nowrap">
             <span id="db-status-dot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse shrink-0"></span>
-            <span id="db-status-text" class="hidden sm:inline whitespace-nowrap">Setup Required</span>
-          </button>
+            <span id="db-status-text" class="hidden sm:inline whitespace-nowrap">Connecting</span>
+          </span>
 
           <div class="flex items-center gap-2 min-w-0 flex-1 sm:flex-initial">
             <label for="project-selector" class="text-xs text-slate-400 hidden sm:inline font-medium shrink-0">Project:</label>
@@ -882,71 +882,6 @@
     </div>
   </div>
 
-  <!-- =====================================================================
-       MODAL 4: FIREBASE FIRESTORE SETUP & CONNECTION
-       ===================================================================== -->
-  <div id="firebase-modal" class="fixed inset-0 z-50 hidden bg-slate-950/85 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-xl w-full overflow-hidden shadow-2xl">
-      <div class="bg-slate-900 text-white px-5 py-4 flex items-center justify-between">
-        <div>
-          <h4 class="font-bold text-sm sm:text-base">Firebase Cloud Firestore Connection</h4>
-          <p class="text-xs text-slate-400">Real-time database sync for Olive Tree Interiors Portal</p>
-        </div>
-        <button type="button" data-action="close-firebase-modal" class="text-slate-300 hover:text-white text-sm font-bold px-2 py-1">
-          &times;
-        </button>
-      </div>
-
-      <form id="firebase-config-form" class="p-5 sm:p-6 space-y-4">
-        <div id="firebase-modal-status-banner" class="rounded-xl p-3.5 border text-xs font-medium bg-amber-50 border-amber-200 text-amber-900">
-          Currently running in <strong>Local Demo Mode</strong> (browser localStorage). Paste your Firebase web app config below to enable live Cloud Firestore sync &amp; Authentication.
-        </div>
-
-        <div>
-          <label for="firebase-config-input" class="block text-xs font-semibold text-slate-700 mb-1.5">
-            Paste your <code class="bg-slate-100 px-1 py-0.5 rounded">firebaseConfig</code> (JSON or JS snippet from Firebase Console):
-          </label>
-          <textarea id="firebase-config-input" rows="7" placeholder='{
-  "apiKey": "AIzaSy...",
-  "authDomain": "your-project.firebaseapp.com",
-  "projectId": "your-project",
-  "storageBucket": "your-project.appspot.com",
-  "messagingSenderId": "123456789",
-  "appId": "1:123456789:web:abcdef"
-}' class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-xs font-mono text-slate-900 focus:outline-none focus:border-amber-500"></textarea>
-          <p class="text-[11px] text-slate-500 mt-1.5">
-            Saved in your browser for instant testing. For production hosting, you can also paste this into <code class="bg-slate-100 px-1 rounded">DEFAULT_FIREBASE_CONFIG</code> in <code class="bg-slate-100 px-1 rounded">index.html</code>.
-          </p>
-        </div>
-
-        <div>
-          <label for="firebase-vapid-input" class="block text-xs font-semibold text-slate-700 mb-1">
-            Web Push VAPID Key <span class="text-slate-400 font-normal">(optional, for phone push notifications)</span>:
-          </label>
-          <input id="firebase-vapid-input" type="text" placeholder="BKagOny0KF_2pCJQ3m..." class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2 text-xs font-mono text-slate-900 focus:outline-none focus:border-amber-500" />
-        </div>
-
-        <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
-          <div class="flex items-center gap-2">
-            <button type="button" data-action="seed-firestore" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-800 transition-colors">
-              Initialise Workspace
-            </button>
-            <button type="button" data-action="clear-firebase-config" class="px-3 py-2 rounded-xl border border-rose-200 text-xs font-semibold text-rose-700 hover:bg-rose-50 transition-colors">
-              Disconnect
-            </button>
-          </div>
-          <div class="flex items-center gap-2">
-            <button type="button" data-action="close-firebase-modal" class="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50">
-              Close
-            </button>
-            <button type="submit" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold shadow-xs">
-              Save &amp; Connect
-            </button>
-          </div>
-        </div>
-      </form>
-    </div>
-  </div>
 
   <!-- =====================================================================
        MODAL 5: FIREBASE AUTHENTICATION (CLIENT & BUILDER SIGN-IN)
@@ -965,10 +900,7 @@
 
       <div class="p-5 sm:p-6 space-y-4">
         <div id="auth-not-configured-notice" class="hidden rounded-xl p-3.5 bg-amber-50 border border-amber-200 text-xs text-amber-900 space-y-2">
-          <p><strong>Firebase is not connected yet.</strong> Connect your Firebase project first to enable Email/Password and Google Sign-In.</p>
-          <button type="button" data-action="open-firebase-from-auth" class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-semibold text-xs">
-            Open Firebase Setup
-          </button>
+          <p><strong>Sign-in is temporarily unavailable.</strong> Please try again in a moment.</p>
         </div>
 
         <div id="auth-form-container" class="space-y-4">
@@ -1023,7 +955,7 @@
   </div>
 
 
-  <script src="./app-core.js?v=20261224a"></script>
+  <script src="./app-core.js?v=20261224b"></script>
   <script>
   (function () {
     'use strict';

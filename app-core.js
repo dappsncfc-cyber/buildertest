@@ -1284,15 +1284,42 @@
         if (!token) return Promise.resolve({ saved: false, error: 'no token' });
         if (!firebaseState.db) return Promise.resolve({ saved: false, error: 'database not connected' });
         if (!firebaseState.user) return Promise.resolve({ saved: false, error: 'not signed in' });
-        var tokenDocId = token.slice(-24);
-        return firebaseState.db.collection('users').doc(firebaseState.user.uid)
-          .collection('fcmTokens').doc(tokenDocId).set({
+        // One token doc per DEVICE (stable localStorage id), overwritten
+        // on re-register. Previously the doc id came from the token
+        // itself, so every new token left the old one in Firestore and
+        // the function kept sending to dead tokens.
+        var deviceId = null;
+        try {
+          deviceId = window.localStorage.getItem('oti_device_id_v1');
+          if (!deviceId) {
+            deviceId = 'dev-' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+            window.localStorage.setItem('oti_device_id_v1', deviceId);
+          }
+        } catch (e) { deviceId = 'dev-' + token.slice(-16); }
+        var tokensCol = firebaseState.db.collection('users').doc(firebaseState.user.uid)
+          .collection('fcmTokens');
+        return tokensCol.doc(deviceId).set({
             token: token,
+            deviceId: deviceId,
             role: firebaseState.userRole || appState.role || 'client',
             platform: navigator.userAgent.slice(0, 120),
             vapidFingerprint: vapidFingerprint(),
             updatedAt: new Date().toISOString()
           }, { merge: true }).then(function () {
+            // Clean legacy token docs for this same browser (same UA, no
+            // deviceId) so stale VAPID-era tokens stop being sent to.
+            return tokensCol.get().then(function (snap) {
+              var deletions = [];
+              snap.forEach(function (d) {
+                var td = d.data() || {};
+                if (d.id !== deviceId && !td.deviceId &&
+                    td.platform === navigator.userAgent.slice(0, 120)) {
+                  deletions.push(d.ref.delete().catch(function () {}));
+                }
+              });
+              return Promise.all(deletions);
+            }).catch(function () {});
+          }).then(function () {
             firebaseState.fcmTokenSaved = true;
             try { window.localStorage.setItem(VAPID_FINGERPRINT_KEY, vapidFingerprint()); } catch (e) {}
             updateNotificationBtnUI();

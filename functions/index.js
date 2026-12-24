@@ -18,8 +18,17 @@ exports.sendPortalPushNotification = onDocumentCreated('notifications/{notificat
 
   const data = snap.data();
   const targetRole = data.targetRole || 'client';
-  const title = data.title || 'Olive Tree Interiors Update';
-  const body = data.body || 'You have a new update in your project portal.';
+  // FCM web push payloads are capped at 4096 bytes total. queueNotification
+  // allows title 300 + body 2000 chars, which with multi-byte characters
+  // and headers can exceed that and fail the ENTIRE multicast with
+  // messaging/invalid-argument — nobody gets the alert. Truncate hard.
+  const truncateBytes = (str, max) => {
+    let out = String(str || '');
+    while (Buffer.byteLength(out, 'utf8') > max) out = out.slice(0, -1);
+    return out;
+  };
+  const title = truncateBytes(data.title || 'Olive Tree Interiors Update', 120);
+  const body = truncateBytes(data.body || 'You have a new update in your project portal.', 500);
   const projectId = data.projectId || '';
   const createdByUid = data.createdByUid || '';
 
@@ -61,7 +70,21 @@ exports.sendPortalPushNotification = onDocumentCreated('notifications/{notificat
     });
   }
 
+  // Exclude the sender's own device tokens too, not just their uid: the
+  // same phone is often signed in under two accounts (owner + client
+  // test), and uid-only exclusion still pushed to that device.
+  const senderTokens = new Set();
+  if (createdByUid && createdByUid !== 'anonymous') {
+    const senderTokensSnap = await db.collection('users').doc(createdByUid)
+      .collection('fcmTokens').get().catch(() => null);
+    if (senderTokensSnap) senderTokensSnap.forEach((t) => {
+      const td = t.data(); if (td && td.token) senderTokens.add(td.token);
+    });
+  }
+
   const seenTokens = new Set();
+  const staleCleanup = [];
+  const STALE_MS = 90 * 24 * 60 * 60 * 1000;
   // Group tokens by recipient role so each person lands on their own
   // portal page (previously the owner copy of a client alert opened
   // client.html).
@@ -69,13 +92,29 @@ exports.sendPortalPushNotification = onDocumentCreated('notifications/{notificat
   for (const [uid, userDoc] of recipientDocs.entries()) {
     const role = userDoc.data().role || targetRole;
     const tokensSnap = await userDoc.ref.collection('fcmTokens').get();
+    // Token docs accumulate: every forced re-register (new VAPID key,
+    // Alerts tap) wrote a NEW doc and old tokens were never deleted, so
+    // we sent to dead tokens forever and successCount looked healthy
+    // while the live phone got nothing. Prune >90d, send newest 5/user.
+    const entries = [];
     tokensSnap.forEach((tDoc) => {
       const tData = tDoc.data();
-      if (tData && tData.token && !seenTokens.has(tData.token)) {
-        seenTokens.add(tData.token);
-        if (!tokensByRole.has(role)) tokensByRole.set(role, []);
-        tokensByRole.get(role).push({ token: tData.token, ref: tDoc.ref });
+      if (!tData || !tData.token) return;
+      const updatedMs = tData.updatedAt && tData.updatedAt.toMillis
+        ? tData.updatedAt.toMillis()
+        : Date.parse(tData.updatedAt || '') || 0;
+      if (updatedMs && Date.now() - updatedMs > STALE_MS) {
+        staleCleanup.push(tDoc.ref.delete().catch(() => {}));
+        return;
       }
+      entries.push({ token: tData.token, ref: tDoc.ref, updatedMs });
+    });
+    entries.sort((a, b) => b.updatedMs - a.updatedMs);
+    entries.slice(0, 5).forEach((entry) => {
+      if (seenTokens.has(entry.token) || senderTokens.has(entry.token)) return;
+      seenTokens.add(entry.token);
+      if (!tokensByRole.has(role)) tokensByRole.set(role, []);
+      tokensByRole.get(role).push(entry);
     });
   }
 
@@ -125,22 +164,27 @@ exports.sendPortalPushNotification = onDocumentCreated('notifications/{notificat
     response.responses.forEach((res, idx) => {
       if (!res.success && res.error) {
         errorCodes.push(res.error.code || 'unknown');
-        if (
-          res.error.code === 'messaging/registration-token-not-registered' ||
-          res.error.code === 'messaging/invalid-registration-token'
-        ) {
+        if ([
+          'messaging/registration-token-not-registered',
+          'messaging/invalid-registration-token',
+          'messaging/invalid-argument',
+          'messaging/sender-id-mismatch',
+          'messaging/third-party-auth-error'
+        ].includes(res.error.code)) {
           cleanupPromises.push(entries[idx].ref.delete());
         }
       }
     });
   }
-  await Promise.all(cleanupPromises);
+  await Promise.all([...cleanupPromises, ...staleCleanup]);
 
   await snap.ref.update({
     sent: successCount > 0,
     status: failureCount === 0 ? 'sent' : (successCount > 0 ? 'partial' : 'failed'),
     successCount,
     failureCount,
+    tokenCount: totalTokens,
+    recipientCount: recipientDocs.size,
     errorCodes: [...new Set(errorCodes)],
     sentAt: admin.firestore.FieldValue.serverTimestamp()
   });

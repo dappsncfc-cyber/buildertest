@@ -2,10 +2,9 @@
   'use strict';
 
       var STORAGE_KEY = 'whb_client_portal_mvp_v2';
-      var FIREBASE_CONFIG_KEY = 'whb_firebase_config_v1';
 
-      // Replace these placeholder values with your Firebase Web App config for production,
-      // or paste your config directly in the "Firebase" Setup modal in the portal UI.
+      // Built-in Firebase Web App config. There is no in-portal setup:
+      // this is the only config the portals will use.
       var DEFAULT_FIREBASE_CONFIG = {
         apiKey: 'AIzaSyAQv6vTgN1gI1yNMFmFzuUIiSQrPrgE7Q8',
         authDomain: 'olivetreeinteriors-e7d23.firebaseapp.com',
@@ -16,7 +15,6 @@
         measurementId: 'G-XK2TPC7Z5P'
       };
 
-      var FIREBASE_VAPID_KEY_STORAGE = 'whb_firebase_vapid_v1';
       // Firebase Web Push VAPID *public* key (Project settings > Cloud
       // Messaging > Web Push certificates). Public by design: it identifies
       // the app server to the push service and is safe in client code.
@@ -323,70 +321,29 @@
       }
 
       function getActiveFirebaseConfig() {
-        try {
-          var raw = window.localStorage.getItem(FIREBASE_CONFIG_KEY);
-          if (raw) {
-            var parsed = JSON.parse(raw);
-            if (isValidFirebaseConfig(parsed)) return parsed;
-          }
-        } catch (err) {}
+        // Built-in config only: a config saved by the old setup modal in
+        // a browser must never silently point a portal at another project.
         return isValidFirebaseConfig(DEFAULT_FIREBASE_CONFIG) ? DEFAULT_FIREBASE_CONFIG : null;
-      }
-
-      function parseFirebaseConfigInput(rawText) {
-        var text = String(rawText || '').trim();
-        if (!text) return null;
-        try {
-          return JSON.parse(text);
-        } catch (e) {
-          // Support pasting JS snippet like: const firebaseConfig = { apiKey: "...", ... };
-          var startIdx = text.indexOf('{');
-          var endIdx = text.lastIndexOf('}');
-          if (startIdx === -1 || endIdx === -1) return null;
-          var objBody = text.slice(startIdx, endIdx + 1);
-          var extracted = {};
-          var keys = ['apiKey', 'authDomain', 'projectId', 'storageBucket', 'messagingSenderId', 'appId', 'measurementId', 'databaseURL'];
-          keys.forEach(function (k) {
-            var re = new RegExp('["\']?' + k + '["\']?\\s*:\\s*["\']([^"\']+)["\']');
-            var m = objBody.match(re);
-            if (m && m[1]) extracted[k] = m[1].trim();
-          });
-          return isValidFirebaseConfig(extracted) ? extracted : null;
-        }
       }
 
       function updateDbStatusUI(status, label) {
         var pill = document.getElementById('db-status-pill');
         var dot = document.getElementById('db-status-dot');
         var text = document.getElementById('db-status-text');
-        var banner = document.getElementById('firebase-modal-status-banner');
         if (!pill || !dot || !text) return;
 
         if (status === 'live') {
-          pill.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 hover:bg-emerald-500/30 tracking-wider uppercase transition-colors cursor-pointer';
+          pill.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 tracking-wider uppercase';
           dot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse';
           text.textContent = label || 'Firestore Live';
-          if (banner) {
-            banner.className = 'rounded-xl p-3.5 border text-xs font-medium bg-emerald-50 border-emerald-200 text-emerald-900';
-            var activeCfg = getActiveFirebaseConfig();
-            banner.innerHTML = 'Connected to Cloud Firestore project <strong>' + escapeHtml(activeCfg ? activeCfg.projectId : '') + '</strong>. Real-time sync is active.';
-          }
         } else if (status === 'auth-required') {
-          pill.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-sky-500/20 text-sky-400 border border-sky-500/30 hover:bg-sky-500/30 tracking-wider uppercase transition-colors cursor-pointer';
+          pill.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-sky-500/20 text-sky-400 border border-sky-500/30 tracking-wider uppercase';
           dot.className = 'w-2 h-2 rounded-full bg-sky-400';
           text.textContent = label || 'Sign In to Sync';
-          if (banner) {
-            banner.className = 'rounded-xl p-3.5 border text-xs font-medium bg-sky-50 border-sky-200 text-sky-900';
-            banner.innerHTML = 'Firebase is configured. <strong>Sign In</strong> to sync live project updates with Cloud Firestore.';
-          }
         } else {
-          pill.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-500/20 text-amber-400 border border-amber-500/30 hover:bg-amber-500/30 tracking-wider uppercase transition-colors cursor-pointer';
+          pill.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-500/20 text-amber-400 border border-amber-500/30 tracking-wider uppercase';
           dot.className = 'w-2 h-2 rounded-full bg-amber-400 animate-pulse';
           text.textContent = label || 'Local Demo';
-          if (banner) {
-            banner.className = 'rounded-xl p-3.5 border text-xs font-medium bg-amber-50 border-amber-200 text-amber-900';
-            banner.innerHTML = 'Currently running in <strong>Local Demo Mode</strong> (browser localStorage). Paste your Firebase web app config below to enable live Cloud Firestore sync &amp; Authentication.';
-          }
         }
       }
 
@@ -618,7 +575,7 @@
           if (err && err.code === 'permission-denied') {
             updateDbStatusUI('auth-required', 'Sign In to Sync');
           } else {
-            updateDbStatusUI('local', 'Setup Required');
+            updateDbStatusUI('local', 'Offline');
           }
         }
 
@@ -812,7 +769,7 @@
         if (!cfg || typeof window.firebase === 'undefined') {
           firebaseState.configured = false;
           firebaseState.connected = false;
-          updateDbStatusUI('local', 'Setup Required');
+          updateDbStatusUI('local', 'Offline');
           updateAuthUI();
           return;
         }
@@ -894,7 +851,7 @@
           console.error('Firebase init error:', err);
           firebaseState.configured = false;
           firebaseState.connected = false;
-          updateDbStatusUI('local', 'Setup Required');
+          updateDbStatusUI('local', 'Offline');
           showToast('Firebase config error: ' + err.message, 'info');
         }
       }
@@ -903,14 +860,9 @@
       // PWA & MOBILE PUSH NOTIFICATIONS (FCM + WEB NOTIFICATIONS)
       // =====================================================================
       function getActiveVapidKey() {
-        // The built-in key wins so a stale key saved in an old browser
-        // session can never silently break push on that device.
-        if (DEFAULT_VAPID_KEY) return DEFAULT_VAPID_KEY;
-        try {
-          var stored = window.localStorage.getItem(FIREBASE_VAPID_KEY_STORAGE);
-          if (stored && stored.trim()) return stored.trim();
-        } catch (err) {}
-        return '';
+        // Built-in key only: a stale key saved by the old setup modal in
+        // a browser must never silently break push on that device.
+        return DEFAULT_VAPID_KEY || '';
       }
 
       function updateNotificationBtnUI() {
@@ -1713,30 +1665,6 @@
       });
     }
 
-    var fbForm = document.getElementById('firebase-config-form');
-    if (fbForm) {
-      fbForm.addEventListener('submit', function (e) {
-        e.preventDefault();
-        var rawInput = document.getElementById('firebase-config-input').value;
-        var vapidInput = document.getElementById('firebase-vapid-input').value.trim();
-        var parsed = parseFirebaseConfigInput(rawInput);
-        if (!parsed) {
-          showToast('Invalid Firebase config. Please paste valid JSON or JS firebaseConfig.', 'info');
-          return;
-        }
-        try {
-          window.localStorage.setItem(FIREBASE_CONFIG_KEY, JSON.stringify(parsed));
-          if (vapidInput) {
-            window.localStorage.setItem(FIREBASE_VAPID_KEY_STORAGE, vapidInput);
-          } else {
-            window.localStorage.removeItem(FIREBASE_VAPID_KEY_STORAGE);
-          }
-        } catch (err) {}
-        document.getElementById('firebase-modal').classList.add('hidden');
-        initFirebaseIfConfigured();
-        showToast('Firebase config saved! Connecting to ' + parsed.projectId + '...', 'success');
-      });
-    }
 
     var authForm = document.getElementById('auth-email-form');
     if (authForm) {
@@ -1780,7 +1708,6 @@
     document.addEventListener('click', function (e) {
       var trigger = e.target.closest('[data-action]');
       if (!trigger) {
-        if (e.target.id === 'firebase-modal') document.getElementById('firebase-modal').classList.add('hidden');
         if (e.target.id === 'auth-modal') document.getElementById('auth-modal').classList.add('hidden');
         return;
       }
@@ -1801,27 +1728,6 @@
         showToast((isNowDark ? 'Dark' : 'Light') + ' mode enabled', 'info');
       } else if (action === 'enable-notifications') {
         enablePhoneNotifications();
-      } else if (action === 'open-firebase-modal') {
-        var activeCfg = getActiveFirebaseConfig();
-        if (activeCfg) document.getElementById('firebase-config-input').value = JSON.stringify(activeCfg, null, 2);
-        document.getElementById('firebase-vapid-input').value = getActiveVapidKey();
-        document.getElementById('firebase-modal').classList.remove('hidden');
-      } else if (action === 'close-firebase-modal') {
-        document.getElementById('firebase-modal').classList.add('hidden');
-      } else if (action === 'seed-firestore') {
-        seedProjectsToFirestore(true);
-      } else if (action === 'clear-firebase-config') {
-        try { window.localStorage.removeItem(FIREBASE_CONFIG_KEY); } catch (err) {}
-        if (firebaseState.unsubscribeProjects) { firebaseState.unsubscribeProjects(); firebaseState.unsubscribeProjects = null; }
-        firebaseState.configured = false;
-        firebaseState.connected = false;
-        firebaseState.user = null;
-        firebaseState.userRole = null;
-        updateDbStatusUI('local', 'Setup Required');
-        updateAuthUI();
-        document.getElementById('firebase-config-input').value = '';
-        document.getElementById('firebase-modal').classList.add('hidden');
-        showToast('Disconnected from Firebase — using Local Demo Mode', 'info');
       } else if (action === 'open-auth-modal') {
         var notCfg = document.getElementById('auth-not-configured-notice');
         var formBox = document.getElementById('auth-form-container');
@@ -1831,9 +1737,6 @@
         document.getElementById('auth-modal').classList.remove('hidden');
       } else if (action === 'close-auth-modal') {
         document.getElementById('auth-modal').classList.add('hidden');
-      } else if (action === 'open-firebase-from-auth') {
-        document.getElementById('auth-modal').classList.add('hidden');
-        document.getElementById('firebase-modal').classList.remove('hidden');
       } else if (action === 'switch-auth-mode') {
         firebaseState.authMode = trigger.dataset.mode === 'signup' ? 'signup' : 'signin';
         var isSignup = firebaseState.authMode === 'signup';

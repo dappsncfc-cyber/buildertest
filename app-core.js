@@ -52,6 +52,29 @@
         };
       }
 
+      // Directory data may be missing one of the arrays (older docs,
+      // partial writes) or contain entries without an id. Normalise
+      // instead of discarding the whole directory: discarding it left
+      // the owner's client selector empty even though clients existed.
+      function normaliseProfiles(data) {
+        var out = getDefaultProfiles();
+        if (!data || typeof data !== 'object') return out;
+        ['builders', 'clients'].forEach(function (kind) {
+          var list = Array.isArray(data[kind]) ? data[kind] : [];
+          out[kind] = list.filter(function (p) { return p && typeof p === 'object'; }).map(function (p, idx) {
+            var copy = Object.assign({}, p);
+            if (!copy.id) {
+              var seed = String(copy.email || copy.name || (kind + '-' + idx)).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+              copy.id = (kind === 'clients' ? 'cli-' : 'bld-') + (seed || idx);
+            }
+            if (!copy.name) copy.name = copy.email || 'Unnamed';
+            if (!copy.status) copy.status = 'Active';
+            return copy;
+          });
+        });
+        return out;
+      }
+
       var profiles = getDefaultProfiles();
 
       // Crisp inline SVG fallback so no broken image icon can ever appear
@@ -161,10 +184,7 @@
         try {
           var raw = window.localStorage.getItem(PROFILES_STORAGE_KEY);
           if (raw) {
-            var parsed = JSON.parse(raw);
-            if (parsed && Array.isArray(parsed.builders) && Array.isArray(parsed.clients)) {
-              profiles = parsed;
-            }
+            profiles = normaliseProfiles(JSON.parse(raw));
           }
         } catch (err) {
           profiles = getDefaultProfiles();
@@ -671,8 +691,8 @@
         firebaseState.unsubscribeProfiles = firebaseState.db.collection('profiles').doc('directory').onSnapshot(function (doc) {
           if (doc.exists) {
             var data = doc.data();
-            if (data && Array.isArray(data.builders) && Array.isArray(data.clients)) {
-              profiles = data;
+            if (data && typeof data === 'object') {
+              profiles = normaliseProfiles(data);
               if (firebaseState.user && firebaseState.userRole && firebaseState.userRole !== 'owner') {
                 var uEmail = (firebaseState.user.email || '').toLowerCase();
                 var isListedBuilder = profiles.builders.some(function (b) {
@@ -693,7 +713,12 @@
           } else if (firebaseState.userRole === 'owner') {
             firebaseState.db.collection('profiles').doc('directory').set(profiles, { merge: true }).catch(function () {});
           }
-        }, function () {});
+        }, function (err) {
+          console.warn('Profiles directory listener error:', err);
+          if (firebaseState.userRole === 'owner') {
+            showToast('Could not load client profiles: ' + (err && err.message ? err.message : 'permission denied'), 'info');
+          }
+        });
       }
 
       function loadUserRole(user) {
@@ -722,10 +747,7 @@
           ? Promise.resolve(profiles)
           : firebaseState.db.collection('profiles').doc('directory').get().then(function (d) {
               if (d.exists && d.data()) {
-                var pd = d.data();
-                if (Array.isArray(pd.builders) && Array.isArray(pd.clients)) {
-                  profiles = pd;
-                }
+                profiles = normaliseProfiles(d.data());
               }
               return profiles;
             }).catch(function () { return profiles; });
@@ -1744,7 +1766,7 @@
         document.getElementById('auth-tab-signup').className = isSignup ? 'py-1.5 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-xs' : 'py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900';
         document.getElementById('auth-role-wrapper').classList.toggle('hidden', !isSignup);
         var authPasswordInput = document.getElementById('auth-password-input');
-        if (authPasswordInput) authPasswordInput.setAttribute('autocomplete', isSignup ? 'new-password' : 'current-password');
+        if (authPasswordInput) authPasswordInput.setAttribute('autocomplete', 'off');
         document.getElementById('auth-submit-btn').textContent = isSignup ? 'Create Account' : 'Sign In with Email';
         document.getElementById('auth-error-msg').classList.add('hidden');
       } else if (action === 'google-signin') {

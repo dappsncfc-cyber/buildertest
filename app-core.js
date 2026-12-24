@@ -1692,6 +1692,7 @@
 
         var hasStructuredPrices = (labourTotal > 0 || productsTotal > 0 || sundriesTotal > 0);
         var subTotal = Number(q.subtotalNet !== undefined ? q.subtotalNet : (labourTotal + productsTotal + sundriesTotal + extraItemsTotal));
+        var quoteVatRate = normaliseVatRate(q.vatRate, 0);
         var vatAmount = Number(q.vatAmount || 0);
         var grandTotal = Number(q.grandTotal !== undefined ? q.grandTotal : (subTotal + vatAmount));
 
@@ -1801,8 +1802,8 @@
                       priceRowsHtml +
                       '<tr><td colspan="2" style="padding: 4px 0;"></td></tr>' +
                       '<tr style="border-top: 1px solid #DFD7C5;"><td style="padding: 5px 0;">Sub Total</td><td style="padding: 5px 0; text-align: right; font-variant-numeric: tabular-nums;">' + formatGBPExact(subTotal) + '</td></tr>' +
-                      '<tr><td style="padding: 4px 0;">VAT' + (q.vatRate ? ' (' + escapeHtml(String(q.vatRate)) + '%)' : '') + '</td><td style="padding: 4px 0; text-align: right; font-variant-numeric: tabular-nums;">' + formatGBPExact(vatAmount) + '</td></tr>' +
-                      '<tr style="background: #FAF8F3; border-top: 2px solid #232D1E; border-bottom: 2px solid #232D1E;"><td style="padding: 8px 6px; font-weight: 700; color: #232D1E;">Total Price including VAT</td><td style="padding: 8px 6px; text-align: right; font-weight: 700; color: #232D1E; font-variant-numeric: tabular-nums;">' + formatGBPExact(grandTotal) + '</td></tr>' +
+                      '<tr><td style="padding: 4px 0;">' + (quoteVatRate ? 'VAT (' + quoteVatRate + '%)' : 'VAT (No VAT)') + '</td><td style="padding: 4px 0; text-align: right; font-variant-numeric: tabular-nums;">' + formatGBPExact(vatAmount) + '</td></tr>' +
+                      '<tr style="background: #FAF8F3; border-top: 2px solid #232D1E; border-bottom: 2px solid #232D1E;"><td style="padding: 8px 6px; font-weight: 700; color: #232D1E;">' + (quoteVatRate ? 'Total Price including VAT (' + quoteVatRate + '%)' : 'Total Price (No VAT)') + '</td><td style="padding: 8px 6px; text-align: right; font-weight: 700; color: #232D1E; font-variant-numeric: tabular-nums;">' + formatGBPExact(grandTotal) + '</td></tr>' +
                       (stageRowsHtml ? '<tr><td colspan="2" style="padding: 8px 0;"></td></tr>' + stageRowsHtml : '') +
                       (weeksText ? '<tr><td colspan="2" style="padding: 6px 0;"></td></tr><tr style="border-top: 1px solid #EFE9DC;"><td style="padding: 5px 0; font-weight: 600;">Estimated time for completion of work (weeks)</td><td style="padding: 5px 0; text-align: right; font-weight: 700; color: #232D1E;">' + escapeHtml(weeksText) + '</td></tr>' : '') +
                     '</tbody>' +
@@ -1868,17 +1869,65 @@
         window.print();
       }
 
+      // Project VAT rate: 0, 5 or 20 (%). Projects saved before the
+      // vatRate field existed have no vatRate and were always charged
+      // at 20%, so a missing/invalid project rate defaults to 20 and
+      // their totals are unchanged. Quotes historically defaulted to
+      // 0% in the quote editor, so quote callers pass fallback 0.
+      function normaliseVatRate(value, fallback) {
+        var fb = (fallback === 0 || fallback === 5 || fallback === 20) ? fallback : 20;
+        if (value === undefined || value === null || value === '') return fb;
+        var n = Number(value);
+        return (n === 0 || n === 5 || n === 20) ? n : fb;
+      }
+
+      function getProjectVatRate(proj) {
+        return normaliseVatRate(proj ? proj.vatRate : undefined, 20);
+      }
+
+      // rateOrProj may be a project object or an already-normalised rate.
+      function resolveVatRate(rateOrProj) {
+        if (rateOrProj && typeof rateOrProj === 'object') return getProjectVatRate(rateOrProj);
+        return normaliseVatRate(rateOrProj, 20);
+      }
+
+      function vatFromNet(net, rateOrProj, wholePounds) {
+        var rate = resolveVatRate(rateOrProj);
+        var vat = (Number(net) || 0) * rate / 100;
+        return wholePounds ? Math.round(vat) : Math.round(vat * 100) / 100;
+      }
+
+      function grossFromNet(net, rateOrProj, wholePounds) {
+        var rate = resolveVatRate(rateOrProj);
+        var gross = (Number(net) || 0) * (1 + rate / 100);
+        return wholePounds ? Math.round(gross) : Math.round(gross * 100) / 100;
+      }
+
+      // Suffix for a gross figure, e.g. " inc. VAT (20%)" / " (No VAT)".
+      function vatSuffix(rateOrProj) {
+        var rate = resolveVatRate(rateOrProj);
+        return rate === 0 ? ' (No VAT)' : ' inc. VAT (' + rate + '%)';
+      }
+
+      // Label for a VAT breakdown line, e.g. "UK VAT (5%)" / "No VAT".
+      function vatLabel(rateOrProj) {
+        var rate = resolveVatRate(rateOrProj);
+        return rate === 0 ? 'No VAT' : 'UK VAT (' + rate + '%)';
+      }
+
       function getContractTotals(proj) {
-        if (!proj) return { approvedVarsNet: 0, totalNet: 0, totalGross: 0 };
+        if (!proj) return { approvedVarsNet: 0, totalNet: 0, totalGross: 0, vatRate: 20 };
+        var vatRate = getProjectVatRate(proj);
         var approvedVarsNet = (proj.variations || [])
           .filter(function (v) { return v.status === 'Approved'; })
           .reduce(function (sum, v) { return sum + Number(v.netAmount || 0); }, 0);
         var totalNet = Number(proj.baseContractNet || 0) + approvedVarsNet;
-        var totalGross = Math.round(totalNet * 1.2);
+        var totalGross = grossFromNet(totalNet, vatRate, true);
         return {
           approvedVarsNet: approvedVarsNet,
           totalNet: totalNet,
-          totalGross: totalGross
+          totalGross: totalGross,
+          vatRate: vatRate
         };
       }
 
@@ -2427,6 +2476,12 @@
     getStageForPayment: getStageForPayment,
     getSiteLead: getSiteLead,
     getContractTotals: getContractTotals,
+    normaliseVatRate: normaliseVatRate,
+    getProjectVatRate: getProjectVatRate,
+    vatFromNet: vatFromNet,
+    grossFromNet: grossFromNet,
+    vatSuffix: vatSuffix,
+    vatLabel: vatLabel,
     formatGBP: formatGBP,
     formatGBPExact: formatGBPExact,
     renderBrandedQuoteHtml: renderBrandedQuoteHtml,

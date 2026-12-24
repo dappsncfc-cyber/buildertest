@@ -61,67 +61,92 @@ exports.sendPortalPushNotification = onDocumentCreated('notifications/{notificat
     });
   }
 
-  const tokens = [];
-  const tokenRefs = [];
   const seenTokens = new Set();
-  for (const userDoc of recipientDocs.values()) {
+  // Group tokens by recipient role so each person lands on their own
+  // portal page (previously the owner copy of a client alert opened
+  // client.html).
+  const tokensByRole = new Map();
+  for (const [uid, userDoc] of recipientDocs.entries()) {
+    const role = userDoc.data().role || targetRole;
     const tokensSnap = await userDoc.ref.collection('fcmTokens').get();
     tokensSnap.forEach((tDoc) => {
       const tData = tDoc.data();
       if (tData && tData.token && !seenTokens.has(tData.token)) {
         seenTokens.add(tData.token);
-        tokens.push(tData.token);
-        tokenRefs.push(tDoc.ref);
+        if (!tokensByRole.has(role)) tokensByRole.set(role, []);
+        tokensByRole.get(role).push({ token: tData.token, ref: tDoc.ref });
       }
     });
   }
 
-  if (!tokens.length) {
+  const totalTokens = [...tokensByRole.values()].reduce((n, arr) => n + arr.length, 0);
+  if (!totalTokens) {
     await snap.ref.update({ sent: false, status: 'no_tokens_found' });
     return;
   }
 
-  const page = ROLE_PAGES[targetRole] || 'index.html';
-  // Data-only payload: firebase-messaging-sw.js displays it via
-  // onBackgroundMessage. Sending a `notification` payload as well would
-  // make browsers show the push twice.
-  const message = {
-    data: {
-      title,
-      body,
-      projectId,
-      type: data.type || 'update',
-      url: './' + page
-    },
-    webpush: {
-      fcmOptions: {
-        link: PORTAL_BASE_URL + page
-      }
-    },
-    tokens
-  };
-
-  const response = await admin.messaging().sendEachForMulticast(message);
-
-  // Clean up any expired or unregistered tokens
+  let successCount = 0;
+  let failureCount = 0;
+  const errorCodes = [];
   const cleanupPromises = [];
-  response.responses.forEach((res, idx) => {
-    if (!res.success && res.error) {
-      const code = res.error.code;
-      if (
-        code === 'messaging/registration-token-not-registered' ||
-        code === 'messaging/invalid-registration-token'
-      ) {
-        cleanupPromises.push(tokenRefs[idx].delete());
+
+  for (const [role, entries] of tokensByRole.entries()) {
+    const page = ROLE_PAGES[role] || 'index.html';
+    const url = PORTAL_BASE_URL + page;
+    // Notification payload (not data-only): the browser displays it even
+    // when the app/tab is fully closed and the service worker has been
+    // killed, which is the reliable closed-app route on Android Chrome.
+    // The SW onBackgroundMessage guard skips manual display when a
+    // notification title is present, so it is not shown twice.
+    // Urgency high + TTL make FCM wake the device promptly instead of
+    // batching delivery until the phone next wakes.
+    const message = {
+      notification: { title, body },
+      data: {
+        title,
+        body,
+        projectId,
+        type: data.type || 'update',
+        url
+      },
+      webpush: {
+        headers: { Urgency: 'high', TTL: '86400' },
+        notification: {
+          title,
+          body,
+          icon: PORTAL_BASE_URL + 'icon-192.png',
+          badge: PORTAL_BASE_URL + 'icon-192.png',
+          tag: projectId || 'oti-portal-update',
+          renotify: true,
+          data: { url, projectId }
+        },
+        fcmOptions: { link: url }
+      },
+      tokens: entries.map((e) => e.token)
+    };
+    const response = await admin.messaging().sendEachForMulticast(message);
+    successCount += response.successCount;
+    failureCount += response.failureCount;
+    response.responses.forEach((res, idx) => {
+      if (!res.success && res.error) {
+        errorCodes.push(res.error.code || 'unknown');
+        if (
+          res.error.code === 'messaging/registration-token-not-registered' ||
+          res.error.code === 'messaging/invalid-registration-token'
+        ) {
+          cleanupPromises.push(entries[idx].ref.delete());
+        }
       }
-    }
-  });
+    });
+  }
   await Promise.all(cleanupPromises);
 
   await snap.ref.update({
-    sent: true,
-    successCount: response.successCount,
-    failureCount: response.failureCount,
+    sent: successCount > 0,
+    status: failureCount === 0 ? 'sent' : (successCount > 0 ? 'partial' : 'failed'),
+    successCount,
+    failureCount,
+    errorCodes: [...new Set(errorCodes)],
     sentAt: admin.firestore.FieldValue.serverTimestamp()
   });
 });

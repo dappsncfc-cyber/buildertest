@@ -1904,6 +1904,8 @@
         document.getElementById('auth-tab-signin').className = isSignup ? 'py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900' : 'py-1.5 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-xs';
         document.getElementById('auth-tab-signup').className = isSignup ? 'py-1.5 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-xs' : 'py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900';
         document.getElementById('auth-role-wrapper').classList.toggle('hidden', !isSignup);
+        var authPasswordInput = document.getElementById('auth-password-input');
+        if (authPasswordInput) authPasswordInput.setAttribute('autocomplete', isSignup ? 'new-password' : 'current-password');
         document.getElementById('auth-submit-btn').textContent = isSignup ? 'Create Account' : 'Sign In with Email';
         document.getElementById('auth-error-msg').classList.add('hidden');
       } else if (action === 'google-signin') {

@@ -93,33 +93,26 @@ exports.sendPortalPushNotification = onDocumentCreated('notifications/{notificat
   for (const [role, entries] of tokensByRole.entries()) {
     const page = ROLE_PAGES[role] || 'index.html';
     const url = PORTAL_BASE_URL + page;
-    // Notification payload (not data-only): the browser displays it even
-    // when the app/tab is fully closed and the service worker has been
-    // killed, which is the reliable closed-app route on Android Chrome.
-    // The SW onBackgroundMessage guard skips manual display when a
-    // notification title is present, so it is not shown twice.
-    // Urgency high + TTL make FCM wake the device promptly instead of
-    // batching delivery until the phone next wakes.
+    // Data-only payload: the service worker displays it manually via
+    // showNotification in onBackgroundMessage, which wakes a killed SW
+    // when the app is fully closed. (The notification-payload variant
+    // relied on SDK auto-display and did not arrive closed-app on Dan's
+    // phone; data-only was never tested closed-app with the function
+    // deployed.) Unique tag per notification so a second alert does not
+    // silently replace an unread one. Urgency high + TTL make FCM wake
+    // the device promptly instead of batching until the phone next wakes.
     const message = {
-      notification: { title, body },
       data: {
         title,
         body,
         projectId,
         type: data.type || 'update',
-        url
+        url,
+        tag: 'oti-' + event.params.notificationId,
+        icon: PORTAL_BASE_URL + 'icon-192.png'
       },
       webpush: {
         headers: { Urgency: 'high', TTL: '86400' },
-        notification: {
-          title,
-          body,
-          icon: PORTAL_BASE_URL + 'icon-192.png',
-          badge: PORTAL_BASE_URL + 'icon-192.png',
-          tag: projectId || 'oti-portal-update',
-          renotify: true,
-          data: { url, projectId }
-        },
         fcmOptions: { link: url }
       },
       tokens: entries.map((e) => e.token)

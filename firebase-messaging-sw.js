@@ -1,5 +1,5 @@
 /* eslint-disable no-undef */
-// SW version: 2026-12-24d — bump on change so phones pick it up promptly.
+// SW version: 2026-12-24e — bump on change so phones pick it up promptly.
 self.addEventListener('install', function () { self.skipWaiting(); });
 self.addEventListener('activate', function (event) { event.waitUntil(self.clients.claim()); });
 importScripts('https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js');
@@ -30,18 +30,17 @@ function initSwMessaging(cfg) {
     messagingInstance.onBackgroundMessage(function (payload) {
       var notif = payload.notification || {};
       var data = payload.data || {};
-      // Older deployed function sends a `notification` payload, which the
-      // browser/FCM SDK displays automatically — showing it here as well
-      // duplicates (or, with the same tag, replaces) it. Only display
-      // data-only payloads (new function) ourselves, unless the
-      // notification payload has no title to auto-display.
+      // Function sends data-only payloads; display manually so a killed
+      // SW wakes and shows it with the app fully closed. If a legacy
+      // notification payload arrives, the SDK auto-displays it — skip
+      // manual display to avoid duplicates.
       if (notif.title) return; // auto-displayed; manual show duplicates
-      var title = notif.title || data.title || 'Olive Tree Interiors Update';
+      var title = data.title || 'Olive Tree Interiors Update';
       var options = {
-        body: notif.body || data.body || 'There is a new update on your build portal.',
-        icon: './icon-192.png',
+        body: data.body || 'There is a new update on your build portal.',
+        icon: data.icon || './icon-192.png',
         badge: './icon-192.png',
-        tag: data.projectId || 'whb-portal-update',
+        tag: data.tag || ('oti-' + Date.now()),
         renotify: true,
         data: {
           url: data.url || './client.html',

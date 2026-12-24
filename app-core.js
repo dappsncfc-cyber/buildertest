@@ -77,6 +77,24 @@
 
       var profiles = getDefaultProfiles();
 
+      // Project progress may be stored as a number, a numeric string
+      // ("37") or with a percent sign ("37%") depending on which
+      // portal/version saved it. Number("37%") is NaN, which showed
+      // as NaN%/0% on the client page. Normalise everywhere progress
+      // is read or written: invalid -> 0, clamped 0-100, whole %.
+      function normaliseProgress(value) {
+        var n;
+        if (typeof value === 'number') {
+          n = value;
+        } else if (typeof value === 'string') {
+          n = parseFloat(value.trim().replace(/%$/, '').trim());
+        } else {
+          n = NaN;
+        }
+        if (!isFinite(n)) return 0;
+        return Math.max(0, Math.min(100, Math.round(n)));
+      }
+
       // Crisp inline SVG fallback so no broken image icon can ever appear
       var FALLBACK_IMAGE_URI = 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(
         '<svg xmlns="http://www.w3.org/2000/svg" width="800" height="500" viewBox="0 0 800 500">' +
@@ -167,6 +185,11 @@
           if (raw) {
             var parsed = JSON.parse(raw);
             if (parsed && typeof parsed === 'object') {
+              Object.keys(parsed).forEach(function (pid) {
+                if (parsed[pid] && typeof parsed[pid] === 'object') {
+                  parsed[pid].progress = normaliseProgress(parsed[pid].progress);
+                }
+              });
               projects = parsed;
             }
           }
@@ -222,6 +245,7 @@
           var pid = targetProjectId || appState.projectId;
           var projData = projects[pid];
           if (projData) {
+            projData.progress = normaliseProgress(projData.progress);
             var cleanPayload = JSON.parse(JSON.stringify(projData));
             cleanPayload.id = pid;
             cleanPayload.updatedAt = new Date().toISOString();
@@ -586,6 +610,7 @@
           if (!Array.isArray(d.variations)) d.variations = [];
           if (!Array.isArray(d.payments)) d.payments = [];
           if (!Array.isArray(d.messages)) d.messages = [];
+          d.progress = normaliseProgress(d.progress);
           return d;
         }
 
@@ -2030,7 +2055,7 @@
   function getStageForProgress(projOrStages, pct) {
     var stages = Array.isArray(projOrStages) ? projOrStages : getProjectStages(projOrStages);
     if (!stages.length) return 1;
-    var p = Math.max(0, Math.min(100, Number(pct) || 0));
+    var p = normaliseProgress(pct);
     if (p >= 100) return stages[stages.length - 1].num;
     var idx = Math.min(stages.length - 1, Math.floor((p / 100) * stages.length));
     return stages[idx].num;
@@ -2086,6 +2111,7 @@
     savePersistedProfiles: savePersistedProfiles,
     getCurrentProject: getCurrentProject,
     getProjectStages: getProjectStages,
+    normaliseProgress: normaliseProgress,
     getStageForProgress: getStageForProgress,
     getStageForPayment: getStageForPayment,
     getSiteLead: getSiteLead,

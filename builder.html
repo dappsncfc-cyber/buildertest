@@ -614,7 +614,7 @@
   </div>
 
 
-  <script src="./app-core.js?v=20261224f"></script>
+  <script src="./app-core.js?v=20261224g"></script>
   <script>
   (function () {
     'use strict';
@@ -1028,8 +1028,7 @@
               signedAt: ''
             });
 
-            if (!Array.isArray(proj.documents)) proj.documents = [];
-            proj.documents.unshift({
+            var varDocEntry = {
               id: docId,
               variationId: varId,
               title: code + '_' + title.replace(/[^a-zA-Z0-9]+/g, '_').replace(/^_|_$/g, '') + '_SignOff.pdf',
@@ -1040,25 +1039,30 @@
               ref: code,
               summary: (desc || title) + ' — Issued by ' + leadName + ' (Olive Tree Interiors) for client review and digital signature.',
               financials: 'Variation Net: ' + formatGBP(netAmount) + ' • UK VAT (20%): ' + formatGBP(vatAmount) + ' • Total Gross: ' + formatGBP(grossAmount) + ' inc. VAT'
-            });
-
-            proj.messages.push({
+            };
+            var varDocMessage = {
               id: 'm-' + Date.now(),
               sender: 'builder',
               senderName: leadName,
               text: 'New sign-off & document issued (' + code + '): "' + title + '" (+' + formatGBP(grossAmount) + ' inc. VAT). Please review and sign in your Sign-Offs or Documents tab.',
               time: getNowTime24()
-            });
+            };
 
             document.getElementById('admin-var-title').value = '';
             document.getElementById('admin-var-net').value = '';
             document.getElementById('admin-var-desc').value = '';
             document.getElementById('admin-var-vat-preview').textContent = 'Net £0 + VAT £0 = £0 inc. VAT';
 
-            savePersistedState();
-            renderAll();
-            queueNotification('variation', 'client', 'New Variation ' + code + ' — ' + proj.address, title + ' (+' + formatGBP(grossAmount) + ' inc. VAT)');
-            showToast(code + ' issued to ' + proj.clientName + ' for digital sign-off', 'success');
+            savePersistedState(proj.id);
+            OTI.addProjectDocument(proj.id, varDocEntry, varDocMessage).then(function (saveRes) {
+              renderAll();
+              if (!saveRes.savedToFirestore) {
+                showToast(code + ' document failed to save — please try again.', 'error');
+                return;
+              }
+              queueNotification('variation', 'client', 'New Variation ' + code + ' — ' + proj.address, title + ' (+' + formatGBP(grossAmount) + ' inc. VAT)');
+              showToast(code + ' issued to ' + proj.clientName + ' for digital sign-off', 'success');
+            });
           });
 
           // Admin Publish Document Form
@@ -1079,7 +1083,7 @@
             var leadInfo = getSiteLead(proj);
 
             var finalizeDoc = function (fileUrl, storagePath, sizeLabel) {
-              proj.documents.unshift({
+              var docEntry = {
                 id: 'd-' + Date.now(),
                 title: rawTitle,
                 category: category,
@@ -1091,29 +1095,36 @@
                 storagePath: storagePath || '',
                 summary: 'Published by ' + leadInfo.name + ' (' + leadInfo.title + ', Olive Tree Interiors) for ' + proj.address + ', ' + proj.postcode + '.',
                 financials: 'Contract Ref: ' + proj.ref
-              });
-
-              if (!Array.isArray(proj.messages)) proj.messages = [];
-              proj.messages.push({
+              };
+              var docMessage = {
                 id: 'm-doc-' + Date.now(),
                 sender: 'builder',
                 senderName: leadInfo.name,
                 text: 'New document added to your Documents tab: "' + rawTitle + '" (' + category + '). Please open the Documents tab to inspect, digitally sign, or save a PDF copy.',
                 time: getNowTime24()
+              };
+              OTI.addProjectDocument(proj.id, docEntry, docMessage).then(function (saveRes) {
+                if (!saveRes.savedToFirestore) {
+                  showToast('Publish failed — "' + rawTitle + '" was not saved. Please try again.', 'error');
+                  renderAll();
+                  return;
+                }
+                titleInput.value = '';
+                if (docFileInput) docFileInput.value = '';
+                renderAll();
+                queueNotification('document', 'client', 'New Document — ' + proj.address, leadInfo.name + ' published "' + rawTitle + '" (' + category + ')');
+                showToast('Published "' + rawTitle + '" to Client Vault', 'success');
               });
-
-              titleInput.value = '';
-              if (docFileInput) docFileInput.value = '';
-              savePersistedState(proj.id);
-              renderAll();
-              queueNotification('document', 'client', 'New Document — ' + proj.address, leadInfo.name + ' published "' + rawTitle + '" (' + category + ')');
-              showToast('Published "' + rawTitle + '" to Client Vault', 'success');
             };
 
             if (docFile) {
               showToast('Uploading document to Firebase...', 'info');
               OTI.uploadFileToFirebase(docFile, 'documents', docFile.name, proj.id).then(function (res) {
-                finalizeDoc(res.url || '', res.storagePath || '', Math.max(1, Math.round(docFile.size / 1024)) + ' KB');
+                if (!res.storedInStorage || !res.url) {
+                  showToast('Upload failed — "' + rawTitle + '" was not saved. Please try again.', 'error');
+                  return;
+                }
+                finalizeDoc(res.url, res.storagePath || '', Math.max(1, Math.round(docFile.size / 1024)) + ' KB');
               });
             } else {
               finalizeDoc('', '', '840 KB');

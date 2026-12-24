@@ -1409,7 +1409,7 @@
             '<strong style="color: #232D1E;">COMPANY ADDRESS:</strong> H &amp; HR GROUP LTD T/A OLIVE TREE INTERIORS<br/>' +
             '24 WEST STREET, CROMER, NORFOLK, NR27 9DS &bull; TEL: 07777 523987<br/>' +
             'EMAIL: ENQUIRIES@OTINTERIORS.CO.UK &bull; WEB: WWW.OTINTERIORS.CO.UK<br/>' +
-            'COMPANY NUMBER: 17108680 &bull; VAT NUMBER: PENDING' +
+            'COMPANY NUMBER: 17108680' +
           '</div>';
 
         var headerHtml =

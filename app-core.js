@@ -1128,6 +1128,52 @@
         });
       }
 
+
+      var CHAT_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/heic', 'image/heif'];
+      var CHAT_MAX_PDF_BYTES = 15 * 1024 * 1024;
+      var CHAT_MAX_IMAGE_BYTES = 25 * 1024 * 1024;
+
+      function validateChatAttachment(file) {
+        if (!file) return { ok: false, error: 'No file selected.' };
+        var name = String(file.name || '');
+        var type = String(file.type || '').toLowerCase();
+        var isPdf = type === 'application/pdf' || (/\.pdf$/i.test(name) && (type === '' || type === 'application/octet-stream'));
+        if (isPdf) {
+          if (file.size > CHAT_MAX_PDF_BYTES) return { ok: false, error: 'That PDF is too large — please keep PDFs under 15 MB.' };
+          return { ok: true, kind: 'pdf' };
+        }
+        if (CHAT_IMAGE_TYPES.indexOf(type) !== -1) {
+          if (file.size > CHAT_MAX_IMAGE_BYTES) return { ok: false, error: 'That photo is too large — please keep photos under 25 MB.' };
+          return { ok: true, kind: 'image' };
+        }
+        return { ok: false, error: 'Only photos (JPG, PNG, WebP, GIF) and PDF files can be attached to chat.' };
+      }
+
+      function formatChatFileSize(bytes) {
+        var n = Number(bytes) || 0;
+        if (!n) return '';
+        if (n < 1024) return n + ' B';
+        if (n < 1024 * 1024) return Math.max(1, Math.round(n / 1024)) + ' KB';
+        return (n / (1024 * 1024)).toFixed(1).replace(/\.0$/, '') + ' MB';
+      }
+
+      function chatAttachmentHtml(m) {
+        if (!m) return '';
+        var isPdf = m.attachmentType === 'pdf' || (m.attachmentUrl && /\.pdf(\?|$)/i.test(m.attachmentUrl));
+        if (isPdf && m.attachmentUrl) {
+          var size = formatChatFileSize(m.attachmentSize);
+          return '<a href="' + escapeHtml(m.attachmentUrl) + '" target="_blank" rel="noopener noreferrer" ' +
+            'class="mt-2 flex items-center gap-2.5 rounded-xl border border-white/25 bg-white/10 px-3 py-2.5 text-left no-underline hover:bg-white/20 transition-colors">' +
+            '<span class="shrink-0 rounded-md bg-red-600 text-white text-[10px] font-extrabold px-1.5 py-1 leading-none">PDF</span>' +
+            '<span class="min-w-0"><span class="block truncate text-xs font-semibold">' + escapeHtml(m.attachmentName || 'Document.pdf') + '</span>' +
+            '<span class="block text-[11px] opacity-75">Tap to view / download' + (size ? ' • ' + size : '') + '</span></span></a>';
+        }
+        if (m.imageUrl) {
+          return '<img src="' + escapeHtml(m.imageUrl) + '" alt="Attachment" class="site-photo-img mt-2 rounded-xl max-h-40 w-full object-cover border border-white/20" />';
+        }
+        return '';
+      }
+
       function compressImageFile(file, maxWidth, quality, callback) {
         var reader = new FileReader();
         reader.onload = function (ev) {
@@ -2237,6 +2283,8 @@
     escapeHtml: escapeHtml,
     showToast: showToast,
     compressImageFile: compressImageFile,
+    validateChatAttachment: validateChatAttachment,
+    chatAttachmentHtml: chatAttachmentHtml,
     uploadFileToFirebase: uploadFileToFirebase,
     fetchWeatherByPostcode: fetchWeatherByPostcode,
     refreshProjectSelector: refreshProjectSelector,

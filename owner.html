@@ -1533,9 +1533,7 @@
       }
       feed.innerHTML = msgs.map(function (m) {
         var isOwnerOrBuilder = m.sender === 'builder' || m.sender === 'owner';
-        var imgHtml = m.imageUrl
-          ? '<img src="' + escapeHtml(m.imageUrl) + '" alt="Attachment" class="site-photo-img mt-2 rounded-xl max-h-40 w-full object-cover border border-white/20" />'
-          : '';
+        var imgHtml = OTI.chatAttachmentHtml(m);
         return (
           '<div class="flex flex-col ' + (isOwnerOrBuilder ? 'items-end' : 'items-start') + '">' +
             '<span class="text-[11px] text-slate-400 mb-1 px-1">' + escapeHtml(m.senderName) + ' • ' + escapeHtml(m.time) + '</span>' +

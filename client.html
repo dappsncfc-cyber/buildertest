@@ -591,24 +591,11 @@
               On-site lead is typing a reply...
             </div>
 
-            <!-- Quick-Reply Chips -->
-            <div class="px-3 py-2 bg-slate-50 border-t border-slate-200/80 flex flex-wrap items-center gap-1.5">
-              <button type="button" data-action="quick-reply" data-text="When is Building Control visiting?" class="text-[11px] font-medium bg-white hover:bg-amber-50 text-slate-700 hover:text-amber-800 border border-slate-200 hover:border-amber-300 px-2.5 py-1 rounded-full whitespace-nowrap transition-colors">
-                When is Building Control visiting?
-              </button>
-              <button type="button" data-action="quick-reply" data-text="Happy with the steelwork!" class="text-[11px] font-medium bg-white hover:bg-amber-50 text-slate-700 hover:text-amber-800 border border-slate-200 hover:border-amber-300 px-2.5 py-1 rounded-full whitespace-nowrap transition-colors">
-                Happy with the steelwork!
-              </button>
-              <button type="button" data-action="quick-reply" data-text="Can we meet on site Friday?" class="text-[11px] font-medium bg-white hover:bg-amber-50 text-slate-700 hover:text-amber-800 border border-slate-200 hover:border-amber-300 px-2.5 py-1 rounded-full whitespace-nowrap transition-colors">
-                Can we meet on site Friday?
-              </button>
-            </div>
-
             <!-- Chat Composer -->
             <form id="client-chat-form" class="p-3 bg-white border-t border-slate-200 flex items-center gap-2 min-w-0">
-              <label title="Attach site photo" class="cursor-pointer px-2.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-colors shrink-0">
-                + Photo
-                <input id="client-chat-photo-input" type="file" accept="image/*" class="hidden" />
+              <label title="Attach a photo or PDF" class="cursor-pointer px-2.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-colors shrink-0">
+                + Attach
+                <input id="client-chat-photo-input" type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/heic,image/heif,application/pdf,.pdf" class="hidden" />
               </label>
               <input id="client-chat-input" type="text" placeholder="Message on-site lead..." class="flex-1 min-w-0 w-full bg-slate-100 border border-slate-200 rounded-xl px-3 py-2 text-xs sm:text-sm focus:outline-none focus:bg-white focus:border-amber-500" required />
               <button type="submit" class="bg-amber-700 hover:bg-amber-800 text-white font-semibold px-3.5 py-2 rounded-xl text-xs sm:text-sm transition-colors shrink-0">
@@ -1517,9 +1504,7 @@
       var siteLead = getSiteLead(proj);
       clientFeed.innerHTML = proj.messages.map(function (m) {
         var isClient = m.sender === 'client';
-        var imgHtml = m.imageUrl
-          ? '<img src="' + escapeHtml(m.imageUrl) + '" alt="Attachment" class="site-photo-img mt-2 rounded-xl max-h-40 w-full object-cover border border-white/20" />'
-          : '';
+        var imgHtml = OTI.chatAttachmentHtml(m);
         return (
           '<div class="flex flex-col ' + (isClient ? 'items-end' : 'items-start') + '">' +
             '<span class="text-[11px] text-slate-400 mb-1 px-1">' + escapeHtml(m.senderName) + ' • ' + escapeHtml(m.time) + '</span>' +
@@ -1742,7 +1727,7 @@
         document.getElementById('sign-modal').classList.remove('hidden');
       }
 
-      function sendChatMessage(senderRole, text, imageUrl) {
+      function sendChatMessage(senderRole, text, imageUrl, attachment) {
         var proj = getCurrentProject();
         if (!proj) {
           showToast('No active project selected', 'info');
@@ -1756,6 +1741,10 @@
           senderName: senderRole === 'client' ? proj.clientName : siteLead.name,
           text: text,
           imageUrl: imageUrl || '',
+          attachmentUrl: attachment ? attachment.url : '',
+          attachmentName: attachment ? attachment.name : '',
+          attachmentType: attachment ? attachment.type : '',
+          attachmentSize: attachment ? attachment.size : 0,
           time: nowTime
         });
         savePersistedState();
@@ -1781,15 +1770,39 @@
 
     document.getElementById('client-chat-photo-input').addEventListener('change', function (e) {
       var file = e.target.files[0];
+      e.target.value = '';
       if (!file) return;
+      var check = OTI.validateChatAttachment(file);
+      if (!check.ok) {
+        showToast(check.error, 'error');
+        return;
+      }
+      var proj = getCurrentProject();
+      if (!proj) {
+        showToast('No active project selected', 'info');
+        return;
+      }
+      if (check.kind === 'pdf') {
+        var pdfName = file.name || 'document.pdf';
+        showToast('Uploading PDF...', 'info');
+        OTI.uploadFileToFirebase(file, 'chat', pdfName, proj.id).then(function (res) {
+          if (!res.url) {
+            showToast('PDF upload failed — please try again, or add it via the Documents tab.', 'error');
+            return;
+          }
+          sendChatMessage('client', 'Shared a PDF:', '', {
+            url: res.url, name: pdfName, type: 'pdf', size: file.size
+          });
+        });
+        return;
+      }
       var fname = file.name || 'chat_photo.jpg';
       compressImageFile(file, 720, 0.65, function (dataUrl) {
         showToast('Uploading image to Firebase...', 'info');
-        OTI.uploadFileToFirebase(dataUrl, 'chat', fname).then(function (res) {
+        OTI.uploadFileToFirebase(dataUrl, 'chat', fname, proj.id).then(function (res) {
           sendChatMessage('client', 'Shared an image from site/home:', res.url || dataUrl);
         });
       });
-      e.target.value = '';
     });
 
           document.getElementById('client-doc-upload-input').addEventListener('change', function (e) {

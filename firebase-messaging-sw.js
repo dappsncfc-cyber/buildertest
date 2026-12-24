@@ -1,5 +1,5 @@
 /* eslint-disable no-undef */
-// SW version: 2026-12-24b — bump on change so phones pick it up promptly.
+// SW version: 2026-12-24c — bump on change so phones pick it up promptly.
 self.addEventListener('install', function () { self.skipWaiting(); });
 self.addEventListener('activate', function (event) { event.waitUntil(self.clients.claim()); });
 importScripts('https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js');
@@ -20,6 +20,7 @@ var SW_FIREBASE_CONFIG = {
 var messagingInstance = null;
 
 function initSwMessaging(cfg) {
+  if (messagingInstance) return; // INIT message must not stack handlers
   if (!cfg || !cfg.apiKey || cfg.apiKey === 'YOUR_API_KEY') return;
   try {
     if (!firebase.apps.length) {
@@ -34,7 +35,7 @@ function initSwMessaging(cfg) {
       // duplicates (or, with the same tag, replaces) it. Only display
       // data-only payloads (new function) ourselves, unless the
       // notification payload has no title to auto-display.
-      if (notif.title && !data.title) return;
+      if (notif.title) return; // auto-displayed; manual show duplicates
       var title = notif.title || data.title || 'Olive Tree Interiors Update';
       var options = {
         body: notif.body || data.body || 'There is a new update on your build portal.',

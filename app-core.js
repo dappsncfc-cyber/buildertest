@@ -31,7 +31,10 @@
         auth: null,
         messaging: null,
         swRegistration: null,
+        pushInitPromise: null,
+        pushLastError: '',
         fcmToken: null,
+        fcmTokenSaved: false,
         user: null,
         userRole: null,
         assignedProjectId: '',
@@ -1110,8 +1113,13 @@
                 subscribeToProjects();
                 subscribeToProfiles();
                 subscribeToNotifications();
-                if (firebaseState.fcmToken) {
-                  saveFcmTokenToFirestore(firebaseState.fcmToken);
+                if (firebaseState.fcmToken && !firebaseState.fcmTokenSaved) {
+                  saveFcmTokenToFirestore(firebaseState.fcmToken).then(function () { updateNotificationBtnUI(); });
+                } else if (!firebaseState.fcmToken && typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+                  // Token fetch may have raced ahead of sign-in on mobile
+                  // (or failed before auth resolved): retry now we know
+                  // whose account to link the device to.
+                  ensurePushReady().then(function () { return fetchAndSaveFcmToken(false); });
                 }
               });
             } else {
@@ -1149,15 +1157,23 @@
         var label = document.getElementById('notif-btn-label');
         var mobileBtn = document.getElementById('btn-enable-notifications-mobile');
         var grantedEarly = typeof Notification !== 'undefined' && Notification.permission === 'granted';
+        var deniedEarly = typeof Notification !== 'undefined' && Notification.permission === 'denied';
         if (mobileBtn) {
-          mobileBtn.textContent = grantedEarly && firebaseState.fcmToken ? '🔔 Alerts On' : '🔔 Alerts';
-          mobileBtn.title = grantedEarly
-            ? 'Phone alerts allowed — tap to re-register this device for push'
-            : 'Enable phone alerts';
+          // "On" only when a token exists AND is saved to the account:
+          // permission alone (the old label) hid broken registrations.
+          mobileBtn.textContent = deniedEarly ? '🔔 Alerts Off'
+            : (grantedEarly && firebaseState.fcmToken && firebaseState.fcmTokenSaved) ? '🔔 Alerts On'
+            : (grantedEarly && firebaseState.fcmToken) ? '🔔 Alerts !'
+            : '🔔 Alerts';
+          mobileBtn.title = deniedEarly
+            ? 'Notifications blocked in browser/phone settings'
+            : grantedEarly
+              ? 'Phone alerts allowed — tap to re-register this device for push'
+              : 'Enable phone alerts';
         }
         if (!btn || !label) return;
         var granted = typeof Notification !== 'undefined' && Notification.permission === 'granted';
-        if (granted && (firebaseState.fcmToken || firebaseState.connected)) {
+        if (granted && firebaseState.fcmToken && firebaseState.fcmTokenSaved) {
           btn.className = 'hidden lg:inline-flex px-3 py-2 rounded-xl text-xs font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 transition-colors shrink-0 items-center gap-1.5 whitespace-nowrap';
           label.textContent = 'Alerts On';
         } else if (granted) {
@@ -1170,41 +1186,92 @@
       }
 
       function registerServiceWorkerAndFcm(cfg) {
-        if (!('serviceWorker' in navigator)) return;
-        navigator.serviceWorker.register('./firebase-messaging-sw.js').then(function (reg) {
+        if (firebaseState.pushInitPromise) return firebaseState.pushInitPromise;
+        if (!('serviceWorker' in navigator)) {
+          firebaseState.pushLastError = 'service workers not supported in this browser';
+          return Promise.resolve(null);
+        }
+        // updateViaCache:'none' + explicit scope: phones were holding a
+        // stale cached SW under /buildertest/ while desktop picked the
+        // new one up, so background push silently used the old worker.
+        firebaseState.pushInitPromise = navigator.serviceWorker.register('./firebase-messaging-sw.js', {
+          scope: './',
+          updateViaCache: 'none'
+        }).then(function (reg) {
           firebaseState.swRegistration = reg;
           if (reg.update) reg.update().catch(function () {});
           var sw = reg.active || reg.waiting || reg.installing;
           if (sw && cfg) {
-            sw.postMessage({ type: 'INIT_FIREBASE_CONFIG', config: cfg });
+            try { sw.postMessage({ type: 'INIT_FIREBASE_CONFIG', config: cfg }); } catch (e) {}
           }
-          if (typeof window.firebase !== 'undefined' && window.firebase.messaging && window.firebase.messaging.isSupported && window.firebase.messaging.isSupported()) {
-            try {
+          // Wait for an active worker before getToken: on a first mobile
+          // visit the worker is often still installing when Alerts is
+          // tapped, and token fetch against it fails or never resolves.
+          var ready = reg.active ? Promise.resolve(reg) : new Promise(function (resolve) {
+            var worker = reg.installing || reg.waiting;
+            if (!worker) { resolve(reg); return; }
+            var done = false;
+            var finish = function () { if (!done) { done = true; resolve(reg); } };
+            worker.addEventListener('statechange', function () {
+              if (worker.state === 'activated' || worker.state === 'redundant') finish();
+            });
+            setTimeout(finish, 8000);
+          });
+          return ready.then(function () { return reg; });
+        }).then(function (reg) {
+          if (typeof window.firebase === 'undefined' || !window.firebase.messaging) {
+            firebaseState.pushLastError = 'messaging SDK not loaded on this page';
+            return reg;
+          }
+          var supported = true;
+          try {
+            supported = !window.firebase.messaging.isSupported || window.firebase.messaging.isSupported();
+          } catch (e) { supported = false; }
+          return Promise.resolve(supported).then(function (ok) {
+            if (!ok) {
+              firebaseState.pushLastError = 'push messaging not supported in this browser';
+              return reg;
+            }
+            if (!firebaseState.messaging) {
               firebaseState.messaging = window.firebase.messaging();
               firebaseState.messaging.onMessage(function (payload) {
                 var notif = payload.notification || {};
                 var data = payload.data || {};
                 var title = notif.title || data.title || 'Olive Tree Interiors Update';
                 var body = notif.body || data.body || 'New update in your build portal.';
-                // Foreground: in-app toast while the portal is on screen;
-                // a system notification only if the tab is in the background.
                 if (document.visibilityState === 'visible') {
                   showToast(title + ': ' + body, 'info');
                 } else {
                   showLocalDeviceNotification(title, body);
                 }
               });
-              if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
-                var savedFingerprint = null;
-                try { savedFingerprint = window.localStorage.getItem(VAPID_FINGERPRINT_KEY); } catch (e) {}
-                fetchAndSaveFcmToken(savedFingerprint !== vapidFingerprint());
-              }
-            } catch (err) {
-              console.warn('FCM init warning:', err);
             }
-          }
+            if (typeof Notification !== 'undefined' && Notification.permission === 'granted' && !firebaseState.fcmToken) {
+              var savedFingerprint = null;
+              try { savedFingerprint = window.localStorage.getItem(VAPID_FINGERPRINT_KEY); } catch (e) {}
+              return fetchAndSaveFcmToken(savedFingerprint !== vapidFingerprint()).then(function () { return reg; });
+            }
+            return reg;
+          });
         }).catch(function (err) {
+          firebaseState.pushLastError = 'service worker registration failed: ' + ((err && (err.code || err.message)) || err);
           console.warn('Service worker registration skipped:', err);
+          firebaseState.pushInitPromise = null;
+          return null;
+        });
+        return firebaseState.pushInitPromise;
+      }
+
+      // Awaited by the Alerts tap so a slow mobile first load cannot
+      // report "could not register" before messaging even exists.
+      function ensurePushReady() {
+        if (firebaseState.messaging && firebaseState.swRegistration) return Promise.resolve(firebaseState.swRegistration);
+        return registerServiceWorkerAndFcm(getActiveFirebaseConfig()).then(function (reg) {
+          if (!firebaseState.messaging && firebaseState.pushInitPromise) {
+            firebaseState.pushInitPromise = null;
+            return registerServiceWorkerAndFcm(getActiveFirebaseConfig());
+          }
+          return reg;
         });
       }
 
@@ -1214,7 +1281,9 @@
         return k ? k.slice(0, 12) + ':' + k.slice(-12) : '';
       }
       function saveFcmTokenToFirestore(token) {
-        if (!firebaseState.db || !firebaseState.user || !token) return Promise.resolve(false);
+        if (!token) return Promise.resolve({ saved: false, error: 'no token' });
+        if (!firebaseState.db) return Promise.resolve({ saved: false, error: 'database not connected' });
+        if (!firebaseState.user) return Promise.resolve({ saved: false, error: 'not signed in' });
         var tokenDocId = token.slice(-24);
         return firebaseState.db.collection('users').doc(firebaseState.user.uid)
           .collection('fcmTokens').doc(tokenDocId).set({
@@ -1224,120 +1293,149 @@
             vapidFingerprint: vapidFingerprint(),
             updatedAt: new Date().toISOString()
           }, { merge: true }).then(function () {
+            firebaseState.fcmTokenSaved = true;
             try { window.localStorage.setItem(VAPID_FINGERPRINT_KEY, vapidFingerprint()); } catch (e) {}
-            return true;
+            updateNotificationBtnUI();
+            return { saved: true, error: '' };
           }).catch(function (err) {
+            firebaseState.fcmTokenSaved = false;
+            firebaseState.pushLastError = 'token save failed: ' + ((err && (err.code || err.message)) || err);
             console.warn('Failed to store FCM token:', err);
-            return false;
+            updateNotificationBtnUI();
+            return { saved: false, error: firebaseState.pushLastError };
           });
       }
 
+      // Resolves { ok, token, saved, error } — callers must not claim
+      // "enabled & linked" unless saved is true (the old code returned
+      // the token even when the Firestore write had failed).
       function fetchAndSaveFcmToken(forceReregister) {
-        if (!firebaseState.messaging) return Promise.resolve(null);
-        if (!firebaseState.swRegistration) {
-          if (!('serviceWorker' in navigator)) return Promise.resolve(null);
-          return navigator.serviceWorker.ready.then(function (reg) {
-            firebaseState.swRegistration = reg;
-            return fetchAndSaveFcmToken(forceReregister);
-          }).catch(function () { return null; });
-        }
-        var vapidKey = getActiveVapidKey();
-        if (!vapidKey) return Promise.resolve(null);
-        // A push subscription is bound to the VAPID key pair it was created
-        // with. When the key pair changed (new built-in key replacing the
-        // old setup-modal key), existing tokens silently stop receiving
-        // pushes: getToken can keep returning the stale token. Forcing a
-        // re-register deletes the FCM token and unsubscribes the browser
-        // push subscription so a fresh one is created under the current key.
-        var prep = Promise.resolve();
-        if (forceReregister) {
-          prep = Promise.resolve()
-            .then(function () {
-              return firebaseState.messaging.deleteToken
-                ? firebaseState.messaging.deleteToken().catch(function () {})
-                : null;
-            })
-            .then(function () {
-              var reg = firebaseState.swRegistration;
-              if (reg && reg.pushManager && reg.pushManager.getSubscription) {
-                return reg.pushManager.getSubscription().then(function (sub) {
-                  return sub ? sub.unsubscribe().catch(function () {}) : null;
-                }).catch(function () {});
-              }
-              return null;
-            });
-          firebaseState.fcmToken = null;
-        }
-        return prep.then(function () {
-          return firebaseState.messaging.getToken({
-            vapidKey: vapidKey,
-            serviceWorkerRegistration: firebaseState.swRegistration
-          });
-        }).then(function (token) {
-          if (token) {
+        return ensurePushReady().then(function () {
+          if (!firebaseState.messaging) {
+            return { ok: false, token: null, saved: false, error: firebaseState.pushLastError || 'messaging not ready' };
+          }
+          if (!firebaseState.swRegistration) {
+            return { ok: false, token: null, saved: false, error: 'no service worker registration' };
+          }
+          var vapidKey = getActiveVapidKey();
+          if (!vapidKey) return { ok: false, token: null, saved: false, error: 'no VAPID key configured' };
+          var prep = Promise.resolve();
+          if (forceReregister) {
+            prep = Promise.resolve()
+              .then(function () {
+                return firebaseState.messaging.deleteToken
+                  ? firebaseState.messaging.deleteToken().catch(function () {})
+                  : null;
+              })
+              .then(function () {
+                var reg = firebaseState.swRegistration;
+                if (reg && reg.pushManager && reg.pushManager.getSubscription) {
+                  return reg.pushManager.getSubscription().then(function (sub) {
+                    return sub ? sub.unsubscribe().catch(function () {}) : null;
+                  }).catch(function () {});
+                }
+                return null;
+              });
+            firebaseState.fcmToken = null;
+            firebaseState.fcmTokenSaved = false;
+          }
+          return prep.then(function () {
+            return Promise.race([
+              firebaseState.messaging.getToken({
+                vapidKey: vapidKey,
+                serviceWorkerRegistration: firebaseState.swRegistration
+              }),
+              new Promise(function (resolve, reject) {
+                setTimeout(function () { reject(new Error('getToken timed out after 15s')); }, 15000);
+              })
+            ]);
+          }).then(function (token) {
+            if (!token) {
+              return { ok: false, token: null, saved: false, error: 'push service returned no token (permission or subscription missing)' };
+            }
             firebaseState.fcmToken = token;
             updateNotificationBtnUI();
-            return saveFcmTokenToFirestore(token).then(function () { return token; });
-          }
-          return token;
-        }).catch(function (err) {
-          console.warn('FCM getToken error:', err);
-          // VAPID mismatch / stale subscription: one forced retry.
-          if (!forceReregister) return fetchAndSaveFcmToken(true);
-          return null;
+            return saveFcmTokenToFirestore(token).then(function (res) {
+              return { ok: true, token: token, saved: res.saved, error: res.error };
+            });
+          }).catch(function (err) {
+            var msg = 'getToken failed: ' + ((err && (err.code || err.message)) || err);
+            console.warn('FCM getToken error:', err);
+            firebaseState.pushLastError = msg;
+            if (!forceReregister) return fetchAndSaveFcmToken(true);
+            return { ok: false, token: null, saved: false, error: msg };
+          });
         });
       }
 
       function showLocalDeviceNotification(title, body) {
-        if (typeof Notification === 'undefined' || Notification.permission !== 'granted') return;
+        if (typeof Notification === 'undefined' || Notification.permission !== 'granted') {
+          return Promise.resolve(false);
+        }
+        // Android Chrome throws on the Notification constructor; the
+        // service-worker registration is the only reliable route there.
+        var reg = firebaseState.swRegistration;
+        if (reg && reg.showNotification) {
+          return reg.showNotification(title, {
+            body: body,
+            icon: './icon-192.png',
+            badge: './icon-192.png',
+            tag: 'whb-portal-alert',
+            renotify: true
+          }).then(function () { return true; }).catch(function (err) {
+            firebaseState.pushLastError = 'showNotification failed: ' + ((err && (err.code || err.message)) || err);
+            return false;
+          });
+        }
         try {
-          if (firebaseState.swRegistration && firebaseState.swRegistration.showNotification) {
-            firebaseState.swRegistration.showNotification(title, {
-              body: body,
-              icon: './icon-192.png',
-              badge: './icon-192.png',
-              tag: 'whb-portal-alert',
-              renotify: true
-            });
-          } else {
-            new Notification(title, { body: body, icon: './icon-192.png' });
-          }
-        } catch (err) {}
+          new Notification(title, { body: body, icon: './icon-192.png' });
+          return Promise.resolve(true);
+        } catch (err) {
+          firebaseState.pushLastError = 'Notification constructor failed: ' + ((err && err.message) || err);
+          return Promise.resolve(false);
+        }
       }
 
       function enablePhoneNotifications() {
         var isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
         var isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
         if (isIos && !isStandalone) {
-          showToast('On iPhone: tap Share → "Add to Home Screen" first, then open the app to enable phone alerts.', 'info');
+          showToast('On iPhone: tap Share \u2192 "Add to Home Screen" first, then open the app to enable phone alerts.', 'info', 8000);
           return;
         }
         if (typeof Notification === 'undefined') {
-          showToast('This browser does not support push notifications.', 'info');
+          showToast('Push check: this browser has no Notification API. On Android use Chrome; on iPhone add the portal to the Home Screen first.', 'info', 8000);
           return;
         }
+        if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
+          showToast('Push check: service worker / PushManager not available in this browser, so background push cannot register.', 'info', 8000);
+          return;
+        }
+        showToast('Push check: requesting permission\u2026', 'info', 8000);
         Notification.requestPermission().then(function (permission) {
           updateNotificationBtnUI();
           if (permission !== 'granted') {
-            showToast('Notifications were blocked. Enable them in browser/phone settings.', 'info');
+            showToast('Push check: permission = ' + permission + '. Enable notifications for this site in browser/phone settings, then tap Alerts again.', 'info', 10000);
             return;
           }
-          if (firebaseState.configured && getActiveVapidKey()) {
-            // Always re-register on tap: 'Alerts On' only meant permission
-            // was granted, not that this device's token is current.
-            fetchAndSaveFcmToken(true).then(function (token) {
-              if (token && firebaseState.user) {
-                showToast('Phone push notifications enabled & linked to your account!', 'success');
-              } else if (token) {
-                showToast('Alerts enabled — sign in so this device can be linked to your account.', 'success');
-              } else {
-                showToast('Alerts allowed, but this device could not register for push. Check you are signed in and try again.', 'info');
-              }
-            });
-          } else {
-            showToast('Alerts enabled on this device.', 'success');
-          }
-          showLocalDeviceNotification('Olive Tree Interiors Portal', 'Notifications are now active on this device.');
+          // Always re-register on tap: 'Alerts On' only meant permission
+          // was granted, not that this device's token is current.
+          return fetchAndSaveFcmToken(true).then(function (res) {
+            var scope = firebaseState.swRegistration ? firebaseState.swRegistration.scope : 'none';
+            if (res.ok && res.saved) {
+              showToast('Push OK: permission granted, token \u2026' + res.token.slice(-6) + ' saved to your account (scope ' + scope + '). A test notification should appear now.', 'success', 10000);
+              showLocalDeviceNotification('Olive Tree Interiors Portal', 'Notifications are now active on this device.').then(function (shown) {
+                if (!shown) showToast('Push token saved, but the test notification could not display: ' + firebaseState.pushLastError, 'info', 10000);
+              });
+            } else if (res.ok && !res.saved) {
+              showToast('Push token obtained (\u2026' + res.token.slice(-6) + ') but NOT saved: ' + res.error + '. Sign in on this device, then tap Alerts again.', 'info', 12000);
+            } else {
+              showToast('Push registration failed: ' + res.error + ' (scope ' + scope + ').', 'info', 12000);
+            }
+            updateNotificationBtnUI();
+          });
+        }).catch(function (err) {
+          showToast('Push check failed: ' + ((err && (err.code || err.message)) || err), 'info', 10000);
         });
       }
 
@@ -1956,7 +2054,7 @@
           .replace(/'/g, '&#39;');
       }
 
-      function showToast(message, variant) {
+      function showToast(message, variant, durationMs) {
         var container = document.getElementById('toast-container');
         if (!container) return;
         var toast = document.createElement('div');
@@ -1970,7 +2068,7 @@
           setTimeout(function () {
             if (toast.parentNode) toast.parentNode.removeChild(toast);
           }, 220);
-        }, 3000);
+        }, durationMs || 3000);
       }
   function renderSharedHeader() {
     var proj = getCurrentProject();

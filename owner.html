@@ -1366,7 +1366,7 @@
   </div>
 
 
-  <script src="./app-core.js?v=20261224g"></script>
+  <script src="./app-core.js?v=20261224h"></script>
   <script>
   (function () {
     'use strict';
@@ -2140,13 +2140,53 @@
 
       // Turn a selected user-account client into a real directory profile
       // (once), so project links, rules and the client portal all line up.
+      // Link a directory client to its Firebase account (by authUid,
+      // else by matching email) and sync profileId/project links onto
+      // the user doc, so rules + client portal queries line up.
+      function syncClientUserDoc(cli) {
+        if (!cli || !firebaseState.db) return;
+        var uid = cli.authUid || '';
+        if (!uid && cli.email) {
+          var match = ownerClientUsers.find(function (u) {
+            return u.email && u.email.toLowerCase() === String(cli.email).toLowerCase();
+          });
+          if (match) {
+            uid = match.uid;
+            cli.authUid = uid;
+            savePersistedProfiles();
+          }
+        }
+        if (!uid) return;
+        var pids = Array.isArray(cli.projectIds) ? cli.projectIds.slice()
+          : (cli.projectId ? [cli.projectId] : []);
+        firebaseState.db.collection('users').doc(uid).set({
+          profileId: cli.id,
+          projectId: cli.projectId || pids[0] || '',
+          projectIds: pids
+        }, { merge: true }).catch(function () {});
+      }
+
       function ensureDirectoryClient(cli) {
-        if (!cli || !cli.fromUserAccount) return cli;
+        if (!cli) return cli;
+        if (!cli.fromUserAccount) {
+          syncClientUserDoc(cli);
+          return cli;
+        }
         var profiles = OTI.getProfiles();
+        var existing = (profiles.clients || []).find(function (c) {
+          return c.authUid === cli.authUid ||
+            (c.email && cli.email && c.email.toLowerCase() === String(cli.email).toLowerCase());
+        });
+        if (existing) {
+          if (!existing.authUid) existing.authUid = cli.authUid;
+          savePersistedProfiles();
+          syncClientUserDoc(existing);
+          return existing;
+        }
         var created = {
           id: 'cli-' + cli.authUid,
           name: cli.name,
-          email: cli.email,
+          email: String(cli.email || '').trim().toLowerCase(),
           phone: cli.phone || '',
           projectId: '',
           projectIds: [],
@@ -2156,6 +2196,7 @@
         };
         profiles.clients.unshift(created);
         savePersistedProfiles();
+        syncClientUserDoc(created);
         return created;
       }
 
@@ -3096,7 +3137,7 @@
               var linkedCliEdit = linkedClientId
                 ? ensureDirectoryClient(findSelectableClient(linkedClientId))
                 : null;
-              var nextClientEmail = linkedCliEdit ? (linkedCliEdit.email || '') : (existing.clientEmail || '');
+              var nextClientEmail = String(linkedCliEdit ? (linkedCliEdit.email || '') : (existing.clientEmail || '')).trim().toLowerCase();
               existing.title = title;
               existing.address = address;
               existing.postcode = postcode || existing.postcode || 'NR27';
@@ -3107,9 +3148,7 @@
                 linkedCliEdit.projectIds = ePids;
                 linkedCliEdit.projectId = linkedCliEdit.projectId || editId;
                 savePersistedProfiles();
-                if (linkedCliEdit.authUid && firebaseState.db) {
-                  firebaseState.db.collection('users').doc(linkedCliEdit.authUid).set({ profileId: linkedCliEdit.id, projectId: linkedCliEdit.projectId, projectIds: ePids }, { merge: true }).catch(function () {});
-                }
+                syncClientUserDoc(linkedCliEdit);
               }
               existing.ref = customRef || existing.ref;
               existing.targetHandover = targetHandover || existing.targetHandover;
@@ -3172,7 +3211,7 @@
               address: address,
               postcode: postcode || 'NR27',
               clientName: clientName,
-              clientEmail: linkedCliObj ? (linkedCliObj.email || '') : '',
+              clientEmail: String(linkedCliObj ? (linkedCliObj.email || '') : '').trim().toLowerCase(),
               ref: newRef,
               targetHandover: targetHandover || 'TBC 2027',
               baseContractNet: baseNet,
@@ -3215,9 +3254,7 @@
               linkedCliObj.projectIds = nPids;
               linkedCliObj.projectId = linkedCliObj.projectId || newId;
               savePersistedProfiles();
-              if (linkedCliObj.authUid && firebaseState.db) {
-                firebaseState.db.collection('users').doc(linkedCliObj.authUid).set({ profileId: linkedCliObj.id, projectId: linkedCliObj.projectId, projectIds: nPids }, { merge: true }).catch(function () {});
-              }
+              syncClientUserDoc(linkedCliObj);
             }
 
             document.getElementById('owner-project-form').reset();
@@ -4177,13 +4214,21 @@
       var resolvedRef = (!rawRef || (!editId && isQuoteRefTaken(rawRef, ''))) ? getNextQuoteRef() : rawRef;
       var refEl = document.getElementById('quote-ref');
       if (refEl && refEl.value.trim() !== resolvedRef) refEl.value = resolvedRef;
+      // Resolve a selected user-account client to a real directory
+      // profile: storing clientId 'user:<uid>' meant the client
+      // portal's clientId query could never match the quote.
+      var selectedClientId = (document.getElementById('quote-client-select') || {}).value || '';
+      var resolvedClient = selectedClientId
+        ? ensureDirectoryClient(findSelectableClient(selectedClientId))
+        : null;
+      var formClientEmail = (document.getElementById('quote-client-email').value || '').trim().toLowerCase();
       return {
         id: qid,
         ref: resolvedRef,
         status: document.getElementById('quote-status').value || 'Draft',
-        clientId: (document.getElementById('quote-client-select') || {}).value || '',
+        clientId: resolvedClient ? resolvedClient.id : '',
         clientName: (document.getElementById('quote-client-name').value || '').trim() || 'Prospective Client',
-        clientEmail: (document.getElementById('quote-client-email').value || '').trim(),
+        clientEmail: formClientEmail || String(resolvedClient ? (resolvedClient.email || '') : '').trim().toLowerCase(),
         clientPhone: (document.getElementById('quote-client-phone').value || '').trim(),
         address: (document.getElementById('quote-address').value || '').trim() || 'Site Address TBC',
         validUntil: document.getElementById('quote-valid-until').value || '',
@@ -4496,6 +4541,20 @@
 
     function saveQuoteAndSync(quoteObj, quiet) {
       if (!quoteObj) return;
+      quoteObj.clientEmail = String(quoteObj.clientEmail || '').trim().toLowerCase();
+      if (quoteObj.clientId && String(quoteObj.clientId).indexOf('user:') === 0) {
+        var resolvedQ = ensureDirectoryClient(findSelectableClient(quoteObj.clientId));
+        quoteObj.clientId = resolvedQ ? resolvedQ.id : '';
+        if (!quoteObj.clientEmail && resolvedQ) {
+          quoteObj.clientEmail = String(resolvedQ.email || '').trim().toLowerCase();
+        }
+      }
+      if (quoteObj.clientId) {
+        var dirCli = (OTI.getProfiles().clients || []).find(function (c) {
+          return c.id === quoteObj.clientId;
+        });
+        if (dirCli) syncClientUserDoc(dirCli);
+      }
       quoteObj._localOnly = !(firebaseState.db && firebaseState.configured);
       ownerQuotes[quoteObj.id] = quoteObj;
       persistLocalQuotes();

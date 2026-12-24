@@ -951,7 +951,7 @@
   </div>
 
 
-  <script src="./app-core.js?v=20261224g"></script>
+  <script src="./app-core.js?v=20261224h"></script>
   <script>
   (function () {
     'use strict';
@@ -1922,6 +1922,8 @@
     var CLIENT_QUOTES_KEY = 'oti_quotes_v1';
     var clientQuotes = {};
     var clientQuotesSubscribed = false;
+    var clientQuotesKey = '';
+    var clientQuotesUnsubscribers = [];
     var activeClientQuoteId = '';
     var quoteSignState = { initialized: false, drawing: false, hasStroke: false };
 
@@ -1942,8 +1944,24 @@
     }
 
     function subscribeClientQuotes() {
-      if (clientQuotesSubscribed || !firebaseState.db || !firebaseState.user) return;
+      if (!firebaseState.db || !firebaseState.user) return;
+      // Re-subscribe when identity links arrive/change (profileId or
+      // directory match may only be known after profiles load);
+      // the old one-shot guard meant a quote assigned to the
+      // directory profile never appeared until a full reload.
+      var email = (firebaseState.user.email || '').toLowerCase();
+      var uid = firebaseState.user.uid || '';
+      var profilesNow = typeof OTI.getProfiles === 'function' ? OTI.getProfiles() : { clients: [] };
+      var matched = (profilesNow.clients || []).filter(function (c) {
+        return (c.email && c.email.toLowerCase() === email) || (c.authUid && c.authUid === uid);
+      });
+      var key = [firebaseState.userRole || '', email, firebaseState.profileId || '',
+        matched.map(function (c) { return c.id; }).join(',')].join('|');
+      if (clientQuotesSubscribed && key === clientQuotesKey) return;
       clientQuotesSubscribed = true;
+      clientQuotesKey = key;
+      clientQuotesUnsubscribers.forEach(function (u) { try { u(); } catch (e) {} });
+      clientQuotesUnsubscribers = [];
       // Rules only allow reading your own quotes, and rules are not
       // filters: query by client email / profile id instead of the
       // whole collection (owners keep the full listener).
@@ -1952,13 +1970,26 @@
       if (firebaseState.userRole === 'owner') {
         queries.push(col);
       } else {
-        var email = (firebaseState.user.email || '').toLowerCase();
-        if (email) queries.push(col.where('clientEmail', '==', email));
-        if (firebaseState.profileId) queries.push(col.where('clientId', '==', firebaseState.profileId));
+        var emails = {};
+        if (email) emails[email] = true;
+        var rawEmail = firebaseState.user.email || '';
+        if (rawEmail) emails[rawEmail] = true;
+        var ids = {};
+        if (firebaseState.profileId) ids[firebaseState.profileId] = true;
+        if (uid) ids['user:' + uid] = true;
+        matched.forEach(function (c) {
+          if (c.id) ids[c.id] = true;
+          if (c.email) emails[String(c.email).trim().toLowerCase()] = true;
+        });
+        Object.keys(emails).forEach(function (e) {
+          queries.push(col.where('clientEmail', '==', e));
+        });
+        Object.keys(ids).forEach(function (id) {
+          queries.push(col.where('clientId', '==', id));
+        });
       }
-      clientQuotes = {};
       queries.forEach(function (q) {
-        q.onSnapshot(function (snap) {
+        var unsub = q.onSnapshot(function (snap) {
           snap.docChanges().forEach(function (change) {
             if (change.type === 'removed') {
               delete clientQuotes[change.doc.id];
@@ -1976,6 +2007,7 @@
             openClientQuoteModal(activeClientQuoteId);
           }
         }, function () {});
+        clientQuotesUnsubscribers.push(unsub);
       });
     }
 
@@ -2001,6 +2033,8 @@
       if (uEmail) matchedEmails[uEmail] = true;
       if (projClientEmail) matchedEmails[projClientEmail] = true;
       if (projClientName) matchedNames[projClientName] = true;
+      if (firebaseState.profileId) matchedIds[firebaseState.profileId] = true;
+      if (uUid) matchedIds['user:' + uUid] = true;
       matchedClients.forEach(function (c) {
         if (c.id) matchedIds[c.id] = true;
         var ce = String(c.email || '').trim().toLowerCase();

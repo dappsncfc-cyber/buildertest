@@ -234,7 +234,163 @@
         }
       }
 
-      function savePersistedState(targetProjectId) {
+      // ---- Project documents persistence --------------------------------
+      // Documents live in the `documents` array on the project doc.
+      // Whole-project saves used to rewrite that array from whatever
+      // (possibly stale) copy the saving portal held, so a chat/progress
+      // save from another portal could silently drop a just-added PDF
+      // or resurrect a just-deleted one. Document add/delete/update now
+      // go through a Firestore transaction that only touches the
+      // documents fields, and whole-project saves no longer write them
+      // at all (except initial project creation). Deleted documents
+      // leave a tombstone so auto-issued invoices / starter documents
+      // are never re-created after deletion.
+      function isDocumentTombstoned(tombstones, entry) {
+        if (!entry) return false;
+        return (Array.isArray(tombstones) ? tombstones : []).some(function (t) {
+          if (!t) return false;
+          if (t.id && entry.id && t.id === entry.id) return true;
+          if (t.invoiceStageKey && entry.invoiceStageKey && t.invoiceStageKey === entry.invoiceStageKey) return true;
+          return false;
+        });
+      }
+
+      function mergeDocumentAdd(documents, tombstones, entry) {
+        var docs = Array.isArray(documents) ? documents.slice() : [];
+        if (!entry || !entry.id) return { documents: docs, added: false };
+        if (isDocumentTombstoned(tombstones, entry)) return { documents: docs, added: false, tombstoned: true };
+        if (docs.some(function (d) { return d && d.id === entry.id; })) {
+          return { documents: docs, added: false, duplicate: true };
+        }
+        docs.unshift(entry);
+        return { documents: docs, added: true };
+      }
+
+      function mergeDocumentDelete(documents, tombstones, docId) {
+        var docs = Array.isArray(documents) ? documents.slice() : [];
+        var tombs = Array.isArray(tombstones) ? tombstones.slice() : [];
+        var removed = null;
+        docs = docs.filter(function (d) {
+          if (d && d.id === docId) { removed = d; return false; }
+          return true;
+        });
+        if (removed && !tombs.some(function (t) { return t && t.id === docId; })) {
+          tombs.push({
+            id: docId,
+            invoiceStageKey: removed.invoiceStageKey || '',
+            ref: removed.ref || '',
+            deletedAt: new Date().toISOString()
+          });
+          if (tombs.length > 200) tombs = tombs.slice(tombs.length - 200);
+        }
+        return { documents: docs, deletedDocumentIds: tombs, removed: removed };
+      }
+
+      // Run a documents mutation against the latest server copy.
+      // mutator({documents, deletedDocumentIds, messages}) returns
+      // {documents, deletedDocumentIds, messages?, result} or null to abort.
+      function mutateProjectDocuments(projectId, mutator) {
+        if (!firebaseState.db || !firebaseState.configured || !firebaseState.user) {
+          return Promise.resolve({ savedToFirestore: false, error: new Error('Sign in required to save documents to Firestore.') });
+        }
+        var ref = firebaseState.db.collection('projects').doc(projectId);
+        var computed = null;
+        return firebaseState.db.runTransaction(function (tx) {
+          return tx.get(ref).then(function (snap) {
+            if (!snap.exists) throw new Error('Project not found in Firestore.');
+            var data = snap.data() || {};
+            var current = {
+              documents: Array.isArray(data.documents) ? data.documents : [],
+              deletedDocumentIds: Array.isArray(data.deletedDocumentIds) ? data.deletedDocumentIds : [],
+              messages: Array.isArray(data.messages) ? data.messages : []
+            };
+            var next = mutator(current);
+            if (!next) { computed = null; return; }
+            computed = next;
+            var update = {
+              documents: next.documents,
+              deletedDocumentIds: next.deletedDocumentIds,
+              updatedAt: new Date().toISOString()
+            };
+            if (next.messages) update.messages = next.messages;
+            tx.update(ref, update);
+          });
+        }).then(function () {
+          if (computed && projects[projectId]) {
+            projects[projectId].documents = computed.documents;
+            projects[projectId].deletedDocumentIds = computed.deletedDocumentIds;
+            if (computed.messages) projects[projectId].messages = computed.messages;
+          }
+          return { savedToFirestore: true, projectId: projectId, result: computed ? computed.result : null };
+        }).catch(function (err) {
+          console.warn('Firestore document write error:', err);
+          return { savedToFirestore: false, projectId: projectId, error: err };
+        });
+      }
+
+      function addProjectDocument(projectId, entry, messageEntry) {
+        return mutateProjectDocuments(projectId, function (current) {
+          var merged = mergeDocumentAdd(current.documents, current.deletedDocumentIds, entry);
+          var messages = current.messages.slice();
+          if (merged.added && messageEntry && messageEntry.id
+              && !messages.some(function (m) { return m && m.id === messageEntry.id; })) {
+            messages.push(messageEntry);
+          }
+          return {
+            documents: merged.documents,
+            deletedDocumentIds: current.deletedDocumentIds,
+            messages: messages,
+            result: merged
+          };
+        });
+      }
+
+      function updateProjectDocument(projectId, docId, patch) {
+        return mutateProjectDocuments(projectId, function (current) {
+          var found = false;
+          var docs = current.documents.map(function (d) {
+            if (d && d.id === docId) { found = true; return Object.assign({}, d, patch || {}); }
+            return d;
+          });
+          return {
+            documents: docs,
+            deletedDocumentIds: current.deletedDocumentIds,
+            result: { updated: found }
+          };
+        });
+      }
+
+      function deleteProjectDocument(projectId, docId) {
+        return mutateProjectDocuments(projectId, function (current) {
+          var merged = mergeDocumentDelete(current.documents, current.deletedDocumentIds, docId);
+          return {
+            documents: merged.documents,
+            deletedDocumentIds: merged.deletedDocumentIds,
+            result: merged
+          };
+        }).then(function (res) {
+          if (!res.savedToFirestore) return res;
+          var removed = res.result && res.result.removed;
+          res.removed = removed || null;
+          // Firestore entry is gone and tombstoned; Storage cleanup is
+          // best-effort (no storage.rules in repo — console rules decide).
+          if (removed && removed.storagePath && firebaseState.storage) {
+            return firebaseState.storage.ref().child(removed.storagePath).delete().then(function () {
+              res.storageDeleted = true;
+              return res;
+            }).catch(function (err) {
+              console.warn('Storage delete error:', err);
+              res.storageDeleted = false;
+              res.storageError = err;
+              return res;
+            });
+          }
+          res.storageDeleted = !removed || !removed.storagePath;
+          return res;
+        });
+      }
+
+      function savePersistedState(targetProjectId, options) {
         try {
           window.localStorage.setItem(STORAGE_KEY, JSON.stringify(projects));
         } catch (err) {
@@ -247,6 +403,15 @@
           if (projData) {
             projData.progress = normaliseProgress(projData.progress);
             var cleanPayload = JSON.parse(JSON.stringify(projData));
+            // Documents are only written transactionally (add/delete/
+            // update helpers above) so a stale whole-project save from
+            // another portal cannot drop added files or resurrect
+            // deleted ones. Initial project creation opts back in.
+            if (!options || !options.includeDocuments) {
+              delete cleanPayload.documents;
+              delete cleanPayload.deletedDocumentIds;
+            }
+            delete cleanPayload._issuedDocEntries;
             cleanPayload.id = pid;
             cleanPayload.updatedAt = new Date().toISOString();
             return firebaseState.db.collection('projects').doc(pid).set(cleanPayload, { merge: true }).then(function () {
@@ -607,6 +772,12 @@
           if (!d.id) d.id = doc.id;
           if (!Array.isArray(d.photos)) d.photos = [];
           if (!Array.isArray(d.documents)) d.documents = [];
+          if (!Array.isArray(d.deletedDocumentIds)) d.deletedDocumentIds = [];
+          // Firestore is authoritative; tombstones also guard against a
+          // stale client rewriting a deleted document back in.
+          d.documents = d.documents.filter(function (doc) {
+            return doc && !isDocumentTombstoned(d.deletedDocumentIds, doc);
+          });
           if (!Array.isArray(d.variations)) d.variations = [];
           if (!Array.isArray(d.payments)) d.payments = [];
           if (!Array.isArray(d.messages)) d.messages = [];
@@ -2180,6 +2351,12 @@
     getDefaultProfiles: getDefaultProfiles,
     loadPersistedState: loadPersistedState,
     savePersistedState: savePersistedState,
+    addProjectDocument: addProjectDocument,
+    updateProjectDocument: updateProjectDocument,
+    deleteProjectDocument: deleteProjectDocument,
+    isDocumentTombstoned: isDocumentTombstoned,
+    mergeDocumentAdd: mergeDocumentAdd,
+    mergeDocumentDelete: mergeDocumentDelete,
     deleteProjectFromFirestore: deleteProjectFromFirestore,
     loadPersistedProfiles: loadPersistedProfiles,
     savePersistedProfiles: savePersistedProfiles,

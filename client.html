@@ -951,7 +951,7 @@
   </div>
 
 
-  <script src="./app-core.js?v=20261224f"></script>
+  <script src="./app-core.js?v=20261224g"></script>
   <script>
   (function () {
     'use strict';
@@ -1735,7 +1735,13 @@
             e.target.value = '';
             showToast('Uploading "' + file.name + '" to Firebase...', 'info');
             OTI.uploadFileToFirebase(file, 'documents', file.name, proj.id).then(function (res) {
-              proj.documents.unshift({
+              if (!res.storedInStorage || !res.url) {
+                // No phantom entry: if the bytes did not reach Storage
+                // the document must not appear, then vanish on refresh.
+                showToast('Upload failed — "' + file.name + '" was not saved. Please try again.', 'error');
+                return;
+              }
+              var docEntry = {
                 id: 'd-' + Date.now(),
                 title: file.name,
                 category: 'Certificates',
@@ -1743,23 +1749,28 @@
                 size: Math.max(1, Math.round(file.size / 1024)) + ' KB',
                 status: 'Client Uploaded',
                 ref: 'CLIENT-' + Math.floor(100 + Math.random() * 900),
-                fileUrl: res.url || '',
+                fileUrl: res.url,
                 storagePath: res.storagePath || '',
                 summary: 'Uploaded directly by ' + proj.clientName + ' into the Olive Tree Interiors Client Portal.',
                 financials: 'Contract Ref: ' + proj.ref + ' • Shared immediately with ' + getSiteLead(proj).name
-              });
-              if (!Array.isArray(proj.messages)) proj.messages = [];
-              proj.messages.push({
+              };
+              var docMessage = {
                 id: 'm-client-doc-' + Date.now(),
                 sender: 'client',
                 senderName: proj.clientName || 'Client',
                 text: 'Uploaded document "' + file.name + '" to the Documents tab for Olive Tree Interiors to review.',
                 time: getNowTime24()
+              };
+              OTI.addProjectDocument(proj.id, docEntry, docMessage).then(function (saveRes) {
+                if (!saveRes.savedToFirestore) {
+                  showToast('Upload failed — "' + file.name + '" was not saved. Please try again.', 'error');
+                  renderAll();
+                  return;
+                }
+                renderAll();
+                queueNotification('document', 'builder', 'Document Uploaded — ' + proj.address, proj.clientName + ' uploaded "' + file.name + '"');
+                showToast('Uploaded "' + file.name + '"', 'success');
               });
-              savePersistedState(proj.id);
-              renderAll();
-              queueNotification('document', 'builder', 'Document Uploaded — ' + proj.address, proj.clientName + ' uploaded "' + file.name + '"');
-              showToast(res.storedInStorage ? 'Uploaded "' + file.name + '" to Firebase Storage' : 'Saved "' + file.name + '" metadata (enable Firebase Storage to store file bytes)', 'success');
             });
           });
 
@@ -1793,6 +1804,14 @@
               linkedDoc.signedBy = signerName;
               linkedDoc.signedAt = variation.signedAt;
               linkedDoc.signatureImage = sigDataUrl;
+              // Whole-project saves no longer write documents; patch the
+              // linked document transactionally so the signature persists.
+              OTI.updateProjectDocument(proj.id, linkedDoc.id, {
+                status: 'Signed by Client',
+                signedBy: signerName,
+                signedAt: variation.signedAt,
+                signatureImage: sigDataUrl
+              });
             }
 
             proj.messages.push({

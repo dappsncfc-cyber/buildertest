@@ -1366,7 +1366,7 @@
   </div>
 
 
-  <script src="./app-core.js?v=20261224f"></script>
+  <script src="./app-core.js?v=20261224g"></script>
   <script>
   (function () {
     'use strict';
@@ -2635,6 +2635,8 @@
               proj.documents.forEach(function (d) {
                 if (d && d.summary && d.summary.indexOf(prevName) !== -1) {
                   d.summary = d.summary.split(prevName).join(newName);
+                  // Whole-project saves no longer write documents.
+                  if (proj.id) OTI.updateProjectDocument(proj.id, d.id, { summary: d.summary });
                 }
               });
             }
@@ -3030,6 +3032,8 @@
               if (!Array.isArray(proj.documents)) proj.documents = [];
               if (!Array.isArray(proj.messages)) proj.messages = [];
               var issued = [];
+              var issuedEntries = [];
+              proj._issuedDocEntries = issuedEntries;
               var todayLabel = new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) + ' ' + getNowTime24();
               proj.payments.forEach(function (pay, idx) {
                 if (!pay || pay.status !== 'Due Now') return;
@@ -3037,11 +3041,14 @@
                 var alreadyIssued = proj.documents.some(function (doc) {
                   return doc && (doc.invoiceStageKey === stageKey || (doc.category === 'Valuations & Invoices' && doc.ref && pay.ref && doc.ref === pay.ref));
                 });
-                if (alreadyIssued) return;
+                // A deleted invoice must stay deleted — never re-issue
+                // it just because the project was saved again.
+                var tombstoned = OTI.isDocumentTombstoned(proj.deletedDocumentIds, { invoiceStageKey: stageKey });
+                if (alreadyIssued || tombstoned) return;
                 var invRef = pay.ref || ('INV-' + String(proj.ref || 'OTI').replace(/[^A-Z0-9-]/gi, '') + '-S' + (idx + 1));
                 pay.ref = invRef;
                 var safeStage = String(pay.stage || ('Stage_' + (idx + 1))).replace(/[^a-zA-Z0-9]+/g, '_').replace(/^_|_$/g, '');
-                proj.documents.unshift({
+                var invDocEntry = {
                   id: 'inv-doc-' + Date.now() + '-' + idx,
                   invoiceStageKey: stageKey,
                   title: 'Invoice_' + invRef + '_' + safeStage + '.pdf',
@@ -3052,14 +3059,17 @@
                   ref: invRef,
                   summary: 'Stage payment invoice for "' + (pay.stage || ('Stage ' + (idx + 1))) + '" (' + (pay.dueDate || 'Due Now') + ') at ' + (proj.address || proj.title) + '. Issued by Chris (Owner, Olive Tree Interiors). Please pay via BACS using reference ' + invRef + '.',
                   financials: 'Net: ' + formatGBP(pay.netAmount) + ' • UK VAT (20%): ' + formatGBP(pay.vatAmount) + ' • Total Due: ' + formatGBP(pay.grossAmount) + ' inc. VAT'
-                });
-                proj.messages.push({
+                };
+                proj.documents.unshift(invDocEntry);
+                var invDocMessage = {
                   id: 'm-inv-' + Date.now() + '-' + idx,
                   sender: 'builder',
                   senderName: 'Chris (Owner)',
                   text: 'Stage invoice ' + invRef + ' issued for ' + (pay.stage || ('Stage ' + (idx + 1))) + ' (' + formatGBP(pay.grossAmount) + ' inc. VAT). Please open the Documents tab to inspect, digitally sign, and arrange BACS payment using reference ' + invRef + '.',
                   time: getNowTime24()
-                });
+                };
+                proj.messages.push(invDocMessage);
+                issuedEntries.push({ entry: invDocEntry, message: invDocMessage });
                 queueNotification(
                   'invoice',
                   'client',
@@ -3128,6 +3138,12 @@
               resetBuilderPayments(65000);
 
               var updatePromise = savePersistedState(editId);
+              // Whole-project saves no longer write documents, so newly
+              // issued invoices go in transactionally (tombstone-checked).
+              (existing._issuedDocEntries || []).forEach(function (item) {
+                OTI.addProjectDocument(editId, item.entry, item.message);
+              });
+              delete existing._issuedDocEntries;
               refreshProjectSelector();
               renderOwnerConsole();
               if (updatePromise && typeof updatePromise.then === 'function') {
@@ -3226,7 +3242,8 @@
               pendingConvertedQuoteId = '';
             }
 
-            var createPromise = savePersistedState(newId);
+            delete projects[newId]._issuedDocEntries;
+            var createPromise = savePersistedState(newId, { includeDocuments: true });
             appState.projectId = newId;
             refreshProjectSelector();
             renderOwnerConsole();
@@ -3608,7 +3625,7 @@
         signedAt: ''
       });
 
-      proj.documents.unshift({
+      var signoffDocEntry = {
         id: docId,
         variationId: varId,
         title: code + '_' + title.replace(/[^a-zA-Z0-9]+/g, '_').replace(/^_|_$/g, '') + '_SignOff.pdf',
@@ -3619,24 +3636,29 @@
         ref: code,
         summary: (desc || title) + ' — Issued by Chris (Owner, Olive Tree Interiors) for client review and digital signature.',
         financials: 'Net: ' + formatGBP(netAmount) + ' • UK VAT (20%): ' + formatGBP(vatAmount) + ' • Total Gross: ' + formatGBP(grossAmount) + ' inc. VAT'
-      });
-
-      proj.messages.push({
+      };
+      var signoffDocMessage = {
         id: 'm-' + Date.now(),
         sender: 'builder',
         senderName: 'Chris (Owner)',
         text: 'New sign-off & document issued (' + code + '): "' + title + '"' + (grossAmount > 0 ? ' (+' + formatGBP(grossAmount) + ' inc. VAT)' : '') + '. Please review and sign in your Sign-Offs or Documents tab.',
         time: getNowTime24()
-      });
+      };
 
       document.getElementById('owner-signoff-form').reset();
       document.getElementById('owner-signoff-net').value = '0';
       document.getElementById('owner-signoff-gross-preview').textContent = 'Net £0 + VAT £0 = £0 inc. VAT';
 
       savePersistedState(proj.id);
-      renderOwnerHeader();
-      queueNotification('variation', 'client', 'New Sign-Off ' + code + ' — ' + proj.address, title);
-      showToast(code + ' & document issued to ' + proj.clientName, 'success');
+      OTI.addProjectDocument(proj.id, signoffDocEntry, signoffDocMessage).then(function (saveRes) {
+        renderOwnerHeader();
+        if (!saveRes.savedToFirestore) {
+          showToast(code + ' document failed to save — please try again.', 'error');
+          return;
+        }
+        queueNotification('variation', 'client', 'New Sign-Off ' + code + ' — ' + proj.address, title);
+        showToast(code + ' & document issued to ' + proj.clientName, 'success');
+      });
     });
 
     document.getElementById('owner-photo-form').addEventListener('submit', function (e) {
@@ -3689,48 +3711,45 @@
 
         showToast('Uploading "' + rawTitle + '" to client file...', 'info');
         OTI.uploadFileToFirebase(file, 'documents', file.name, proj.id).then(function (res) {
-          var finalizeUpload = function (resolvedUrl) {
-            if (!Array.isArray(proj.documents)) proj.documents = [];
-            if (!Array.isArray(proj.messages)) proj.messages = [];
-            var docRef = 'OTI-DOC-' + Math.floor(1000 + Math.random() * 9000);
-            proj.documents.unshift({
-              id: 'd-' + Date.now(),
-              title: rawTitle,
-              category: category,
-              date: 'Today, ' + getNowTime24(),
-              size: sizeLabel,
-              status: 'Issued',
-              ref: docRef,
-              fileUrl: resolvedUrl || '',
-              storagePath: res.storagePath || '',
-              summary: customNotes || ('Uploaded by Chris (Owner, Olive Tree Interiors) under ' + category + ' for ' + proj.address + ', ' + proj.postcode + '.'),
-              financials: 'Contract Ref: ' + proj.ref + ' • Olive Tree Interiors Verified Document'
-            });
-            var actionText = customNotes || 'Please open the Documents tab to inspect, download, or digitally sign.';
-            proj.messages.push({
-              id: 'm-owner-doc-' + Date.now(),
-              sender: 'builder',
-              senderName: 'Chris (Owner)',
-              text: 'New document added to your Documents tab: "' + rawTitle + '" (' + category + '). ' + actionText,
-              time: getNowTime24()
-            });
-            ownerDocFormEl.reset();
-            savePersistedState(proj.id);
-            renderOwnerHeader();
-            queueNotification('document', 'client', 'New Document (' + category + ') — ' + proj.address, rawTitle + ' — ' + actionText, proj);
-            showToast('Uploaded "' + rawTitle + '" to client file & notified client', 'success');
-          };
-
-          if (res.url) {
-            finalizeUpload(res.url);
-          } else if (file.size <= 1500000 && typeof FileReader !== 'undefined') {
-            var reader = new FileReader();
-            reader.onload = function (ev) { finalizeUpload(ev.target && ev.target.result ? ev.target.result : ''); };
-            reader.onerror = function () { finalizeUpload(''); };
-            reader.readAsDataURL(file);
-          } else {
-            finalizeUpload('');
+          if (!res.storedInStorage || !res.url) {
+            // No phantom entry and no base64-in-Firestore fallback: if
+            // the bytes did not reach Storage, nothing is saved.
+            showToast('Upload failed \u2014 "' + rawTitle + '" was not saved. Please try again.', 'error');
+            return;
           }
+          var docRef = 'OTI-DOC-' + Math.floor(1000 + Math.random() * 9000);
+          var docEntry = {
+            id: 'd-' + Date.now(),
+            title: rawTitle,
+            category: category,
+            date: 'Today, ' + getNowTime24(),
+            size: sizeLabel,
+            status: 'Issued',
+            ref: docRef,
+            fileUrl: res.url,
+            storagePath: res.storagePath || '',
+            summary: customNotes || ('Uploaded by Chris (Owner, Olive Tree Interiors) under ' + category + ' for ' + proj.address + ', ' + proj.postcode + '.'),
+            financials: 'Contract Ref: ' + proj.ref + ' \u2022 Olive Tree Interiors Verified Document'
+          };
+          var actionText = customNotes || 'Please open the Documents tab to inspect, download, or digitally sign.';
+          var docMessage = {
+            id: 'm-owner-doc-' + Date.now(),
+            sender: 'builder',
+            senderName: 'Chris (Owner)',
+            text: 'New document added to your Documents tab: "' + rawTitle + '" (' + category + '). ' + actionText,
+            time: getNowTime24()
+          };
+          OTI.addProjectDocument(proj.id, docEntry, docMessage).then(function (saveRes) {
+            if (!saveRes.savedToFirestore) {
+              showToast('Upload failed \u2014 "' + rawTitle + '" was not saved. Please try again.', 'error');
+              renderOwnerHeader();
+              return;
+            }
+            ownerDocFormEl.reset();
+            renderOwnerHeader();
+            queueNotification('document', 'client', 'New Document (' + category + ') \u2014 ' + proj.address, rawTitle + ' \u2014 ' + actionText, proj);
+            showToast('Uploaded "' + rawTitle + '" to client file & notified client', 'success');
+          });
         });
       });
     }
@@ -4671,11 +4690,25 @@
       } else if (act === 'delete-owner-doc') {
         var delDocProj = getCurrentProject();
         var delDocId = trig.dataset.docId;
-        if (delDocProj && Array.isArray(delDocProj.documents) && delDocId) {
-          delDocProj.documents = delDocProj.documents.filter(function (d) { return d.id !== delDocId; });
-          savePersistedState(delDocProj.id);
-          renderOwnerHeader();
-          showToast('Removed document from client file', 'info');
+        var delDoc = delDocProj && Array.isArray(delDocProj.documents)
+          ? delDocProj.documents.find(function (d) { return d.id === delDocId; }) : null;
+        if (delDocProj && delDoc) {
+          var typed = window.prompt(
+            'Delete "' + (delDoc.title || 'document') + '" from the client file?\n\n' +
+            'This removes it for everyone and cannot be undone. Type DELETE to confirm.');
+          if (typed !== 'DELETE') return;
+          OTI.deleteProjectDocument(delDocProj.id, delDocId).then(function (res) {
+            renderOwnerHeader();
+            if (!res.savedToFirestore) {
+              showToast('Delete failed \u2014 document was not removed. Please try again.', 'error');
+              return;
+            }
+            if (res.storageDeleted === false) {
+              showToast('Removed document from client file (stored file could not be deleted)', 'info');
+            } else {
+              showToast('Removed document from client file', 'info');
+            }
+          });
         }
       } else if (act === 'new-quote') {
         switchOwnerTab('quotes');

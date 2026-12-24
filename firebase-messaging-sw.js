@@ -1,5 +1,5 @@
 /* eslint-disable no-undef */
-// SW version: 2026-12-24f — bump on change so phones pick it up promptly.
+// SW version: 2026-12-24g — bump on change so phones pick it up promptly.
 self.addEventListener('install', function () { self.skipWaiting(); });
 self.addEventListener('activate', function (event) { event.waitUntil(self.clients.claim()); });
 

@@ -617,18 +617,20 @@
             var matchUid = c.authUid && c.authUid === uid;
             return matchEmail || matchUid;
           });
-          if (matchedClients.length) {
-            matchedClients.forEach(function (c) {
-              if (Array.isArray(c.projectIds)) {
-                c.projectIds.forEach(function (pid) {
-                  if (pid && projects[pid]) allowed[pid] = true;
-                });
-              } else if (c.projectId && projects[c.projectId]) {
-                allowed[c.projectId] = true;
-              }
-            });
-            return activeKeys.filter(function (k) { return !!allowed[k]; });
-          }
+          // Union every link path: directory profile projectIds,
+          // user-doc assigned ids and clientEmail match. An early
+          // return on the directory match hid projects linked only
+          // by email / user doc (and vice versa).
+          matchedClients.forEach(function (c) {
+            if (Array.isArray(c.projectIds)) {
+              c.projectIds.forEach(function (pid) {
+                if (pid && projects[pid]) allowed[pid] = true;
+              });
+            }
+            if (c.projectId && projects[c.projectId]) {
+              allowed[c.projectId] = true;
+            }
+          });
           if (firebaseState.assignedProjectId && projects[firebaseState.assignedProjectId]) {
             allowed[firebaseState.assignedProjectId] = true;
           }
@@ -838,13 +840,29 @@
             queries.push(col.where('assignedBuilders', 'array-contains', firebaseState.profileId));
           }
         } else {
-          // Client: projects linked by email, plus any project ids the
-          // owner has linked on the user's account document.
+          // Client: projects linked by email, plus any project ids
+          // linked on the user account document OR the directory
+          // client profile (owner assignment writes the directory
+          // first; the user doc link may lag or be missing).
           if (email) queries.push(col.where('clientEmail', '==', email));
+          var rawEmail = firebaseState.user.email || '';
+          if (rawEmail && rawEmail !== email) {
+            queries.push(col.where('clientEmail', '==', rawEmail));
+          }
           var linkedIds = {};
           if (firebaseState.assignedProjectId) linkedIds[firebaseState.assignedProjectId] = true;
           (firebaseState.assignedProjectIds || []).forEach(function (pid) {
             if (pid) linkedIds[pid] = true;
+          });
+          (profiles.clients || []).forEach(function (c) {
+            var match = (c.email && c.email.toLowerCase() === email) ||
+              (c.authUid && c.authUid === firebaseState.user.uid) ||
+              (firebaseState.profileId && c.id === firebaseState.profileId);
+            if (!match) return;
+            if (c.projectId) linkedIds[c.projectId] = true;
+            (Array.isArray(c.projectIds) ? c.projectIds : []).forEach(function (pid) {
+              if (pid) linkedIds[pid] = true;
+            });
           });
           Object.keys(linkedIds).forEach(function (pid) {
             queries.push(col.doc(pid));
@@ -900,6 +918,29 @@
                   updateAuthUI();
                   if (typeof global.onOtiRoleGuard === 'function') {
                     global.onOtiRoleGuard('builder');
+                  }
+                }
+              }
+              if (firebaseState.user && firebaseState.userRole === 'client') {
+                var cEmail = (firebaseState.user.email || '').toLowerCase();
+                var matched = (profiles.clients || []).filter(function (c) {
+                  return (c.email && c.email.toLowerCase() === cEmail) ||
+                    (c.authUid && c.authUid === firebaseState.user.uid);
+                });
+                if (matched.length && !firebaseState.profileId) {
+                  firebaseState.profileId = matched[0].id;
+                }
+                var linkKey = matched.map(function (c) {
+                  return c.id + ':' + (Array.isArray(c.projectIds) ? c.projectIds.join(',') : (c.projectId || ''));
+                }).join('|');
+                if (linkKey && linkKey !== firebaseState._clientLinkKey) {
+                  var firstLink = !firebaseState._clientLinkKey;
+                  firebaseState._clientLinkKey = linkKey;
+                  // Directory links arrived/changed after the project
+                  // listeners started: re-subscribe so doc listeners
+                  // for newly linked projects are added.
+                  if (!firstLink || !(firebaseState.assignedProjectIds || []).length) {
+                    subscribeToProjects();
                   }
                 }
               }
@@ -962,16 +1003,30 @@
           });
           if (doc.exists && doc.data().role) {
             var docData = doc.data();
-            firebaseState.assignedProjectId = docData.projectId || '';
-            firebaseState.assignedProjectIds = Array.isArray(docData.projectIds) ? docData.projectIds : [];
+            firebaseState.assignedProjectId = docData.projectId || (matchedClient ? (matchedClient.projectId || '') : '');
+            var unionIds = {};
+            (Array.isArray(docData.projectIds) ? docData.projectIds : []).forEach(function (pid) {
+              if (pid) unionIds[pid] = true;
+            });
+            if (matchedClient) {
+              if (matchedClient.projectId) unionIds[matchedClient.projectId] = true;
+              (Array.isArray(matchedClient.projectIds) ? matchedClient.projectIds : []).forEach(function (pid) {
+                if (pid) unionIds[pid] = true;
+              });
+            }
+            firebaseState.assignedProjectIds = Object.keys(unionIds);
             firebaseState.profileId = docData.profileId
               || (docData.role === 'builder' && matchedBuilder ? matchedBuilder.id : '')
               || (docData.role === 'client' && matchedClient ? matchedClient.id : '');
             return docData.role;
           }
           firebaseState.profileId = matchedClient ? matchedClient.id : '';
+          firebaseState.assignedProjectId = matchedClient ? (matchedClient.projectId || '') : '';
+          firebaseState.assignedProjectIds = matchedClient
+            ? (Array.isArray(matchedClient.projectIds) ? matchedClient.projectIds.slice() : (matchedClient.projectId ? [matchedClient.projectId] : []))
+            : [];
           return userRef.set({
-            email: user.email || '',
+            email: emailLower,
             displayName: user.displayName || '',
             role: 'client',
             createdAt: new Date().toISOString()

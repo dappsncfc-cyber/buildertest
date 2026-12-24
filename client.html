@@ -951,7 +951,7 @@
   </div>
 
 
-  <script src="./app-core.js?v=20261224c"></script>
+  <script src="./app-core.js?v=20261224d"></script>
   <script>
   (function () {
     'use strict';
@@ -1094,7 +1094,7 @@
       var profiles = OTI.getProfiles();
       var totals = getContractTotals(proj);
       var projectStages = OTI.getProjectStages(proj);
-      var heroPct = Math.max(0, Math.min(100, Number(proj.progress !== undefined ? proj.progress : 0)));
+      var heroPct = OTI.normaliseProgress(proj.progress);
       var progressStageNum = typeof OTI.getStageForProgress === 'function' ? OTI.getStageForProgress(proj, heroPct) : (Number(proj.activeStage) || 1);
       var effectiveStageNum = Math.max(Number(proj.activeStage) || 1, progressStageNum);
       var activeStageObj = projectStages.find(function (s) { return s.num === effectiveStageNum; }) || projectStages[0];
@@ -1171,7 +1171,7 @@
       function renderRoadmap(proj) {
         var container = document.getElementById('build-roadmap-stepper');
         var projectStages = OTI.getProjectStages(proj);
-        var pctVal = Math.max(0, Math.min(100, Number(proj.progress !== undefined ? proj.progress : 0)));
+        var pctVal = OTI.normaliseProgress(proj.progress);
         var progressStageNum = typeof OTI.getStageForProgress === 'function' ? OTI.getStageForProgress(proj, pctVal) : (Number(proj.activeStage) || 1);
         var effectiveStage = Math.max(Number(proj.activeStage) || 1, progressStageNum);
         var isAllComplete = pctVal >= 100;

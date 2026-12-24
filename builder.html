@@ -614,7 +614,7 @@
   </div>
 
 
-  <script src="./app-core.js?v=20261224c"></script>
+  <script src="./app-core.js?v=20261224d"></script>
   <script>
   (function () {
     'use strict';
@@ -751,8 +751,8 @@
         var curSt = projectStages.find(function (s) { return s.num === proj.activeStage; }) || projectStages[0];
         stageLabelEl.value = curSt ? curSt.label : '';
       }
-      document.getElementById('admin-progress-slider').value = String(proj.progress);
-      document.getElementById('admin-progress-display').textContent = proj.progress + '%';
+      document.getElementById('admin-progress-slider').value = String(OTI.normaliseProgress(proj.progress));
+      document.getElementById('admin-progress-display').textContent = OTI.normaliseProgress(proj.progress) + '%';
       document.getElementById('admin-weather-input').value = proj.weather;
       document.getElementById('admin-trades-input').value = proj.tradesOnSite;
       document.getElementById('admin-diary-input').value = proj.diaryNote;
@@ -885,7 +885,7 @@
     }
 
           document.getElementById('admin-progress-slider').addEventListener('input', function (e) {
-            document.getElementById('admin-progress-display').textContent = e.target.value + '%';
+            document.getElementById('admin-progress-display').textContent = OTI.normaliseProgress(e.target.value) + '%';
             var curProj = getCurrentProject();
             if (curProj && typeof OTI.getStageForProgress === 'function') {
               var nextStageNum = OTI.getStageForProgress(curProj, e.target.value);
@@ -1141,7 +1141,7 @@
             projSave.buildStages = stagesCopy;
           }
         }
-        projSave.progress = parseInt(document.getElementById('admin-progress-slider').value, 10) || 0;
+        projSave.progress = OTI.normaliseProgress(document.getElementById('admin-progress-slider').value);
         var leadVal = document.getElementById('admin-site-lead-input').value.trim();
         var wVal = document.getElementById('admin-weather-input').value.trim();
         var tVal = document.getElementById('admin-trades-input').value.trim();

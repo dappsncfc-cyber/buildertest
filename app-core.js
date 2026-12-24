@@ -639,9 +639,14 @@
               if (apid && projects[apid]) allowed[apid] = true;
             });
           }
+          var matchedClientIds = matchedClients.map(function (c) { return c.id; });
+          if (firebaseState.profileId) matchedClientIds.push(firebaseState.profileId);
           activeKeys.forEach(function (k) {
             var p = projects[k];
             if (p && p.clientEmail && p.clientEmail.toLowerCase() === emailLower) {
+              allowed[k] = true;
+            }
+            if (p && p.clientProfileId && matchedClientIds.indexOf(p.clientProfileId) !== -1) {
               allowed[k] = true;
             }
           });

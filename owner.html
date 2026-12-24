@@ -1366,7 +1366,7 @@
   </div>
 
 
-  <script src="./app-core.js?v=20261224h"></script>
+  <script src="./app-core.js?v=20261224i"></script>
   <script>
   (function () {
     'use strict';
@@ -2138,6 +2138,35 @@
         return getSelectableClients().find(function (c) { return c.id === id; }) || null;
       }
 
+      // Resolve which client profile a project is linked to, for
+      // pre-selecting the editor dropdown. Match order: the persisted
+      // clientProfileId, then clientEmail, then a directory profile
+      // whose projectIds/projectId points at this project (legacy
+      // projects saved before clientProfileId existed).
+      function resolveProjectClientLink(project) {
+        if (!project) return null;
+        var clients = getSelectableClients();
+        if (project.clientProfileId) {
+          var byId = clients.find(function (c) { return c.id === project.clientProfileId; });
+          if (byId) return byId;
+        }
+        var email = String(project.clientEmail || '').trim().toLowerCase();
+        if (email) {
+          var byEmail = clients.find(function (c) {
+            return c.email && String(c.email).trim().toLowerCase() === email;
+          });
+          if (byEmail) return byEmail;
+        }
+        if (project.id) {
+          var byProject = clients.find(function (c) {
+            return c.projectId === project.id ||
+              (Array.isArray(c.projectIds) && c.projectIds.indexOf(project.id) !== -1);
+          });
+          if (byProject) return byProject;
+        }
+        return null;
+      }
+
       // Turn a selected user-account client into a real directory profile
       // (once), so project links, rules and the client portal all line up.
       // Link a directory client to its Firebase account (by authUid,
@@ -2447,6 +2476,13 @@
         document.getElementById('owner-proj-address').value = ep.address || '';
         document.getElementById('owner-proj-postcode').value = ep.postcode || '';
         document.getElementById('owner-proj-client-name').value = ep.clientName || '';
+        var projCliSel = document.getElementById('owner-proj-client-select');
+        if (projCliSel) {
+          syncClientSelect(projCliSel, '— Custom Client Name Below —');
+          var linkedCli = resolveProjectClientLink(ep);
+          projCliSel.value = linkedCli ? linkedCli.id : '';
+          projCliSel.dataset.clientLinkTouched = '';
+        }
         document.getElementById('owner-proj-net').value = String(ep.baseContractNet || 65000);
         document.getElementById('owner-proj-gross-preview').textContent = 'Gross: ' + formatGBP(Math.round((ep.baseContractNet || 65000) * 1.2)) + ' inc. VAT';
         document.getElementById('owner-proj-handover').value = ep.targetHandover || '';
@@ -2492,6 +2528,8 @@
         document.getElementById('owner-proj-submit-btn').textContent = 'Create & Publish Full Project';
         document.getElementById('owner-proj-cancel-edit').classList.add('hidden');
         document.getElementById('owner-project-form').reset();
+        var resetCliSel = document.getElementById('owner-proj-client-select');
+        if (resetCliSel) resetCliSel.dataset.clientLinkTouched = '';
         document.querySelectorAll('input[name="owner-proj-builder-chk"]').forEach(function (c) {
           c.checked = false;
           c.defaultChecked = false;
@@ -2729,16 +2767,18 @@
               var pObj = projects[pid];
               if (!pObj) return;
               var pEmailLower = (pObj.clientEmail || '').toLowerCase();
-              var wasAssignedToClient = prevPids.indexOf(pid) !== -1 || (pEmailLower && (pEmailLower === prevEmailLower || pEmailLower === curEmailLower));
+              var wasAssignedToClient = prevPids.indexOf(pid) !== -1 || pObj.clientProfileId === cData.id || (pEmailLower && (pEmailLower === prevEmailLower || pEmailLower === curEmailLower));
               if (wasAssignedToClient && (!pEmailLower || pEmailLower === prevEmailLower || pEmailLower === curEmailLower)) {
                 pObj.clientEmail = '';
+                pObj.clientProfileId = '';
                 pObj.clientName = '';
                 savePersistedState(pid);
               }
             });
             cData.projectIds.forEach(function (pid) {
               if (pid && projects[pid]) {
-                syncClientDetailsToProject(projects[pid], cData.name, cData.email, existingC ? existingC.name : projects[pid].clientName);
+                projects[pid].clientProfileId = cData.id;
+                syncClientDetailsToProject(projects[pid], cData.name, String(cData.email || '').trim().toLowerCase(), existingC ? existingC.name : projects[pid].clientName);
                 savePersistedState(pid);
               }
             });
@@ -2915,6 +2955,7 @@
             syncClientSelect(projClientSel, '— Custom Client Name Below —');
           });
           projClientSel.addEventListener('change', function (e) {
+            e.target.dataset.clientLinkTouched = '1';
             var cli = findSelectableClient(e.target.value);
             if (cli) {
               document.getElementById('owner-proj-client-name').value = cli.name || '';
@@ -3134,13 +3175,27 @@
                 return pm;
               });
               var prevClientName = existing.clientName || '';
+              var cliSelEl = document.getElementById('owner-proj-client-select');
+              var linkTouched = !!(cliSelEl && cliSelEl.dataset.clientLinkTouched);
               var linkedCliEdit = linkedClientId
                 ? ensureDirectoryClient(findSelectableClient(linkedClientId))
                 : null;
-              var nextClientEmail = String(linkedCliEdit ? (linkedCliEdit.email || '') : (existing.clientEmail || '')).trim().toLowerCase();
+              // Saving without touching the dropdown must never unlink:
+              // if it came up empty (options not yet loaded, legacy
+              // project) fall back to the project's existing link.
+              if (!linkedCliEdit && !linkTouched) {
+                var existingLink = resolveProjectClientLink(existing);
+                if (existingLink) linkedCliEdit = ensureDirectoryClient(existingLink);
+              }
+              var nextClientEmail = String(linkedCliEdit
+                ? (linkedCliEdit.email || '')
+                : (linkTouched ? '' : (existing.clientEmail || ''))).trim().toLowerCase();
               existing.title = title;
               existing.address = address;
               existing.postcode = postcode || existing.postcode || 'NR27';
+              existing.clientProfileId = linkedCliEdit
+                ? linkedCliEdit.id
+                : (linkTouched ? '' : (existing.clientProfileId || ''));
               syncClientDetailsToProject(existing, clientName, nextClientEmail, prevClientName);
               if (linkedCliEdit) {
                 var ePids = Array.isArray(linkedCliEdit.projectIds) ? linkedCliEdit.projectIds.slice() : (linkedCliEdit.projectId ? [linkedCliEdit.projectId] : []);
@@ -3211,6 +3266,7 @@
               address: address,
               postcode: postcode || 'NR27',
               clientName: clientName,
+              clientProfileId: linkedCliObj ? linkedCliObj.id : '',
               clientEmail: String(linkedCliObj ? (linkedCliObj.email || '') : '').trim().toLowerCase(),
               ref: newRef,
               targetHandover: targetHandover || 'TBC 2027',
@@ -4671,17 +4727,26 @@
       document.getElementById('owner-proj-postcode').value = splitAddr.postcode || '';
       document.getElementById('owner-proj-client-name').value = quoteObj.clientName || '';
 
-      // Match existing client profile by email or name
-      var profiles = OTI.getProfiles();
+      // Carry the quote's client link into the project: match by the
+      // quote's clientId first, then email, then name. The create save
+      // persists it as the project's clientProfileId + clientEmail.
       var cliSel = document.getElementById('owner-proj-client-select');
-      if (cliSel && Array.isArray(profiles.clients)) {
+      if (cliSel) {
+        syncClientSelect(cliSel, '— Custom Client Name Below —');
         var qEmail = String(quoteObj.clientEmail || '').trim().toLowerCase();
         var qName = String(quoteObj.clientName || '').trim().toLowerCase();
-        var matchedCli = profiles.clients.find(function (c) {
-          return (qEmail && String(c.email || '').trim().toLowerCase() === qEmail) ||
-                 (qName && String(c.name || '').trim().toLowerCase() === qName);
-        });
-        if (matchedCli) cliSel.value = matchedCli.id;
+        var selectable = getSelectableClients();
+        var matchedCli = (quoteObj.clientId
+            ? selectable.find(function (c) { return c.id === quoteObj.clientId; })
+            : null) ||
+          selectable.find(function (c) {
+            return qEmail && String(c.email || '').trim().toLowerCase() === qEmail;
+          }) ||
+          selectable.find(function (c) {
+            return qName && String(c.name || '').trim().toLowerCase() === qName;
+          }) || null;
+        cliSel.value = matchedCli ? matchedCli.id : '';
+        cliSel.dataset.clientLinkTouched = '';
       }
 
       var netAmt = Math.round(Number(quoteObj.subtotalNet) || 65000);

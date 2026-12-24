@@ -74,6 +74,9 @@ service cloud.firestore {
           && (data.clientEmail == request.auth.token.email
               || data.clientEmail == authEmail()
               || data.clientEmail.lower() == authEmail()))
+        // Client linked by profile id stored on the project itself.
+        || (myProfileId() != ''
+            && data.get('clientProfileId', '') == myProfileId())
         // Client linked from their /users/{uid} document.
         || u.get('projectId', '') == projectId
         || (u.get('projectIds', []) is list
@@ -153,6 +156,8 @@ service cloud.firestore {
         || (isProjectMember(projectId, resource.data)
             && request.resource.data.get('clientEmail', '')
                  == resource.data.get('clientEmail', '')
+            && request.resource.data.get('clientProfileId', '')
+                 == resource.data.get('clientProfileId', '')
             && request.resource.data.get('assignedBuilders', [])
                  == resource.data.get('assignedBuilders', [])
             && request.resource.data.get('archived', false)

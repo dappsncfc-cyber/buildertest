@@ -1,12 +1,71 @@
 /* eslint-disable no-undef */
-// SW version: 2026-12-24e — bump on change so phones pick it up promptly.
+// SW version: 2026-12-24f — bump on change so phones pick it up promptly.
 self.addEventListener('install', function () { self.skipWaiting(); });
 self.addEventListener('activate', function (event) { event.waitUntil(self.clients.claim()); });
-importScripts('https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js');
-importScripts('https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js');
 
-// Replace with your Firebase Web App config for production,
-// OR the web app will send its config to the service worker automatically via postMessage.
+// ---------------------------------------------------------------------------
+// Native push handler — registered synchronously, before any importScripts.
+//
+// Closed-app delivery must not depend on the Firebase compat SDK loading
+// from gstatic and invoking onBackgroundMessage on a cold-started worker:
+// if importScripts fails, the whole script evaluation used to fail and no
+// handler existed, so data-only pushes silently vanished. This handler
+// parses the FCM payload itself and always shows a notification, with a
+// minimal-options retry if rich options (icon/badge/renotify) are rejected.
+// ---------------------------------------------------------------------------
+var recentlyShownTags = {};
+
+function showPortalNotification(data, notif) {
+  data = data || {};
+  notif = notif || {};
+  var title = data.title || notif.title || 'Olive Tree Interiors Update';
+  var tag = data.tag || ('oti-' + Date.now());
+  // Dedupe: native handler + Firebase onBackgroundMessage both fire for
+  // the same push; only the first displays.
+  var now = Date.now();
+  if (recentlyShownTags[tag] && now - recentlyShownTags[tag] < 30000) {
+    return Promise.resolve();
+  }
+  recentlyShownTags[tag] = now;
+  var options = {
+    body: data.body || notif.body || 'There is a new update on your build portal.',
+    icon: data.icon || notif.icon || new URL('./icon-192.png', self.registration.scope).href,
+    badge: new URL('./icon-192.png', self.registration.scope).href,
+    tag: tag,
+    renotify: true,
+    data: {
+      url: data.url || './client.html',
+      projectId: data.projectId || ''
+    }
+  };
+  return self.registration.showNotification(title, options).catch(function (err) {
+    console.warn('[SW] showNotification failed, retrying minimal:', err);
+    return self.registration.showNotification(title, {
+      body: options.body,
+      tag: tag,
+      data: options.data
+    });
+  });
+}
+
+self.addEventListener('push', function (event) {
+  var payload = {};
+  try {
+    payload = event.data ? event.data.json() : {};
+  } catch (err) {
+    try {
+      payload = { data: { body: event.data ? event.data.text() : '' } };
+    } catch (e) { payload = {}; }
+  }
+  // FCM web payload shape: { data: {...}, notification?: {...}, fcmMessageId }
+  event.waitUntil(showPortalNotification(payload.data, payload.notification));
+});
+
+// Firebase compat SDK — config is hardcoded (public web config) and init is
+// synchronous at script evaluation, so a cold-started worker needs no page
+// to postMessage it. Wrapped so an SDK load failure can never kill the
+// native handler above. onBackgroundMessage is a fallback only; the tag
+// dedupe in showPortalNotification prevents double display.
 var SW_FIREBASE_CONFIG = {
   apiKey: 'AIzaSyAQv6vTgN1gI1yNMFmFzuUIiSQrPrgE7Q8',
   authDomain: 'olivetreeinteriors-e7d23.firebaseapp.com',
@@ -22,39 +81,27 @@ var messagingInstance = null;
 function initSwMessaging(cfg) {
   if (messagingInstance) return; // INIT message must not stack handlers
   if (!cfg || !cfg.apiKey || cfg.apiKey === 'YOUR_API_KEY') return;
+  if (typeof firebase === 'undefined' || !firebase.messaging) return;
   try {
     if (!firebase.apps.length) {
       firebase.initializeApp(cfg);
     }
     messagingInstance = firebase.messaging();
     messagingInstance.onBackgroundMessage(function (payload) {
-      var notif = payload.notification || {};
-      var data = payload.data || {};
-      // Function sends data-only payloads; display manually so a killed
-      // SW wakes and shows it with the app fully closed. If a legacy
-      // notification payload arrives, the SDK auto-displays it — skip
-      // manual display to avoid duplicates.
-      if (notif.title) return; // auto-displayed; manual show duplicates
-      var title = data.title || 'Olive Tree Interiors Update';
-      var options = {
-        body: data.body || 'There is a new update on your build portal.',
-        icon: data.icon || './icon-192.png',
-        badge: './icon-192.png',
-        tag: data.tag || ('oti-' + Date.now()),
-        renotify: true,
-        data: {
-          url: data.url || './client.html',
-          projectId: data.projectId || ''
-        }
-      };
-      return self.registration.showNotification(title, options);
+      return showPortalNotification(payload.data, payload.notification);
     });
   } catch (err) {
     console.warn('[SW] Firebase messaging init error:', err);
   }
 }
 
-initSwMessaging(SW_FIREBASE_CONFIG);
+try {
+  importScripts('https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js');
+  importScripts('https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js');
+  initSwMessaging(SW_FIREBASE_CONFIG);
+} catch (err) {
+  console.warn('[SW] Firebase SDK load failed; native push handler still active:', err);
+}
 
 self.addEventListener('message', function (event) {
   if (event.data && event.data.type === 'INIT_FIREBASE_CONFIG' && event.data.config) {
@@ -70,7 +117,6 @@ self.addEventListener('notificationclick', function (event) {
       for (var i = 0; i < clientList.length; i++) {
         var client = clientList[i];
         if ('focus' in client) {
-          // Bring the existing portal tab to the page the push points at.
           if ('navigate' in client) {
             return client.navigate(targetUrl).then(function (c) {
               return (c || client).focus();

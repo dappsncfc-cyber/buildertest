@@ -102,12 +102,14 @@ exports.sendPortalPushNotification = onDocumentCreated('notifications/{notificat
     // silently replace an unread one. Urgency high + TTL make FCM wake
     // the device promptly instead of batching until the phone next wakes.
     const message = {
+      // FCM requires every data value to be a string; a non-string
+      // (e.g. numeric projectId) rejects the whole multicast silently.
       data: {
-        title,
-        body,
-        projectId,
-        type: data.type || 'update',
-        url,
+        title: String(title),
+        body: String(body),
+        projectId: String(projectId),
+        type: String(data.type || 'update'),
+        url: String(url),
         tag: 'oti-' + event.params.notificationId,
         icon: PORTAL_BASE_URL + 'icon-192.png'
       },

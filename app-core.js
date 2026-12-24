@@ -916,6 +916,14 @@
       function updateNotificationBtnUI() {
         var btn = document.getElementById('btn-enable-notifications');
         var label = document.getElementById('notif-btn-label');
+        var mobileBtn = document.getElementById('btn-enable-notifications-mobile');
+        var grantedEarly = typeof Notification !== 'undefined' && Notification.permission === 'granted';
+        if (mobileBtn) {
+          mobileBtn.textContent = grantedEarly && firebaseState.fcmToken ? '🔔 Alerts On' : '🔔 Alerts';
+          mobileBtn.title = grantedEarly
+            ? 'Phone alerts allowed — tap to re-register this device for push'
+            : 'Enable phone alerts';
+        }
         if (!btn || !label) return;
         var granted = typeof Notification !== 'undefined' && Notification.permission === 'granted';
         if (granted && (firebaseState.fcmToken || firebaseState.connected)) {
@@ -956,7 +964,9 @@
                 }
               });
               if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
-                fetchAndSaveFcmToken();
+                var savedFingerprint = null;
+                try { savedFingerprint = window.localStorage.getItem(VAPID_FINGERPRINT_KEY); } catch (e) {}
+                fetchAndSaveFcmToken(savedFingerprint !== vapidFingerprint());
               }
             } catch (err) {
               console.warn('FCM init warning:', err);
@@ -967,43 +977,82 @@
         });
       }
 
+      var VAPID_FINGERPRINT_KEY = 'oti_vapid_fingerprint_v1';
+      function vapidFingerprint() {
+        var k = getActiveVapidKey();
+        return k ? k.slice(0, 12) + ':' + k.slice(-12) : '';
+      }
       function saveFcmTokenToFirestore(token) {
-        if (!firebaseState.db || !firebaseState.user || !token) return;
+        if (!firebaseState.db || !firebaseState.user || !token) return Promise.resolve(false);
         var tokenDocId = token.slice(-24);
-        firebaseState.db.collection('users').doc(firebaseState.user.uid)
+        return firebaseState.db.collection('users').doc(firebaseState.user.uid)
           .collection('fcmTokens').doc(tokenDocId).set({
             token: token,
             role: firebaseState.userRole || appState.role || 'client',
             platform: navigator.userAgent.slice(0, 120),
+            vapidFingerprint: vapidFingerprint(),
             updatedAt: new Date().toISOString()
-          }, { merge: true }).catch(function (err) {
+          }, { merge: true }).then(function () {
+            try { window.localStorage.setItem(VAPID_FINGERPRINT_KEY, vapidFingerprint()); } catch (e) {}
+            return true;
+          }).catch(function (err) {
             console.warn('Failed to store FCM token:', err);
+            return false;
           });
       }
 
-      function fetchAndSaveFcmToken() {
+      function fetchAndSaveFcmToken(forceReregister) {
         if (!firebaseState.messaging) return Promise.resolve(null);
         if (!firebaseState.swRegistration) {
           if (!('serviceWorker' in navigator)) return Promise.resolve(null);
           return navigator.serviceWorker.ready.then(function (reg) {
             firebaseState.swRegistration = reg;
-            return fetchAndSaveFcmToken();
+            return fetchAndSaveFcmToken(forceReregister);
           }).catch(function () { return null; });
         }
         var vapidKey = getActiveVapidKey();
         if (!vapidKey) return Promise.resolve(null);
-        return firebaseState.messaging.getToken({
-          vapidKey: vapidKey,
-          serviceWorkerRegistration: firebaseState.swRegistration
+        // A push subscription is bound to the VAPID key pair it was created
+        // with. When the key pair changed (new built-in key replacing the
+        // old setup-modal key), existing tokens silently stop receiving
+        // pushes: getToken can keep returning the stale token. Forcing a
+        // re-register deletes the FCM token and unsubscribes the browser
+        // push subscription so a fresh one is created under the current key.
+        var prep = Promise.resolve();
+        if (forceReregister) {
+          prep = Promise.resolve()
+            .then(function () {
+              return firebaseState.messaging.deleteToken
+                ? firebaseState.messaging.deleteToken().catch(function () {})
+                : null;
+            })
+            .then(function () {
+              var reg = firebaseState.swRegistration;
+              if (reg && reg.pushManager && reg.pushManager.getSubscription) {
+                return reg.pushManager.getSubscription().then(function (sub) {
+                  return sub ? sub.unsubscribe().catch(function () {}) : null;
+                }).catch(function () {});
+              }
+              return null;
+            });
+          firebaseState.fcmToken = null;
+        }
+        return prep.then(function () {
+          return firebaseState.messaging.getToken({
+            vapidKey: vapidKey,
+            serviceWorkerRegistration: firebaseState.swRegistration
+          });
         }).then(function (token) {
           if (token) {
             firebaseState.fcmToken = token;
-            saveFcmTokenToFirestore(token);
             updateNotificationBtnUI();
+            return saveFcmTokenToFirestore(token).then(function () { return token; });
           }
           return token;
         }).catch(function (err) {
           console.warn('FCM getToken error:', err);
+          // VAPID mismatch / stale subscription: one forced retry.
+          if (!forceReregister) return fetchAndSaveFcmToken(true);
           return null;
         });
       }
@@ -1043,7 +1092,9 @@
             return;
           }
           if (firebaseState.configured && getActiveVapidKey()) {
-            fetchAndSaveFcmToken().then(function (token) {
+            // Always re-register on tap: 'Alerts On' only meant permission
+            // was granted, not that this device's token is current.
+            fetchAndSaveFcmToken(true).then(function (token) {
               if (token && firebaseState.user) {
                 showToast('Phone push notifications enabled & linked to your account!', 'success');
               } else if (token) {

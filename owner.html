@@ -1678,7 +1678,7 @@
         var statBuilders = document.getElementById('owner-stat-builders');
         var statClients = document.getElementById('owner-stat-clients');
         var statProjects = document.getElementById('owner-stat-projects');
-        if (statBuilders) statBuilders.textContent = String(profiles.builders.length);
+        if (statBuilders) statBuilders.textContent = String(getSelectableBuilders().length);
         if (statClients) statClients.textContent = String(profiles.clients.length);
         if (statProjects) statProjects.textContent = String(Object.keys(projects).length);
 
@@ -1833,15 +1833,19 @@
         if (assignmentsList) {
           var projKeys = Object.keys(projects).filter(function (k) { return !(projects[k] && projects[k].archived); });
           if (!projKeys.length) {
-            assignmentsList.innerHTML = '<p class="text-xs text-slate-500 col-span-1 lg:col-span-2">No active jobs — create a project below or restore an archived job from the Archive tab.</p>';
+            var emptyAssignmentsHtml = '<p class="text-xs text-slate-500 col-span-1 lg:col-span-2">No active jobs — create a project below or restore an archived job from the Archive tab.</p>';
+            if (emptyAssignmentsHtml !== lastAssignmentsHtml) {
+              lastAssignmentsHtml = emptyAssignmentsHtml;
+              assignmentsList.innerHTML = emptyAssignmentsHtml;
+            }
           } else {
-            assignmentsList.innerHTML = projKeys.map(function (pid) {
+            var assignmentsHtml = projKeys.map(function (pid) {
             var p = projects[pid];
             var projStages = OTI.getProjectStages(p);
             var stageObj = projStages.find(function (s) { return s.num === p.activeStage; }) || projStages[0];
             var assignedIds = Array.isArray(p.assignedBuilders) ? p.assignedBuilders : [];
             var assignedCards = assignedIds.map(function (bid) {
-              var b = profiles.builders.find(function (item) { return item.id === bid; });
+              var b = getSelectableBuilders().find(function (item) { return item.id === bid; });
               if (!b) return '';
               var availCls = b.status === 'Active' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800';
               return (
@@ -1860,7 +1864,7 @@
               );
             }).filter(Boolean).join('');
 
-            var unassignedBuilders = profiles.builders.filter(function (b) {
+            var unassignedBuilders = getSelectableBuilders().filter(function (b) {
               return assignedIds.indexOf(b.id) === -1;
             });
 
@@ -1870,7 +1874,7 @@
                   '<select id="assign-select-' + escapeHtml(pid) + '" class="flex-1 min-w-0 bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-amber-500">' +
                     unassignedBuilders.map(function (b) {
                       var availTag = b.status === 'Active' ? 'Available' : (b.status || 'Unavailable');
-                      return '<option value="' + escapeHtml(b.id) + '">' + escapeHtml(b.name + ' — ' + (b.trade || b.title) + ' (' + availTag + ')') + '</option>';
+                      return '<option value="' + escapeHtml(b.id) + '">' + escapeHtml(b.name + ' — ' + (b.trade || b.title || 'Builder') + ' (' + availTag + ')') + '</option>';
                     }).join('') +
                   '</select>' +
                   '<button type="button" data-action="assign-project-builder" data-proj-id="' + escapeHtml(pid) + '" class="px-3.5 py-2 rounded-xl bg-amber-700 hover:bg-amber-800 text-white text-xs font-semibold shrink-0 transition-colors">' +
@@ -1878,7 +1882,7 @@
                   '</button>' +
                 '</div>'
               )
-              : '<p class="text-[11px] text-slate-400 pt-2 border-t border-slate-100">All builder profiles are currently assigned to this project.</p>';
+              : '<p class="text-[11px] text-slate-400 pt-2 border-t border-slate-100">' + (getSelectableBuilders().length ? 'All builders are currently assigned to this project.' : 'No builders yet — add a builder profile above or set a user account to Builder.') + '</p>';
 
             return (
               '<div class="border border-slate-200 rounded-2xl p-4 space-y-3 flex flex-col justify-between">' +
@@ -1906,6 +1910,21 @@
               '</div>'
             );
           }).join('');
+            // Rebuilding this list on every render closed open builder
+            // dropdowns and lost the chosen builder; only rebuild on
+            // change, and restore each project's selection afterwards.
+            if (assignmentsHtml !== lastAssignmentsHtml) {
+              var prevAssignValues = {};
+              assignmentsList.querySelectorAll('select[id^="assign-select-"]').forEach(function (sel) {
+                prevAssignValues[sel.id] = sel.value;
+              });
+              lastAssignmentsHtml = assignmentsHtml;
+              assignmentsList.innerHTML = assignmentsHtml;
+              Object.keys(prevAssignValues).forEach(function (selId) {
+                var sel = document.getElementById(selId);
+                if (sel && prevAssignValues[selId]) sel.value = prevAssignValues[selId];
+              });
+            }
           }
         }
 
@@ -2153,6 +2172,115 @@
         }
       }
 
+      // Builder-role Firebase accounts that have no directory profile yet
+      // must be selectable too (same treatment as clients in PR #110);
+      // selecting one creates its directory profile when assigned/saved,
+      // so assignedBuilders always holds a real profile id that the
+      // Firestore rules can match against the builder's user doc.
+      var ownerBuilderUsers = [];
+
+      function builderStatusRank(status) {
+        var rank = { Active: 0, 'On Leave': 1, Inactive: 2 };
+        return rank[status] !== undefined ? rank[status] : 1;
+      }
+
+      function getSelectableBuilders() {
+        var profiles = OTI.getProfiles();
+        var seen = {};
+        var directory = (profiles.builders || []).filter(function (b) {
+          if (!b || !b.id) return false;
+          var key = String(b.id);
+          var emailKey = b.email ? 'email:' + String(b.email).toLowerCase() : '';
+          var uidKey = b.authUid ? 'uid:' + b.authUid : '';
+          if (seen[key] || (emailKey && seen[emailKey]) || (uidKey && seen[uidKey])) return false;
+          seen[key] = true;
+          if (emailKey) seen[emailKey] = true;
+          if (uidKey) seen[uidKey] = true;
+          return true;
+        }).slice();
+        var extras = ownerBuilderUsers.filter(function (u) {
+          return !directory.some(function (b) {
+            return (b.authUid && b.authUid === u.uid) ||
+              (b.email && u.email && b.email.toLowerCase() === u.email.toLowerCase()) ||
+              (u.profileId && b.id === u.profileId);
+          });
+        }).map(function (u) {
+          return {
+            id: 'user:' + u.uid,
+            authUid: u.uid,
+            profileId: u.profileId || '',
+            name: u.displayName || u.email || 'Builder',
+            title: 'Builder',
+            trade: '',
+            email: u.email || '',
+            phone: u.phone || '',
+            status: 'Active',
+            fromUserAccount: true
+          };
+        });
+        return directory.concat(extras).sort(function (a, b) {
+          return builderStatusRank(a.status) - builderStatusRank(b.status) ||
+            String(a.name || '').localeCompare(String(b.name || ''));
+        });
+      }
+
+      function findSelectableBuilder(id) {
+        if (!id) return null;
+        return getSelectableBuilders().find(function (b) { return b.id === id; }) || null;
+      }
+
+      // Turn a selected user-account builder into a real directory
+      // profile (once) and link the user doc's profileId to it, so
+      // assignedBuilders + rules + builder portal all line up.
+      function ensureDirectoryBuilder(bld) {
+        if (!bld || !bld.fromUserAccount) return bld;
+        var profiles = OTI.getProfiles();
+        var created = {
+          id: bld.profileId || ('bld-' + bld.authUid),
+          name: bld.name,
+          title: bld.title || 'Builder',
+          email: bld.email,
+          phone: bld.phone || '',
+          trade: bld.trade || '',
+          status: 'Active',
+          authUid: bld.authUid
+        };
+        profiles.builders.unshift(created);
+        savePersistedProfiles();
+        if (firebaseState.db) {
+          firebaseState.db.collection('users').doc(bld.authUid)
+            .set({ profileId: created.id }, { merge: true }).catch(function () {});
+        }
+        return created;
+      }
+
+      function builderOptionLabel(b) {
+        var label = b.name + ' — ' + (b.trade || b.title || 'Builder');
+        if (b.status && b.status !== 'Active') label += ' (' + b.status + ')';
+        return label;
+      }
+
+      // Only rebuild a <select> when its options actually changed
+      // (same guard as syncClientSelect): rebuilding on every render
+      // closes an open dropdown and can drop the selection mid-click.
+      function syncBuilderSelect(sel, placeholder) {
+        if (!sel) return;
+        var builders = getSelectableBuilders();
+        var html = (placeholder ? '<option value="">' + placeholder + '</option>' : '') +
+          builders.map(function (b) {
+            return '<option value="' + escapeHtml(b.id) + '">' + escapeHtml(builderOptionLabel(b)) + '</option>';
+          }).join('') +
+          (builders.length ? '' : '<option value="" disabled>No builders yet — add a builder above first</option>');
+        if (sel.innerHTML !== html) {
+          var prev = sel.value;
+          sel.innerHTML = html;
+          if (prev) sel.value = prev;
+        }
+      }
+
+      var lastBuilderCheckboxHtml = null;
+      var lastAssignmentsHtml = null;
+
       function renderProjectBuilderControls() {
       var projects = OTI.getProjects();
       var profiles = OTI.getProfiles();
@@ -2173,18 +2301,7 @@
           }
         }
 
-        var quickBuilderSel = document.getElementById('quick-assign-builder');
-        if (quickBuilderSel) {
-          var prevB = quickBuilderSel.value;
-          if (!profiles.builders.length) {
-            quickBuilderSel.innerHTML = '<option value="">No builders yet — add a builder above</option>';
-          } else {
-            quickBuilderSel.innerHTML = profiles.builders.map(function (b) {
-              return '<option value="' + escapeHtml(b.id) + '">' + escapeHtml(b.name + ' — ' + (b.trade || b.title || 'Builder')) + '</option>';
-            }).join('');
-            if (prevB) quickBuilderSel.value = prevB;
-          }
-        }
+        syncBuilderSelect(document.getElementById('quick-assign-builder'), '— Select Builder —');
 
         var builderBox = document.getElementById('owner-proj-builders-checkboxes');
         if (builderBox) {
@@ -2201,10 +2318,12 @@
               checkedSet = projects[curEditId].assignedBuilders.slice();
             }
           }
-          if (!profiles.builders.length) {
-            builderBox.innerHTML = '<p class="text-xs text-slate-500 col-span-2">No builder profiles yet.</p>';
+          var selectableBuilders = getSelectableBuilders();
+          var builderBoxHtml;
+          if (!selectableBuilders.length) {
+            builderBoxHtml = '<p class="text-xs text-slate-500 col-span-2">No builders yet — add a builder profile above or set a user account to Builder.</p>';
           } else {
-            builderBox.innerHTML = profiles.builders.map(function (b) {
+            builderBoxHtml = selectableBuilders.map(function (b) {
               var availCls = b.status === 'Active' ? 'text-emerald-700' : 'text-amber-700';
               var isChecked = checkedSet.indexOf(b.id) !== -1;
               return (
@@ -2212,11 +2331,17 @@
                   '<input type="checkbox" name="owner-proj-builder-chk" value="' + escapeHtml(b.id) + '"' + (isChecked ? ' checked' : '') + ' class="mt-0.5 rounded border-slate-300 text-amber-700 focus:ring-amber-500" />' +
                   '<span class="min-w-0">' +
                     '<span class="block text-xs font-bold text-slate-900 truncate">' + escapeHtml(b.name) + '</span>' +
-                    '<span class="block text-[10px] ' + availCls + ' truncate">' + escapeHtml(b.title + ' • ' + (b.status || 'Active')) + '</span>' +
+                    '<span class="block text-[10px] ' + availCls + ' truncate">' + escapeHtml((b.title || 'Builder') + ' • ' + (b.status || 'Active')) + '</span>' +
                   '</span>' +
                 '</label>'
               );
             }).join('');
+          }
+          // Skip the rebuild when nothing changed so ticked boxes and
+          // focus survive background re-renders.
+          if (builderBoxHtml !== lastBuilderCheckboxHtml) {
+            lastBuilderCheckboxHtml = builderBoxHtml;
+            builderBox.innerHTML = builderBoxHtml;
           }
         }
 
@@ -2355,11 +2480,15 @@
         container.innerHTML = '<p class="text-xs text-slate-500">Loading Firebase user accounts...</p>';
         firebaseState.db.collection('users').get().then(function (snapshot) {
           if (snapshot.empty) {
+            ownerClientUsers = [];
+            ownerBuilderUsers = [];
             container.innerHTML = '<p class="text-xs text-slate-500">No registered Firebase users yet.</p>';
+            renderProjectBuilderControls();
             return;
           }
           var rows = [];
           ownerClientUsers = [];
+          ownerBuilderUsers = [];
           snapshot.forEach(function (doc) {
             var u = doc.data();
             var role = u.role || 'client';
@@ -2371,6 +2500,15 @@
                 profileId: u.profileId || '',
                 phone: u.phone || '',
                 address: u.address || ''
+              });
+            }
+            if (role === 'builder') {
+              ownerBuilderUsers.push({
+                uid: doc.id,
+                email: u.email || '',
+                displayName: u.displayName || '',
+                profileId: u.profileId || '',
+                phone: u.phone || ''
               });
             }
             rows.push(
@@ -2391,6 +2529,7 @@
           container.innerHTML = rows.join('');
           syncClientSelect(document.getElementById('owner-proj-client-select'), '— Custom Client Name Below —');
           syncQuoteClientDropdown();
+          renderOwnerConsole();
         }).catch(function (err) {
           container.innerHTML = '<p class="text-xs text-rose-600">Could not load users: ' + escapeHtml(err.message) + '</p>';
         });
@@ -2698,6 +2837,12 @@
             });
           }
 
+          var quickBuilderFocusSel = document.getElementById('quick-assign-builder');
+          if (quickBuilderFocusSel) {
+            quickBuilderFocusSel.addEventListener('focus', function () {
+              syncBuilderSelect(quickBuilderFocusSel, '— Select Builder —');
+            });
+          }
           var projClientSel = document.getElementById('owner-proj-client-select');
           projClientSel.addEventListener('focus', function () {
             syncClientSelect(projClientSel, '— Custom Client Name Below —');
@@ -2788,7 +2933,9 @@
             var checkedBuilders = [];
             var chkNodes = document.querySelectorAll('input[name="owner-proj-builder-chk"]:checked');
             for (var i = 0; i < chkNodes.length; i++) {
-              checkedBuilders.push(chkNodes[i].value);
+              var resolvedBuilder = ensureDirectoryBuilder(findSelectableBuilder(chkNodes[i].value));
+              var resolvedId = resolvedBuilder ? resolvedBuilder.id : chkNodes[i].value;
+              if (checkedBuilders.indexOf(resolvedId) === -1) checkedBuilders.push(resolvedId);
             }
 
             var newId = 'proj-' + Date.now();
@@ -3185,17 +3332,18 @@
                 return;
               }
               if (!Array.isArray(qProj.assignedBuilders)) qProj.assignedBuilders = [];
-              var qBuilderObj = profiles.builders.find(function (b) { return b.id === qBid; });
-              if (qProj.assignedBuilders.indexOf(qBid) !== -1) {
+              var qBuilderObj = ensureDirectoryBuilder(findSelectableBuilder(qBid));
+              var qResolvedId = qBuilderObj ? qBuilderObj.id : qBid;
+              if (qProj.assignedBuilders.indexOf(qResolvedId) !== -1) {
                 showToast((qBuilderObj ? qBuilderObj.name : 'Builder') + ' is already assigned to ' + qProj.address, 'info');
                 return;
               }
-              qProj.assignedBuilders.push(qBid);
+              qProj.assignedBuilders.push(qResolvedId);
               savePersistedState(qPid);
               renderOwnerConsole();
               renderAll();
               if (qBuilderObj) {
-                queueNotification('team', 'client', 'Team Update — ' + qProj.address, qBuilderObj.name + ' (' + qBuilderObj.title + ') assigned to your project.');
+                queueNotification('team', 'client', 'Team Update — ' + qProj.address, qBuilderObj.name + ' (' + (qBuilderObj.title || 'Builder') + ') assigned to your project.');
                 showToast('Assigned ' + qBuilderObj.name + ' to ' + qProj.address, 'success');
               }
             } else if (action === 'assign-project-builder') {
@@ -3204,14 +3352,15 @@
               var targetProj = projects[assignPid];
               if (targetProj && selEl && selEl.value) {
                 if (!Array.isArray(targetProj.assignedBuilders)) targetProj.assignedBuilders = [];
-                if (targetProj.assignedBuilders.indexOf(selEl.value) === -1) {
-                  targetProj.assignedBuilders.push(selEl.value);
-                  var assignedBuilder = profiles.builders.find(function (b) { return b.id === selEl.value; });
+                var assignedBuilder = ensureDirectoryBuilder(findSelectableBuilder(selEl.value));
+                var assignedId = assignedBuilder ? assignedBuilder.id : selEl.value;
+                if (targetProj.assignedBuilders.indexOf(assignedId) === -1) {
+                  targetProj.assignedBuilders.push(assignedId);
                   savePersistedState(assignPid);
                   renderOwnerConsole();
                   renderAll();
                   if (assignedBuilder) {
-                    queueNotification('team', 'client', 'Team Update — ' + targetProj.address, assignedBuilder.name + ' (' + assignedBuilder.title + ') assigned to your project.');
+                    queueNotification('team', 'client', 'Team Update — ' + targetProj.address, assignedBuilder.name + ' (' + (assignedBuilder.title || 'Builder') + ') assigned to your project.');
                     showToast('Assigned ' + assignedBuilder.name + ' to ' + targetProj.address, 'success');
                   }
                 }
@@ -3222,7 +3371,7 @@
               var remProj = projects[remPid];
               if (remProj && Array.isArray(remProj.assignedBuilders)) {
                 remProj.assignedBuilders = remProj.assignedBuilders.filter(function (id) { return id !== remBid; });
-                var removedBuilder = profiles.builders.find(function (b) { return b.id === remBid; });
+                var removedBuilder = findSelectableBuilder(remBid);
                 savePersistedState(remPid);
                 renderOwnerConsole();
                 renderAll();

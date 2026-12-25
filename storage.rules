@@ -1,0 +1,50 @@
+rules_version = '2';
+
+// Olive Tree Interiors portal — Firebase Storage rules.
+//
+// WHY THIS FILE EXISTS: the repo previously had NO storage.rules, so
+// whatever rules were live in the Firebase console decided uploads.
+// Quote-photo / chat / document uploads were failing in the portal
+// ("Photo storage upload failed"), which forced photos to be embedded
+// as compressed base64 inside Firestore documents (1 MiB limit) —
+// i.e. reduced-size copies only, no full-size originals.
+//
+// DEPLOY REQUIRED for these rules to take effect (merging this PR
+// does NOT deploy them):
+//   Firebase Console → Storage → Rules → paste this file → Publish
+//   (or: firebase deploy --only storage)
+// Storage must also be enabled for the project (Console → Storage →
+// Get started) if it never has been.
+//
+// Paths used by the app (app-core.js uploadFileToFirebase):
+//   projects/{projectId}/{folder}/{timestamp}_{filename}
+// Quote originals/thumbnails land under projects/quotes/quotes/...
+
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isImageOrPdf() {
+      return request.resource.contentType.matches('image/.*')
+          || request.resource.contentType == 'application/pdf';
+    }
+
+    // Portal uploads: project photos, chat attachments, documents,
+    // and quote photos (originals + thumbnails).
+    match /projects/{allPaths=**} {
+      allow read: if signedIn();
+      allow create, update: if signedIn()
+                            && request.resource.size < 25 * 1024 * 1024
+                            && isImageOrPdf();
+      allow delete: if signedIn();
+    }
+
+    // Everything else: deny.
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

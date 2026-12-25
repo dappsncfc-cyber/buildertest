@@ -1552,7 +1552,8 @@
         var refPath = 'projects/' + pid + '/' + (folder || 'uploads') + '/' + Date.now() + '_' + safeName;
         var blob = isDataUrl ? dataUrlToBlob(fileOrDataUrl) : fileOrDataUrl;
         var ref = firebaseState.storage.ref().child(refPath);
-        return ref.put(blob).then(function (snapshot) {
+        var metadata = blob && blob.type ? { contentType: blob.type } : undefined;
+        return ref.put(blob, metadata).then(function (snapshot) {
           return snapshot.ref.getDownloadURL().then(function (downloadUrl) {
             return {
               url: downloadUrl,
@@ -1566,7 +1567,8 @@
             url: isDataUrl ? fileOrDataUrl : '',
             storagePath: '',
             storedInStorage: false,
-            error: err && err.message ? err.message : 'Storage upload failed'
+            error: err && err.message ? err.message : 'Storage upload failed',
+            errorCode: err && err.code ? err.code : ''
           };
         });
       }
@@ -1841,7 +1843,9 @@
                 q.photos.map(function (ph) {
                   return (
                     '<div class="border border-slate-300 rounded-lg overflow-hidden bg-white" style="break-inside: avoid; page-break-inside: avoid;">' +
-                      '<img src="' + escapeHtml(ph.url) + '" alt="' + escapeHtml(ph.caption || 'Site photo') + '" class="w-full h-48 object-cover" />' +
+                      '<a href="' + escapeHtml(ph.fullUrl || ph.url) + '" target="_blank" rel="noopener noreferrer" title="Open full-size photo">' +
+                        '<img src="' + escapeHtml(ph.fullUrl || ph.url) + '" data-full-src="' + escapeHtml(ph.fullUrl || ph.url) + '" alt="' + escapeHtml(ph.caption || 'Site photo') + '" class="site-photo-img w-full max-h-96 object-contain bg-slate-50 cursor-zoom-in" />' +
+                      '</a>' +
                       ((ph.caption || ph.quoteText)
                         ? '<div style="padding: 8px 10px; font-size: 12px; color: #111827;">' +
                             (ph.caption ? '<p style="font-weight:700; margin-bottom: 2px;">' + escapeHtml(ph.caption) + '</p>' : '') +
@@ -2445,7 +2449,7 @@
       // Avoid hijacking preset selector buttons
       if (img.closest('[data-action="apply-photo-preset"]')) return;
       e.preventDefault();
-      openImageLightbox(img.src, img.alt || 'Site Image');
+      openImageLightbox(img.getAttribute('data-full-src') || img.src, img.alt || 'Site Image');
     });
   }
 

@@ -1374,7 +1374,7 @@
   </div>
 
 
-  <script src="./app-core.js?v=20261225a"></script>
+  <script src="./app-core.js?v=20261225b"></script>
   <script>
   (function () {
     'use strict';
@@ -3156,6 +3156,7 @@
                     notes: ph.quoteText || ph.notes || '',
                     date: 'Today, ' + getNowTime24(),
                     url: ph.url,
+                    fullUrl: ph.fullUrl || '',
                     storagePath: ph.storagePath || ''
                   };
                 })
@@ -4236,7 +4237,8 @@
       grid.innerHTML = quotePhotoDrafts.map(function (ph, idx) {
         return (
           '<div class="bg-white border border-slate-200 rounded-xl overflow-hidden flex flex-col">' +
-            '<img src="' + escapeHtml(ph.url) + '" alt="' + escapeHtml(ph.caption || 'Quote photo') + '" class="site-photo-img w-full h-24 object-cover" />' +
+            '<img src="' + escapeHtml(ph.url) + '" data-full-src="' + escapeHtml(ph.fullUrl || ph.url) + '" alt="' + escapeHtml(ph.caption || 'Quote photo') + '" title="Click to view ' + (ph.fullUrl ? 'full-size original' : 'photo (reduced copy only — re-upload after Storage is enabled for full size)') + '" class="site-photo-img w-full h-24 object-cover" />' +
+            '<p class="px-2 pt-1 text-[10px] font-bold ' + (ph.fullUrl ? 'text-emerald-700' : 'text-amber-700') + '">' + (ph.fullUrl ? '✓ Full-size original — click to view whole image' : '⚠ Reduced copy only') + '</p>' +
             '<div class="p-2 space-y-1.5">' +
               '<div class="flex items-center gap-1.5">' +
                 '<input type="text" data-qphoto-idx="' + idx + '" data-qphoto-field="caption" value="' + escapeHtml(ph.caption || '') + '" placeholder="Photo title / caption..." class="flex-1 min-w-0 bg-slate-50 border border-slate-200 rounded px-2 py-1 text-[11px] font-semibold text-slate-800 focus:outline-none focus:border-amber-500" />' +
@@ -4388,7 +4390,7 @@
           };
         }),
         photos: quotePhotoDrafts.map(function (ph) {
-          return { id: ph.id || ('qp-' + Date.now()), url: ph.url, caption: ph.caption || '', quoteText: ph.quoteText || '', storagePath: ph.storagePath || '' };
+          return { id: ph.id || ('qp-' + Date.now()), url: ph.url, fullUrl: ph.fullUrl || '', caption: ph.caption || '', quoteText: ph.quoteText || '', storagePath: ph.storagePath || '', thumbStoragePath: ph.thumbStoragePath || '' };
         }),
         issuedDate: (editId && ownerQuotes[editId] && ownerQuotes[editId].issuedDate) || new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'long', year: 'numeric' }),
         updatedAt: new Date().toISOString()
@@ -4600,27 +4602,33 @@
         var defaultCap = (document.getElementById('quote-photo-caption').value || '').trim();
         var editId = (document.getElementById('quote-edit-id').value || '').trim() || 'draft';
         files.forEach(function (file) {
-          // Compress BEFORE storing: max 1000px, JPEG q0.72 stepping down
-          // to ~40 KB. Full-size base64 in the quote document blew
-          // Firestore's 1 MiB limit with a few dozen photos.
-          OTI.compressImageFile(file, 1000, 0.72, function (dataUrl, compressErr) {
-            if (!dataUrl) {
-              showToast('Could not add "' + file.name + '" — ' + (compressErr && compressErr.message ? compressErr.message : 'image could not be compressed'), 'error', 6000);
-              return;
-            }
-            OTI.uploadFileToFirebase(dataUrl, 'quotes/' + editId, file.name || 'quote_photo.jpg', 'quotes').then(function (res) {
-              if (!res.storedInStorage) {
-                showToast('Photo storage upload failed for "' + file.name + '" — keeping the compressed copy in the quote instead', 'error', 6000);
-              }
-              quotePhotoDrafts.push({
-                id: 'qp-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
-                url: res.url || dataUrl,
-                storagePath: res.storagePath || '',
-                caption: defaultCap || file.name.replace(/\.[^.]+$/, '')
+          showToast('Uploading full-size photo "' + file.name + '"...', 'info');
+          // 1) Original, untouched, to Firebase Storage — this is the
+          //    whole image Dan/client sees on click. Never embed it in
+          //    the quote document (Firestore 1 MiB limit).
+          OTI.uploadFileToFirebase(file, 'quotes/' + editId + '/originals', file.name || 'quote_photo.jpg', 'quotes').then(function (origRes) {
+            // 2) Small compressed thumbnail for the grid / quote list.
+            OTI.compressImageFile(file, 1000, 0.72, function (dataUrl, compressErr) {
+              var finish = function (thumbUrl, thumbPath) {
+                if (!origRes.storedInStorage) {
+                  showToast('Full-size upload failed for "' + file.name + '"' + (origRes.errorCode ? ' (' + origRes.errorCode + ')' : '') + ' — reduced copy kept. Deploy storage.rules / enable Firebase Storage, then re-upload for full size.', 'error', 9000);
+                }
+                quotePhotoDrafts.push({
+                  id: 'qp-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
+                  url: thumbUrl || origRes.url || '',
+                  fullUrl: origRes.storedInStorage ? origRes.url : '',
+                  storagePath: origRes.storagePath || '',
+                  thumbStoragePath: thumbPath || '',
+                  caption: defaultCap || file.name.replace(/\.[^.]+$/, '')
+                });
+                renderQuotePhotos();
+              };
+              if (!dataUrl) { finish(origRes.storedInStorage ? origRes.url : '', ''); return; }
+              OTI.uploadFileToFirebase(dataUrl, 'quotes/' + editId + '/thumbs', file.name || 'quote_photo.jpg', 'quotes').then(function (thumbRes) {
+                finish(thumbRes.storedInStorage ? thumbRes.url : dataUrl, thumbRes.storagePath || '');
               });
-              renderQuotePhotos();
-            });
-          }, 40000);
+            }, 40000);
+          });
         });
         e.target.value = '';
       });

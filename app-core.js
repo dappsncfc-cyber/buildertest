@@ -1617,30 +1617,77 @@
         return '';
       }
 
-      function compressImageFile(file, maxWidth, quality, callback) {
-        var reader = new FileReader();
-        reader.onload = function (ev) {
+      // Approximate decoded byte size of a base64 data URL.
+      function dataUrlByteSize(dataUrl) {
+        if (typeof dataUrl !== 'string') return 0;
+        var comma = dataUrl.indexOf(',');
+        var b64 = comma === -1 ? dataUrl : dataUrl.slice(comma + 1);
+        var padding = /==$/.test(b64) ? 2 : (/=$/.test(b64) ? 1 : 0);
+        return Math.max(0, Math.floor(b64.length * 3 / 4) - padding);
+      }
+
+      // Re-encode an image data URL as JPEG, capping BOTH dimensions at
+      // maxDimension and stepping quality (then dimensions) down until the
+      // result is at or under targetBytes where possible. This matters
+      // because embedded base64 photos live inside a Firestore document,
+      // which has a hard 1 MiB limit: a 960px-wide portrait at quality
+      // 0.72 is still ~200 KB, so a few dozen photos silently blew the
+      // limit and the whole quote write was rejected.
+      function compressImageDataUrl(dataUrl, maxDimension, quality, targetBytes) {
+        var maxDim = maxDimension || 1000;
+        var startQuality = quality || 0.72;
+        var target = targetBytes || 40000;
+        return new Promise(function (resolve, reject) {
           var img = new Image();
           img.onload = function () {
-            var scale = img.width > maxWidth ? (maxWidth / img.width) : 1;
-            var w = Math.round(img.width * scale);
-            var h = Math.round(img.height * scale);
-            var canvas = document.createElement('canvas');
-            canvas.width = w;
-            canvas.height = h;
-            var ctx = canvas.getContext('2d');
-            ctx.drawImage(img, 0, 0, w, h);
             try {
-              callback(canvas.toDataURL('image/jpeg', quality));
+              var scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+              var w = Math.max(1, Math.round(img.width * scale));
+              var h = Math.max(1, Math.round(img.height * scale));
+              var qualities = [startQuality, 0.62, 0.52, 0.44, 0.38, 0.32]
+                .filter(function (q, i, arr) { return q <= startQuality && arr.indexOf(q) === i; });
+              var best = null;
+              while (true) {
+                var canvas = document.createElement('canvas');
+                canvas.width = w;
+                canvas.height = h;
+                var ctx = canvas.getContext('2d');
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(0, 0, w, h);
+                ctx.drawImage(img, 0, 0, w, h);
+                for (var i = 0; i < qualities.length; i++) {
+                  var out = canvas.toDataURL('image/jpeg', qualities[i]);
+                  if (!best || dataUrlByteSize(out) < dataUrlByteSize(best)) best = out;
+                  if (dataUrlByteSize(out) <= target) { resolve(out); return; }
+                }
+                if (Math.max(w, h) <= 240) break;
+                w = Math.max(1, Math.round(w * 0.8));
+                h = Math.max(1, Math.round(h * 0.8));
+              }
+              resolve(best);
             } catch (err) {
-              callback(ev.target.result);
+              reject(err);
             }
           };
-          img.onerror = function () {
-            callback(ev.target.result);
-          };
-          img.src = ev.target.result;
+          img.onerror = function () { reject(new Error('Could not read that image')); };
+          img.src = dataUrl;
+        });
+      }
+
+      function compressImageFile(file, maxWidth, quality, callback, targetBytes) {
+        var target = targetBytes || 40000;
+        var reader = new FileReader();
+        reader.onload = function (ev) {
+          compressImageDataUrl(ev.target.result, maxWidth || 1000, quality || 0.72, target)
+            .then(function (dataUrl) { callback(dataUrl); })
+            .catch(function (err) {
+              // Never fall back to the full-size original: that is what
+              // overflowed Firestore. Keep it only if it is already small.
+              if (dataUrlByteSize(ev.target.result) <= target) callback(ev.target.result);
+              else callback(null, err);
+            });
         };
+        reader.onerror = function () { callback(null, new Error('Could not read that file')); };
         reader.readAsDataURL(file);
       }
 
@@ -2616,6 +2663,8 @@
     escapeHtml: escapeHtml,
     showToast: showToast,
     compressImageFile: compressImageFile,
+    compressImageDataUrl: compressImageDataUrl,
+    dataUrlByteSize: dataUrlByteSize,
     validateChatAttachment: validateChatAttachment,
     chatAttachmentHtml: chatAttachmentHtml,
     uploadFileToFirebase: uploadFileToFirebase,

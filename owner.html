@@ -1374,7 +1374,7 @@
   </div>
 
 
-  <script src="./app-core.js?v=20261224l"></script>
+  <script src="./app-core.js?v=20261225a"></script>
   <script>
   (function () {
     'use strict';
@@ -4600,9 +4600,18 @@
         var defaultCap = (document.getElementById('quote-photo-caption').value || '').trim();
         var editId = (document.getElementById('quote-edit-id').value || '').trim() || 'draft';
         files.forEach(function (file) {
-          OTI.compressImageFile(file, 960, 0.72, function (dataUrl) {
-            showToast('Uploading quote photo to Firebase...', 'info');
+          // Compress BEFORE storing: max 1000px, JPEG q0.72 stepping down
+          // to ~40 KB. Full-size base64 in the quote document blew
+          // Firestore's 1 MiB limit with a few dozen photos.
+          OTI.compressImageFile(file, 1000, 0.72, function (dataUrl, compressErr) {
+            if (!dataUrl) {
+              showToast('Could not add "' + file.name + '" — ' + (compressErr && compressErr.message ? compressErr.message : 'image could not be compressed'), 'error', 6000);
+              return;
+            }
             OTI.uploadFileToFirebase(dataUrl, 'quotes/' + editId, file.name || 'quote_photo.jpg', 'quotes').then(function (res) {
+              if (!res.storedInStorage) {
+                showToast('Photo storage upload failed for "' + file.name + '" — keeping the compressed copy in the quote instead', 'error', 6000);
+              }
               quotePhotoDrafts.push({
                 id: 'qp-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
                 url: res.url || dataUrl,
@@ -4611,7 +4620,7 @@
               });
               renderQuotePhotos();
             });
-          });
+          }, 40000);
         });
         e.target.value = '';
       });
@@ -4661,8 +4670,47 @@
       });
     }
 
+    // Embedded (base64) quote photos share the quote's Firestore document,
+    // hard limit 1 MiB. 32 photos at ~40 KB each is ~1.7 MB as base64, so
+    // before saving, fit embedded photos to a total budget by recompressing
+    // harder as the count grows. Photos already in Firebase Storage are
+    // URLs and cost almost nothing, so they are left alone.
+    var QUOTE_EMBEDDED_PHOTOS_BUDGET_CHARS = 700000;
+    function prepareQuotePhotosForSave(quoteObj) {
+      var photos = Array.isArray(quoteObj.photos) ? quoteObj.photos : [];
+      var embedded = photos.filter(function (ph) {
+        return ph && typeof ph.url === 'string' && ph.url.indexOf('data:') === 0;
+      });
+      var totalChars = embedded.reduce(function (sum, ph) { return sum + ph.url.length; }, 0);
+      if (!embedded.length || totalChars <= QUOTE_EMBEDDED_PHOTOS_BUDGET_CHARS) {
+        return Promise.resolve(quoteObj);
+      }
+      var perPhotoBytes = Math.max(8000, Math.min(40000,
+        Math.floor((QUOTE_EMBEDDED_PHOTOS_BUDGET_CHARS / embedded.length) * 3 / 4)));
+      showToast('Compressing ' + embedded.length + ' quote photos to fit...', 'info');
+      return Promise.all(embedded.map(function (ph) {
+        return OTI.compressImageDataUrl(ph.url, 1000, 0.72, perPhotoBytes).then(function (dataUrl) {
+          ph.url = dataUrl;
+          var draft = quotePhotoDrafts.find(function (d) { return d.id === ph.id; });
+          if (draft) draft.url = dataUrl;
+        });
+      })).then(function () {
+        renderQuotePhotos();
+        return quoteObj;
+      });
+    }
+
     function saveQuoteAndSync(quoteObj, quiet) {
-      if (!quoteObj) return;
+      if (!quoteObj) return Promise.resolve(false);
+      return prepareQuotePhotosForSave(quoteObj).then(function () {
+        return saveQuoteAndSyncPrepared(quoteObj, quiet);
+      }).catch(function (err) {
+        showToast('Quote NOT saved — photos could not be compressed: ' + (err && err.message ? err.message : 'unknown error'), 'error', 8000);
+        return false;
+      });
+    }
+
+    function saveQuoteAndSyncPrepared(quoteObj, quiet) {
       quoteObj.clientEmail = String(quoteObj.clientEmail || '').trim().toLowerCase();
       if (quoteObj.clientId && String(quoteObj.clientId).indexOf('user:') === 0) {
         var resolvedQ = ensureDirectoryClient(findSelectableClient(quoteObj.clientId));
@@ -4689,6 +4737,12 @@
         var payload = JSON.parse(JSON.stringify(quoteObj));
         delete payload._localOnly;
         delete payload._fromEnquiry;
+        if (JSON.stringify(payload).length > 950000) {
+          quoteObj._localOnly = true;
+          persistLocalQuotes();
+          showToast('Quote NOT saved to Firebase — it is too large for one document (too many embedded photos). Remove some photos and save again.', 'error', 8000);
+          return Promise.resolve(false);
+        }
         var quoteDocRef = firebaseState.db.collection('quotes').doc(quoteObj.id);
         var isExistingEdit = !!(document.getElementById('quote-edit-id') && document.getElementById('quote-edit-id').value.trim() === quoteObj.id);
         var writePromise = (isExistingEdit && typeof quoteDocRef.update === 'function')
@@ -4700,7 +4754,7 @@
             })
           : quoteDocRef.set(payload, { merge: true });
 
-        writePromise.catch(function (err) {
+        return writePromise.catch(function (err) {
           if (err && err.code === 'permission-denied' && firebaseState.user && firebaseState.user.uid) {
             return firebaseState.db.collection('users').doc(firebaseState.user.uid).set({
               email: firebaseState.user.email || '',
@@ -4715,16 +4769,19 @@
           if (ownerQuotes[quoteObj.id]) delete ownerQuotes[quoteObj.id]._localOnly;
           persistLocalQuotes();
           if (!quiet) showToast('Quote ' + quoteObj.ref + ' saved to Quotes screen & Firebase', 'success');
+          return true;
         }).catch(function (err) {
-          if (!quiet) {
-            var msg = (err && err.code === 'permission-denied')
-              ? 'Permission denied — publish updated firestore.rules in Firebase Console'
-              : (err && err.message ? err.message : 'sync note');
-            showToast('Quote saved on screen (Firebase: ' + msg + ')', 'info');
-          }
+          if (ownerQuotes[quoteObj.id]) ownerQuotes[quoteObj.id]._localOnly = true;
+          persistLocalQuotes();
+          var msg = (err && err.code === 'permission-denied')
+            ? 'Permission denied — publish updated firestore.rules in Firebase Console'
+            : (err && err.message ? err.message : 'unknown error');
+          showToast('Quote NOT saved to Firebase: ' + msg, 'error', 8000);
+          return false;
         });
-      } else if (!quiet) {
-        showToast('Quote ' + quoteObj.ref + ' saved on Quotes screen', 'success');
+      } else {
+        showToast('Quote ' + quoteObj.ref + ' saved on this device only — not synced to Firebase', 'error', 8000);
+        return Promise.resolve(false);
       }
     }
 

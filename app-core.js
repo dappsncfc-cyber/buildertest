@@ -180,11 +180,6 @@
             links[i].setAttribute('href', withAuthSlot(href));
           }
         }
-        try {
-          if (document.title.indexOf('[' + AUTH_SLOT + ']') === -1) {
-            document.title = '[' + AUTH_SLOT + '] ' + document.title;
-          }
-        } catch (e) {}
       }
 
       function getDefaultProfiles() {
@@ -975,7 +970,6 @@
             '<span class="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-medium bg-slate-900 border border-slate-700 text-slate-200">' +
               '<span class="px-1.5 py-0.5 rounded-md text-[10px] font-bold uppercase border ' + roleColor + '">' + roleBadge + '</span>' +
               '<span class="max-w-[130px] truncate">' + escapeHtml(displayLabel) + '</span>' +
-              (AUTH_SLOT ? '<span class="px-1.5 py-0.5 rounded-md text-[10px] font-bold uppercase border bg-violet-500/20 text-violet-300 border-violet-500/40" title="Isolated test tab (?as=' + escapeHtml(AUTH_SLOT) + ') — other tabs keep their own sign-in">Tab: ' + escapeHtml(AUTH_SLOT) + '</span>' : '') +
             '</span>' +
             '<button type="button" data-action="sign-out" class="px-3 py-2 rounded-xl text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-white border border-slate-700 transition-colors shrink-0">Sign Out</button>';
         } else {

@@ -6,7 +6,10 @@ rules_version = '2';
 //   /users/{uid}        role ('owner'|'builder'|'client'), profileId
 //                       (directory profile id), projectId + projectIds[]
 //                       (projects a client is linked to)
-//   /projects/{id}      clientEmail, assignedBuilders[] (builder profile ids)
+//   /projects/{id}      clientEmail, assignedBuilders[] (builder profile ids),
+//                       assignedBuilderUids[] + assignedBuilderEmails[]
+//                       (denormalised by owner assignment/backfill; these
+//                       are what builder list queries + rules can prove)
 //   /quotes/{id}        clientEmail, clientId (client profile id),
 //                       clientUid (auth uid, when set), messages[]
 //                       (quote chat: owner + assigned client only)
@@ -89,7 +92,14 @@ service cloud.firestore {
                   && data.get('assignedBuilders', []) is list
                   && myProfileId() in data.get('assignedBuilders', []))
                 || (data.get('assignedBuilderUids', []) is list
-                    && request.auth.uid in data.get('assignedBuilderUids', []))))
+                    && request.auth.uid in data.get('assignedBuilderUids', []))
+                // Email branch: provable from the auth token, so
+                // where('assignedBuilderEmails','array-contains',email)
+                // queries are allowed. assignedBuilders/profileId
+                // alone can never prove a list query.
+                || (data.get('assignedBuilderEmails', []) is list
+                    && authEmail() != ''
+                    && authEmail() in data.get('assignedBuilderEmails', []))))
       );
     }
 
@@ -169,6 +179,8 @@ service cloud.firestore {
                  == resource.data.get('assignedBuilders', [])
             && request.resource.data.get('assignedBuilderUids', [])
                  == resource.data.get('assignedBuilderUids', [])
+            && request.resource.data.get('assignedBuilderEmails', [])
+                 == resource.data.get('assignedBuilderEmails', [])
             && request.resource.data.get('archived', false)
                  == resource.data.get('archived', false)
             // Members may add chat messages but never remove any:

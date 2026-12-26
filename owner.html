@@ -910,6 +910,7 @@
             </div>
           </div>
           <div class="flex items-center gap-2 shrink-0">
+            <span id="owner-chat-unread" class="hidden px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-500 text-white"></span>
             <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">Live</span>
             <button type="button" id="owner-clear-chat-btn" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-red-500/15 text-red-300 border border-red-500/40 hover:bg-red-500/30 transition-colors">Clear chat</button>
           </div>
@@ -1413,7 +1414,7 @@
   </div>
 
 
-  <script src="./app-core.js?v=20261226i"></script>
+  <script src="./app-core.js?v=20261226j"></script>
   <script>
   (function () {
     'use strict';
@@ -1532,6 +1533,16 @@
     }
 
     
+    function ownerChatUnreadCount(proj) {
+      if (!proj) return 0;
+      var uid = (firebaseState.user && (firebaseState.user.uid || firebaseState.user.email)) || 'anon';
+      var seen = null;
+      try { seen = JSON.parse(window.localStorage.getItem('oti_owner_chat_seen_v1:' + uid + ':' + proj.id) || 'null'); } catch (e) {}
+      var incoming = (Array.isArray(proj.messages) ? proj.messages : []).filter(function (m) { return m.sender === 'client'; });
+      if (!seen) return incoming.length;
+      var set = {}; seen.forEach(function (id) { set[id] = true; });
+      return incoming.filter(function (m) { return !set[String(m.id)]; }).length;
+    }
     function renderOwnerChat(proj) {
       var feed = document.getElementById('owner-chat-feed');
       var sub = document.getElementById('owner-chat-subtitle');
@@ -1571,6 +1582,20 @@
       }).join('');
       attachImageFallbacks();
       feed.scrollTop = feed.scrollHeight;
+      // Mark read only if the chat section is actually in view.
+      var section = document.getElementById('owner-chat-section');
+      var r = section ? section.getBoundingClientRect() : null;
+      var seenNow = !document.hidden && r && r.bottom > 0 && r.top < window.innerHeight;
+      if (seenNow) {
+        var uid2 = (firebaseState.user && (firebaseState.user.uid || firebaseState.user.email)) || 'anon';
+        try { window.localStorage.setItem('oti_owner_chat_seen_v1:' + uid2 + ':' + proj.id, JSON.stringify(msgs.map(function (m) { return String(m.id); }))); } catch (e) {}
+      }
+      var unreadEl = document.getElementById('owner-chat-unread');
+      if (unreadEl) {
+        var n = seenNow ? 0 : ownerChatUnreadCount(proj);
+        unreadEl.textContent = n ? n + ' unread' : '';
+        unreadEl.classList.toggle('hidden', !n);
+      }
     }
 
     function sendOwnerChatMessage(text, imageUrl) {
@@ -4574,16 +4599,15 @@
       var incoming = (Array.isArray(q.messages) ? q.messages : []).filter(function (m) { return m.sender === 'client'; });
       var seen = null;
       try { seen = JSON.parse(window.localStorage.getItem(ownerQuoteChatSeenKey(q.id)) || 'null'); } catch (e) {}
-      if (!seen) {
-        try { window.localStorage.setItem(ownerQuoteChatSeenKey(q.id), JSON.stringify(incoming.map(function (m) { return String(m.id); }))); } catch (e) {}
-        return 0;
-      }
+      if (!seen) return incoming.length; // unread until thread actually opened
       var seenSet = {};
       seen.forEach(function (id) { seenSet[id] = true; });
       return incoming.filter(function (m) { return !seenSet[String(m.id)]; }).length;
     }
     function markOwnerQuoteChatSeen(q) {
-      if (!q) return;
+      if (!q || document.hidden) return;
+      var modal = document.getElementById('owner-quote-chat-modal');
+      if (!modal || modal.classList.contains('hidden') || activeOwnerQuoteChatId !== q.id) return;
       var ids = (Array.isArray(q.messages) ? q.messages : []).map(function (m) { return String(m.id); });
       try { window.localStorage.setItem(ownerQuoteChatSeenKey(q.id), JSON.stringify(ids)); } catch (e) {}
     }

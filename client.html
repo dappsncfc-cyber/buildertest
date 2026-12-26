@@ -535,7 +535,7 @@
             <div class="bg-slate-100 text-slate-900 rounded-2xl p-4 sm:p-5 border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
               <div>
                 <span class="text-amber-800 font-bold uppercase tracking-wider block mb-1">UK BACS Remittance Account</span>
-                <p class="text-slate-700 font-medium">Account Name: <strong class="text-slate-900">Olive Tree Interiors</strong> • Sort Code: <span class="font-mono font-semibold text-slate-900">04-06-05</span> • Account No: <span class="font-mono font-semibold text-slate-900">31296277</span></p>
+                <p id="bacs-account-details" class="text-slate-700 font-medium">Loading payment details…</p>
               </div>
               <span id="bacs-reference-pill" class="px-3 py-1.5 rounded-xl bg-white border border-slate-300 font-mono font-bold text-amber-800 shrink-0 self-start sm:self-center">
                 Loading project details from Firebase...
@@ -951,7 +951,7 @@
   </div>
 
 
-  <script src="./app-core.js?v=20261225b"></script>
+  <script src="./app-core.js?v=20261226c"></script>
   <script>
   (function () {
     'use strict';
@@ -1397,14 +1397,26 @@
         document.getElementById('payments-paid-badge').textContent =
           'Paid to Date: ' + formatGBP(paidGross) + ' of ' + formatGBP(totalGross) + vatSuffix(proj);
         document.getElementById('bacs-reference-pill').textContent = 'Ref: ' + proj.ref;
+        var bacsEl = document.getElementById('bacs-account-details');
+        if (bacsEl && !bacsEl.dataset.loaded) {
+          bacsEl.dataset.loaded = '1';
+          OTI.loadBankDetails().then(function (bd) {
+            bacsEl.innerHTML = bd
+              ? 'Account Name: <strong class="text-slate-900">' + escapeHtml(bd.accountName) + '</strong> • Sort Code: <span class="font-mono font-semibold text-slate-900">' + escapeHtml(bd.sortCode) + '</span> • Account No: <span class="font-mono font-semibold text-slate-900">' + escapeHtml(bd.accountNumber) + '</span>'
+              : 'Please contact us for payment details.';
+          });
+        }
 
         var listEl = document.getElementById('payments-list');
         listEl.innerHTML = proj.payments.map(function (pay) {
           var isPaid = pay.status === 'Paid';
+          var isSent = pay.status === 'Sent';
           var isDue = pay.status === 'Due Now';
           var statusPill = '<span class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600">Upcoming</span>';
           if (isPaid) {
             statusPill = '<span class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">✓ Paid via BACS</span>';
+          } else if (isSent) {
+            statusPill = '<span class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-sky-50 text-sky-700 border border-sky-200">Payment sent — awaiting confirmation</span>';
           } else if (isDue) {
             statusPill = '<span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-300">Due Now</span>';
           }
@@ -1906,32 +1918,27 @@
         var projBacs = getCurrentProject();
         if (!projBacs) return;
         var payList = Array.isArray(projBacs.payments) ? projBacs.payments : [];
-        var payIdx = payList.findIndex(function (p) { return p.id === trigger.dataset.payId; });
-        var payItem = payIdx >= 0 ? payList[payIdx] : null;
-        if (payItem && payItem.status !== 'Paid') {
+        var payItem = payList.find(function (p) { return p.id === trigger.dataset.payId; });
+        if (payItem && payItem.status === 'Due Now') {
           var bacsTime = getNowTime24();
           payItem.vatAmount = vatFromNet(payItem.netAmount, projBacs);
           payItem.grossAmount = grossFromNet(payItem.netAmount, projBacs);
-          payItem.status = 'Paid';
-          payItem.paidAt = 'Today, ' + bacsTime;
-          if (typeof OTI.getStageForPayment === 'function') {
-            var targetStageNum = OTI.getStageForPayment(projBacs, payItem, payIdx, payList.length);
-            projBacs.activeStage = Math.max(Number(projBacs.activeStage) || 1, targetStageNum);
-          }
-          var allPaid = payList.length > 0 && payList.every(function (p) { return p.status === 'Paid'; });
-          if (allPaid) projBacs.progress = 100;
+          // Client reports payment sent; only owner confirmation marks Paid
+          // and advances stage/progress.
+          payItem.status = 'Sent';
+          payItem.sentAt = 'Today, ' + bacsTime;
           if (!Array.isArray(projBacs.messages)) projBacs.messages = [];
           projBacs.messages.push({
             id: 'm-' + Date.now(),
             sender: 'client',
             senderName: projBacs.clientName,
-            text: '✓ BACS PAYMENT SENT: Confirmed ' + formatGBP(payItem.grossAmount || 0) + vatSuffix(projBacs) + ' for "' + payItem.stage + '" (Ref: ' + (payItem.ref || 'BACS') + ').',
+            text: 'BACS PAYMENT SENT (awaiting confirmation): ' + formatGBP(payItem.grossAmount || 0) + vatSuffix(projBacs) + ' for "' + payItem.stage + '".',
             time: bacsTime
           });
           savePersistedState(projBacs.id);
           renderAll();
-          queueNotification('payment', 'builder', 'BACS Payment Confirmed — ' + projBacs.address, projBacs.clientName + ' confirmed ' + formatGBP(payItem.grossAmount || 0) + ' for ' + payItem.stage);
-          showToast('BACS transfer confirmed for ' + payItem.stage, 'success');
+          queueNotification('payment', 'owner', 'Payment sent — awaiting confirmation — ' + projBacs.address, projBacs.clientName + ' reported ' + formatGBP(payItem.grossAmount || 0) + ' sent for ' + payItem.stage);
+          showToast('Payment reported as sent — awaiting confirmation', 'success');
         }
       }
     });

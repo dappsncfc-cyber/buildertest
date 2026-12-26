@@ -223,6 +223,20 @@ service cloud.firestore {
       allow get, list, update, delete: if isOwner();
     }
 
+    // ---- Bank details --------------------------------------------------
+    // Payment details shown to signed-in clients only; owners maintain.
+    match /settings/{docId} {
+      allow get: if isSignedIn() && docId == 'bankDetails';
+      allow list: if isOwner();
+      allow write: if isOwner() && docId == 'bankDetails'
+        && request.resource.data.get('accountName', '') is string
+        && request.resource.data.get('accountName', '').size() <= 100
+        && request.resource.data.get('sortCode', '') is string
+        && request.resource.data.get('sortCode', '').size() <= 12
+        && request.resource.data.get('accountNumber', '') is string
+        && request.resource.data.get('accountNumber', '').size() <= 12;
+    }
+
     // ---- Notification queue ----------------------------------------------
     // Portal writes events; Cloud Functions (Admin SDK) dispatch push.
     // Signed-in users read only notifications targeted at their role.

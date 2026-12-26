@@ -615,7 +615,7 @@
   </div>
 
 
-  <script src="./app-core.js?v=20261226w"></script>
+  <script src="./app-core.js?v=20261226x"></script>
   <script>
   (function () {
     'use strict';
@@ -779,8 +779,11 @@
         var curSt = projectStages.find(function (s) { return s.num === proj.activeStage; }) || projectStages[0];
         stageLabelEl.value = curSt ? curSt.label : '';
       }
-      document.getElementById('admin-progress-slider').value = String(OTI.normaliseProgress(proj.progress));
-      document.getElementById('admin-progress-display').textContent = OTI.normaliseProgress(proj.progress) + '%';
+      var progressSliderEl = document.getElementById('admin-progress-slider');
+      if (document.activeElement !== progressSliderEl) {
+        progressSliderEl.value = String(OTI.normaliseProgress(proj.progress));
+        document.getElementById('admin-progress-display').textContent = OTI.normaliseProgress(proj.progress) + '%';
+      }
       document.getElementById('admin-weather-input').value = proj.weather;
       document.getElementById('admin-trades-input').value = proj.tradesOnSite;
       document.getElementById('admin-diary-input').value = proj.diaryNote;
@@ -934,7 +937,52 @@
       showToast('Reply sent to ' + proj.clientName, 'success');
     }
 
+          // Moving the completion slider publishes progress live:
+          // debounced field-level writes while dragging, final write
+          // + notification on release. Owner/client portals listen
+          // with onSnapshot, so their progress updates in realtime
+          // without waiting for the Publish button (which still
+          // saves diary/weather/trades/site lead as before).
+          var builderProgressSaveTimer = null;
+          var builderProgressStartValue = null;
+          function saveBuilderProgressLive(notify) {
+            var curProj = getCurrentProject();
+            if (!curProj) return;
+            var sliderEl = document.getElementById('admin-progress-slider');
+            var value = OTI.normaliseProgress(sliderEl.value);
+            var stageNum = typeof OTI.getStageForProgress === 'function'
+              ? OTI.getStageForProgress(curProj, value)
+              : (Number(curProj.activeStage) || 1);
+            var patch = {
+              progress: value,
+              activeStage: stageNum,
+              lastUpdated: 'Today, ' + getNowTime24()
+            };
+            OTI.patchProjectFields(curProj.id, patch).then(function (res) {
+              if (!res.savedToFirestore) return;
+              if (notify) {
+                queueNotification('progress', 'client', 'Progress Update \u2014 ' + curProj.address, 'Progress is now ' + value + '% (Stage ' + stageNum + ').', curProj);
+              }
+            });
+          }
+          document.getElementById('admin-progress-slider').addEventListener('pointerdown', function (e) {
+            builderProgressStartValue = OTI.normaliseProgress(e.target.value);
+          });
+          document.getElementById('admin-progress-slider').addEventListener('focus', function (e) {
+            if (builderProgressStartValue === null) builderProgressStartValue = OTI.normaliseProgress(e.target.value);
+          });
+          document.getElementById('admin-progress-slider').addEventListener('change', function (e) {
+            if (builderProgressSaveTimer) { clearTimeout(builderProgressSaveTimer); builderProgressSaveTimer = null; }
+            var changed = builderProgressStartValue === null || OTI.normaliseProgress(e.target.value) !== builderProgressStartValue;
+            builderProgressStartValue = null;
+            if (changed) saveBuilderProgressLive(true);
+          });
           document.getElementById('admin-progress-slider').addEventListener('input', function (e) {
+            if (builderProgressSaveTimer) clearTimeout(builderProgressSaveTimer);
+            builderProgressSaveTimer = setTimeout(function () {
+              builderProgressSaveTimer = null;
+              saveBuilderProgressLive(false);
+            }, 700);
             document.getElementById('admin-progress-display').textContent = OTI.normaliseProgress(e.target.value) + '%';
             var curProj = getCurrentProject();
             if (curProj && typeof OTI.getStageForProgress === 'function') {

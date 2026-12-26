@@ -2987,7 +2987,7 @@
   function withFocusPreserved(fn) {
     var el = document.activeElement;
     var saved = null;
-    if (el && el.id && /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) && el.type !== 'file' && el.type !== 'checkbox' && el.type !== 'radio') {
+    if (el && el.id && /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) && el.type !== 'file' && el.type !== 'checkbox' && el.type !== 'radio' && el.type !== 'range') {
       saved = { id: el.id, value: el.value, start: null, end: null };
       try { saved.start = el.selectionStart; saved.end = el.selectionEnd; } catch (e) {}
     }

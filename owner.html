@@ -1414,7 +1414,7 @@
   </div>
 
 
-  <script src="./app-core.js?v=20261226w"></script>
+  <script src="./app-core.js?v=20261226x"></script>
   <script>
   (function () {
     'use strict';
@@ -1798,6 +1798,19 @@
       // Heal pre-existing builder assignments (missing uid/email
       // arrays) as soon as projects + users + directory are in.
       if (typeof syncBuilderAssignments === 'function') syncBuilderAssignments();
+      // Realtime: if the project editor is open, reflect progress
+      // changes made in the builder/client portals on the editor
+      // slider immediately (unless Chris is moving it right now).
+      var editorProgressId = (document.getElementById('owner-proj-edit-id') ? document.getElementById('owner-proj-edit-id').value.trim() : '');
+      var editorProgressSlider = document.getElementById('owner-proj-progress');
+      if (editorProgressId && projects[editorProgressId] && editorProgressSlider && document.activeElement !== editorProgressSlider) {
+        var editorProgressValue = OTI.normaliseProgress(projects[editorProgressId].progress);
+        editorProgressSlider.value = String(editorProgressValue);
+        var editorProgressDisplay = document.getElementById('owner-proj-progress-display');
+        if (editorProgressDisplay) editorProgressDisplay.textContent = editorProgressValue + '%';
+        var editorStageSel = document.getElementById('owner-proj-stage');
+        if (editorStageSel && projects[editorProgressId].activeStage) editorStageSel.value = String(projects[editorProgressId].activeStage);
+      }
         var statBuilders = document.getElementById('owner-stat-builders');
         var statClients = document.getElementById('owner-stat-clients');
         var statProjects = document.getElementById('owner-stat-projects');

@@ -731,6 +731,16 @@
                 </button>
               </div>
             </div>
+            <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2">
+                <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Client payment (bank) details — stored securely, shown to signed-in clients only</p>
+                <div class="grid grid-cols-1 sm:grid-cols-4 gap-2">
+                  <input type="text" id="bank-account-name" placeholder="Account name" autocomplete="off" class="bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs" />
+                  <input type="text" id="bank-sort-code" placeholder="Sort code" autocomplete="off" class="bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-mono" />
+                  <input type="text" id="bank-account-number" placeholder="Account number" autocomplete="off" class="bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-mono" />
+                  <button type="button" data-action="save-bank-details" class="px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-semibold">Save bank details</button>
+                </div>
+                <p id="bank-details-status" class="text-[11px] text-slate-500">Loading…</p>
+              </div>
             <div id="owner-proj-payments-builder" class="space-y-2"></div>
           </div>
 
@@ -1374,7 +1384,7 @@
   </div>
 
 
-  <script src="./app-core.js?v=20261225b"></script>
+  <script src="./app-core.js?v=20261226c"></script>
   <script>
   (function () {
     'use strict';
@@ -2095,7 +2105,22 @@
         ];
       }
 
+      var bankDetailsLoaded = false;
+      function loadBankDetailsIntoForm() {
+        if (bankDetailsLoaded || !document.getElementById('bank-account-name')) return;
+        bankDetailsLoaded = true;
+        OTI.loadBankDetails().then(function (bd) {
+          var st = document.getElementById('bank-details-status');
+          if (bd) {
+            document.getElementById('bank-account-name').value = bd.accountName;
+            document.getElementById('bank-sort-code').value = bd.sortCode;
+            document.getElementById('bank-account-number').value = bd.accountNumber;
+            if (st) st.textContent = 'Saved — clients see these details when signed in.';
+          } else if (st) st.textContent = 'Not set yet — enter details and Save; clients currently see "contact us for payment details".';
+        });
+      }
       function renderBuilderPaymentsList() {
+        loadBankDetailsIntoForm();
         var container = document.getElementById('owner-proj-payments-builder');
         if (!container) return;
         if (!builderPaymentDrafts.length) {
@@ -2120,7 +2145,8 @@
                 '<select data-pay-idx="' + idx + '" data-pay-field="status" class="w-full bg-slate-50 border border-slate-200 rounded-lg px-2 py-1.5 text-xs text-slate-900 focus:outline-none focus:border-amber-500">' +
                   '<option value="Due Now"' + (row.status === 'Due Now' ? ' selected' : '') + '>Due Now</option>' +
                   '<option value="Scheduled"' + (row.status === 'Scheduled' ? ' selected' : '') + '>Scheduled</option>' +
-                  '<option value="Paid"' + (row.status === 'Paid' ? ' selected' : '') + '>Paid</option>' +
+                  '<option value="Sent"' + (row.status === 'Sent' ? ' selected' : '') + '>Sent — awaiting confirmation</option>' +
+                  '<option value="Paid"' + (row.status === 'Paid' ? ' selected' : '') + '>Paid (confirmed)</option>' +
                 '</select>' +
               '</div>' +
               '<div class="sm:col-span-1 flex items-center justify-between sm:justify-end gap-1.5">' +
@@ -3064,7 +3090,7 @@
                   savePersistedState(editId);
                   renderOwnerConsole();
                   renderOwnerHeader();
-                  showToast('Payment marked Paid — project updated to Stage ' + projects[editId].activeStage, 'success');
+                  builderPaymentDrafts[idx].paidAt = 'Confirmed by owner'; showToast('Payment confirmed Paid — project updated to Stage ' + projects[editId].activeStage, 'success');
                 }
               }
               renderBuilderPaymentsList();
@@ -3669,7 +3695,18 @@
               } else {
                 showToast('A project needs at least 1 payment milestone', 'info');
               }
-            } else if (action === 'recalc-builder-payments') {
+            } else if (action === 'save-bank-details') {
+            var bd = {
+              accountName: document.getElementById('bank-account-name').value.trim(),
+              sortCode: document.getElementById('bank-sort-code').value.trim(),
+              accountNumber: document.getElementById('bank-account-number').value.trim()
+            };
+            if (!bd.accountName || !bd.sortCode || !bd.accountNumber) { showToast('Enter account name, sort code and account number', 'info'); return; }
+            OTI.saveBankDetails(bd).then(function () {
+              document.getElementById('bank-details-status').textContent = 'Saved — clients see these details when signed in.';
+              showToast('Bank details saved', 'success');
+            }).catch(function (err) { showToast('Could not save bank details: ' + (err && err.message ? err.message : 'check rules published'), 'info'); });
+          } else if (action === 'recalc-builder-payments') {
               var netVal = parseFloat(document.getElementById('owner-proj-net').value) || 65000;
               resetBuilderPayments(netVal);
               renderBuilderPaymentsList();

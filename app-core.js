@@ -694,6 +694,27 @@
         }
       }
 
+      // Bank details live in Firestore settings/bankDetails (signed-in read,
+      // owner write per firestore.rules) — never hard-coded in public pages.
+      function loadBankDetails() {
+        if (!firebaseState.db || !firebaseState.user) return Promise.resolve(null);
+        return firebaseState.db.collection('settings').doc('bankDetails').get().then(function (doc) {
+          if (!doc.exists) return null;
+          var d = doc.data() || {};
+          if (!d.accountName || !d.sortCode || !d.accountNumber) return null;
+          return { accountName: String(d.accountName), sortCode: String(d.sortCode), accountNumber: String(d.accountNumber) };
+        }).catch(function () { return null; });
+      }
+      function saveBankDetails(details) {
+        if (!firebaseState.db) return Promise.reject(new Error('Firebase not connected'));
+        return firebaseState.db.collection('settings').doc('bankDetails').set({
+          accountName: String(details.accountName || '').trim(),
+          sortCode: String(details.sortCode || '').trim(),
+          accountNumber: String(details.accountNumber || '').trim(),
+          updatedAt: new Date().toISOString()
+        }, { merge: true });
+      }
+
       function seedProjectsToFirestore() {
         if (!firebaseState.db) {
           showToast('Connect Firebase first before initialising Firestore', 'info');
@@ -2676,6 +2697,8 @@
     refreshProjectSelector: refreshProjectSelector,
     provisionFirebaseAuthUser: provisionFirebaseAuthUser,
     seedProjectsToFirestore: seedProjectsToFirestore,
+    loadBankDetails: loadBankDetails,
+    saveBankDetails: saveBankDetails,
     attachImageFallbacks: attachImageFallbacks,
     queueNotification: queueNotification,
     renderAll: renderAll,

@@ -3100,6 +3100,31 @@
         });
       }
 
+      // Owner document preview: every document on a project can be
+      // opened from the owner console, not just removed. Invoices
+      // render branded; uploaded files open directly; other records
+      // show their summary/financials in a print-ready sheet.
+      function openDocumentPreview(doc, proj) {
+        if (!doc) return;
+        if (isInvoiceDocument(doc)) { openInvoicePreview(doc, proj); return; }
+        if (doc.fileUrl) { window.open(doc.fileUrl, '_blank', 'noopener'); return; }
+        var win = window.open('', '_blank');
+        if (!win) { showToast('Please allow pop-ups to preview the document.', 'info'); return; }
+        win.document.write('<!DOCTYPE html><html><head><title>' + escapeHtml(doc.title || 'Document') + '</title></head><body style="margin:24px;background:#fff;font-family:Georgia,serif;color:#111827;">' +
+          '<div class="no-print" style="text-align:right;margin-bottom:12px;"><button onclick="window.print()" style="padding:8px 16px;border-radius:8px;border:0;background:#232D1E;color:#fff;font-weight:700;cursor:pointer;">Print / Save PDF</button></div>' +
+          '<div style="display:flex;flex-direction:column;align-items:center;text-align:center;margin-bottom:18px;padding-bottom:12px;border-bottom:2px solid #232D1E;box-shadow:0 3px 0 0 #fff,0 4.5px 0 0 #C5A059;">' +
+            '<h1 style="font-size:26px;font-weight:600;letter-spacing:0.08em;color:#232D1E;margin:0;">OLIVE TREE INTERIORS</h1>' +
+            '<p style="font-family:Inter,system-ui,sans-serif;font-size:9.5px;font-weight:700;letter-spacing:0.16em;text-transform:uppercase;color:#8A6D3B;margin:4px 0 0 0;">Bespoke Residential Construction &amp; Interiors</p></div>' +
+          '<p style="font-size:16px;font-weight:700;color:#232D1E;margin:0 0 6px 0;">' + escapeHtml(doc.title || 'Document') + '</p>' +
+          '<p style="font-size:12px;color:#475569;margin:0 0 14px 0;">' + escapeHtml([doc.category, doc.date, doc.status, doc.ref ? 'Ref: ' + doc.ref : ''].filter(Boolean).join(' \u2022 ')) + '</p>' +
+          (proj ? '<p style="margin:0 0 10px 0;">Client: <strong>' + escapeHtml(proj.clientName || '') + '</strong><br/>Site Address: ' + escapeHtml([proj.address, proj.postcode].filter(Boolean).join(', ')) + '</p>' : '') +
+          (doc.summary ? '<p style="line-height:1.55;">' + escapeHtml(doc.summary) + '</p>' : '') +
+          (doc.financials ? '<div style="margin-top:14px;padding:12px 14px;background:#FAF8F3;border:1px solid #DFD7C5;border-radius:4px;line-height:1.55;">' + escapeHtml(doc.financials) + '</div>' : '') +
+          (doc.signatureImage ? '<div style="margin-top:14px;"><p style="font-weight:700;color:#232D1E;">Client Digital Sign-Off</p><img src="' + escapeHtml(doc.signatureImage) + '" alt="Client Signature" style="height:64px;max-width:260px;object-fit:contain;border:1px solid #DFD7C5;padding:4px;background:#fff;"/><p style="font-size:12px;">' + escapeHtml([doc.signedBy ? 'Signed by ' + doc.signedBy : '', doc.signedAt || ''].filter(Boolean).join(' \u2022 ')) + '</p></div>' : '') +
+          '<style>@media print{.no-print{display:none!important}body{margin:0!important}}</style></body></html>');
+        win.document.close();
+      }
+
       function downloadQuotePdf(element, quoteObj) {
         var refText = (quoteObj && (quoteObj.ref || quoteObj.id)) ? String(quoteObj.ref || quoteObj.id) : 'Olive-Tree-Interiors-Quote';
         var safeName = refText.replace(/[^a-zA-Z0-9_-]+/g, '_') + '.pdf';
@@ -3800,6 +3825,7 @@
     allocateInvoiceLocal: allocateInvoiceLocal,
     issueInvoice: issueInvoice,
     openInvoicePreview: openInvoicePreview,
+    openDocumentPreview: openDocumentPreview,
     downloadQuotePdf: downloadQuotePdf,
     getNowTime24: getNowTime24,
     formatUKDate: formatUKDate,

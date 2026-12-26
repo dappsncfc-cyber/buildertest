@@ -1750,14 +1750,13 @@
             '<div class="min-w-0">' +
               '<div class="flex items-center gap-2 flex-wrap">' +
                 '<span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 font-bold text-[10px]">' + escapeHtml(doc.category || 'Document') + '</span>' +
-                '<span class="font-bold text-slate-900 truncate">' + escapeHtml(doc.title || 'Document.pdf') + '</span>' +
+                '<button type="button" data-action="open-owner-doc" data-doc-id="' + escapeHtml(doc.id) + '" class="font-bold text-slate-900 truncate text-left hover:underline">' + escapeHtml(doc.title || 'Document.pdf') + '</button>' +
                 '<span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">' + escapeHtml(doc.status || 'Issued') + '</span>' +
               '</div>' +
               '<p class="text-[11px] text-slate-500 mt-0.5">' + escapeHtml(doc.date || '') + (doc.size ? ' • ' + escapeHtml(doc.size) : '') + (doc.ref ? ' • Ref: ' + escapeHtml(doc.ref) : '') + '</p>' +
             '</div>' +
             '<div class="flex items-center gap-2 shrink-0">' +
-              (doc.fileUrl ? '<a href="' + escapeHtml(doc.fileUrl) + '" target="_blank" rel="noopener" class="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-semibold">Open PDF</a>' : '') +
-              (OTI.isInvoiceDocument(doc) ? '<button type="button" data-action="preview-owner-invoice" data-doc-id="' + escapeHtml(doc.id) + '" class="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-semibold">Preview</button>' : '') +
+              '<button type="button" data-action="open-owner-doc" data-doc-id="' + escapeHtml(doc.id) + '" class="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-semibold">Open</button>' +
               '<button type="button" data-action="delete-owner-doc" data-doc-id="' + escapeHtml(doc.id) + '" class="px-2.5 py-1 rounded-lg border border-rose-200 hover:bg-rose-50 text-[11px] font-semibold text-rose-700">Remove</button>' +
             '</div>' +
           '</div>'
@@ -5430,11 +5429,11 @@
             }
           });
         }
-      } else if (act === 'preview-owner-invoice') {
+      } else if (act === 'open-owner-doc' || act === 'preview-owner-invoice') {
         var invProj = getCurrentProject();
         var invDoc = invProj && Array.isArray(invProj.documents)
           ? invProj.documents.find(function (d) { return d.id === trig.dataset.docId; }) : null;
-        if (invDoc) OTI.openInvoicePreview(invDoc, invProj);
+        if (invDoc) OTI.openDocumentPreview(invDoc, invProj);
       } else if (act === 'new-quote') {
         switchOwnerTab('quotes');
         resetQuoteForm();

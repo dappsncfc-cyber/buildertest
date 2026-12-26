@@ -974,7 +974,7 @@
   </div>
 
 
-  <script src="./app-core.js?v=20261226x"></script>
+  <script src="./app-core.js?v=20261226y"></script>
   <script>
   (function () {
     'use strict';
@@ -1931,6 +1931,7 @@
             }
 
             var signMsg = {
+              kind: 'financial', visibility: 'owner-client',
               id: 'm-' + Date.now(),
               sender: 'client',
               senderName: signerName,
@@ -2020,6 +2021,7 @@
           payItem.sentAt = 'Today, ' + bacsTime;
           if (!Array.isArray(projBacs.messages)) projBacs.messages = [];
           var bacsMsg = {
+            kind: 'financial', visibility: 'owner-client',
             id: 'm-' + Date.now(),
             sender: 'client',
             senderName: projBacs.clientName,

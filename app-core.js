@@ -35,6 +35,7 @@
         pushLastError: '',
         fcmToken: null,
         fcmTokenSaved: false,
+        notifBusy: false,
         user: null,
         userRole: null,
         assignedProjectId: '',
@@ -1239,9 +1240,10 @@
                 subscribeToProjects();
                 subscribeToProfiles();
                 subscribeToNotifications();
+                updateNotificationBtnUI();
                 if (firebaseState.fcmToken && !firebaseState.fcmTokenSaved) {
                   saveFcmTokenToFirestore(firebaseState.fcmToken).then(function () { updateNotificationBtnUI(); });
-                } else if (!firebaseState.fcmToken && typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+                } else if (!firebaseState.fcmToken && notificationsEnabledOnDevice() && typeof Notification !== 'undefined' && Notification.permission === 'granted') {
                   // Token fetch may have raced ahead of sign-in on mobile
                   // (or failed before auth resolved): retry now we know
                   // whose account to link the device to.
@@ -1278,37 +1280,83 @@
         return DEFAULT_VAPID_KEY || '';
       }
 
+      // ---- Notification on/off preference (per user + this device) ----
+      // Stored locally because push subscription is per browser/device.
+      // Default is ON (existing behaviour: granted devices auto-register);
+      // an explicit OFF stops auto-registration, permission prompts and
+      // device notifications until the user taps Alerts to turn it back on.
+      // In-app toasts while the portal is open are unaffected either way.
+      function notifPrefKey() {
+        var uid = firebaseState.user ? firebaseState.user.uid : 'anon';
+        return 'oti_notif_pref_v1:' + uid;
+      }
+      function notificationsEnabledOnDevice() {
+        try {
+          var v = window.localStorage.getItem(notifPrefKey());
+          if (v === null && firebaseState.user) {
+            v = window.localStorage.getItem('oti_notif_pref_v1:anon');
+          }
+          return v !== 'off';
+        } catch (e) { return true; }
+      }
+      function setNotificationsEnabledOnDevice(on) {
+        try {
+          window.localStorage.setItem(notifPrefKey(), on ? 'on' : 'off');
+          if (firebaseState.user) window.localStorage.removeItem('oti_notif_pref_v1:anon');
+        } catch (e) {}
+      }
+      function notificationSupport() {
+        var isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
+        var isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+        if (isIos && !isStandalone) return 'ios-install';
+        if (typeof Notification === 'undefined') return 'unsupported';
+        if (!('serviceWorker' in navigator) || !('PushManager' in window)) return 'unsupported';
+        return 'ok';
+      }
+      // 'on' only when permission granted AND this device's token is saved
+      // to the signed-in account; permission alone hid broken registrations.
+      function notificationStatus() {
+        if (firebaseState.notifBusy) return 'busy';
+        if (notificationSupport() !== 'ok') return 'unsupported';
+        if (Notification.permission === 'denied') return 'blocked';
+        if (!notificationsEnabledOnDevice()) return 'off';
+        if (Notification.permission === 'granted' && firebaseState.fcmToken && firebaseState.fcmTokenSaved) return 'on';
+        return 'off';
+      }
+
       function updateNotificationBtnUI() {
+        var status = notificationStatus();
+        var labels = {
+          on: 'Alerts On', off: 'Alerts Off', blocked: 'Alerts Blocked',
+          unsupported: 'Alerts Unsupported', busy: 'Alerts\u2026'
+        };
+        var titles = {
+          on: 'Phone alerts are ON for this device \u2014 tap to turn off. In-app alerts still show while the portal is open.',
+          off: 'Phone alerts are OFF for this device \u2014 tap to turn on. In-app alerts still show while the portal is open.',
+          blocked: 'Notifications are blocked in browser/phone settings \u2014 allow them there, then tap Alerts. In-app alerts still show while the portal is open.',
+          unsupported: 'Push notifications are not supported in this browser \u2014 on Android use Chrome; on iPhone add the portal to the Home Screen first. In-app alerts still show while the portal is open.',
+          busy: 'Updating notification settings\u2026'
+        };
+        var mobileBtn = document.getElementById('btn-enable-notifications-mobile');
+        if (mobileBtn) {
+          mobileBtn.textContent = '\uD83D\uDD14 ' + labels[status].replace('Alerts ', '');
+          mobileBtn.title = titles[status];
+          mobileBtn.setAttribute('aria-pressed', status === 'on' ? 'true' : 'false');
+          mobileBtn.disabled = status === 'busy';
+        }
         var btn = document.getElementById('btn-enable-notifications');
         var label = document.getElementById('notif-btn-label');
-        var mobileBtn = document.getElementById('btn-enable-notifications-mobile');
-        var grantedEarly = typeof Notification !== 'undefined' && Notification.permission === 'granted';
-        var deniedEarly = typeof Notification !== 'undefined' && Notification.permission === 'denied';
-        if (mobileBtn) {
-          // "On" only when a token exists AND is saved to the account:
-          // permission alone (the old label) hid broken registrations.
-          mobileBtn.textContent = deniedEarly ? '🔔 Alerts Off'
-            : (grantedEarly && firebaseState.fcmToken && firebaseState.fcmTokenSaved) ? '🔔 Alerts On'
-            : (grantedEarly && firebaseState.fcmToken) ? '🔔 Alerts !'
-            : '🔔 Alerts';
-          mobileBtn.title = deniedEarly
-            ? 'Notifications blocked in browser/phone settings'
-            : grantedEarly
-              ? 'Phone alerts allowed — tap to re-register this device for push'
-              : 'Enable phone alerts';
-        }
         if (!btn || !label) return;
-        var granted = typeof Notification !== 'undefined' && Notification.permission === 'granted';
-        if (granted && firebaseState.fcmToken && firebaseState.fcmTokenSaved) {
-          btn.className = 'hidden lg:inline-flex px-3 py-2 rounded-xl text-xs font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 transition-colors shrink-0 items-center gap-1.5 whitespace-nowrap';
-          label.textContent = 'Alerts On';
-        } else if (granted) {
-          btn.className = 'hidden lg:inline-flex px-3 py-2 rounded-xl text-xs font-semibold bg-amber-500/20 text-amber-300 border border-amber-500/40 transition-colors shrink-0 items-center gap-1.5 whitespace-nowrap';
-          label.textContent = 'Alerts On';
-        } else {
-          btn.className = 'hidden lg:inline-flex px-3 py-2 rounded-xl text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-amber-400 border border-slate-700 transition-colors shrink-0 items-center gap-1.5 whitespace-nowrap';
-          label.textContent = 'Alerts';
-        }
+        label.textContent = labels[status];
+        btn.title = titles[status];
+        btn.setAttribute('aria-pressed', status === 'on' ? 'true' : 'false');
+        btn.disabled = status === 'busy';
+        var base = 'hidden lg:inline-flex px-3 py-2 rounded-xl text-xs font-semibold border transition-colors shrink-0 items-center gap-1.5 whitespace-nowrap ';
+        btn.className = base + (status === 'on'
+          ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40'
+          : status === 'blocked' || status === 'unsupported'
+            ? 'bg-red-500/15 text-red-300 border-red-500/40'
+            : 'bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-amber-400 border-slate-700');
       }
 
       function registerServiceWorkerAndFcm(cfg) {
@@ -1372,7 +1420,7 @@
                 }
               });
             }
-            if (typeof Notification !== 'undefined' && Notification.permission === 'granted' && !firebaseState.fcmToken) {
+            if (notificationsEnabledOnDevice() && typeof Notification !== 'undefined' && Notification.permission === 'granted' && !firebaseState.fcmToken) {
               var savedFingerprint = null;
               try { savedFingerprint = window.localStorage.getItem(VAPID_FINGERPRINT_KEY); } catch (e) {}
               return fetchAndSaveFcmToken(savedFingerprint !== vapidFingerprint()).then(function () { return reg; });
@@ -1406,7 +1454,18 @@
         var k = getActiveVapidKey();
         return k ? k.slice(0, 12) + ':' + k.slice(-12) : '';
       }
+      function getDeviceId(token) {
+        try {
+          var deviceId = window.localStorage.getItem('oti_device_id_v1');
+          if (!deviceId) {
+            deviceId = 'dev-' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+            window.localStorage.setItem('oti_device_id_v1', deviceId);
+          }
+          return deviceId;
+        } catch (e) { return 'dev-' + String(token || '').slice(-16); }
+      }
       function saveFcmTokenToFirestore(token) {
+        if (!notificationsEnabledOnDevice()) return Promise.resolve({ saved: false, error: 'notifications turned off on this device' });
         if (!token) return Promise.resolve({ saved: false, error: 'no token' });
         if (!firebaseState.db) return Promise.resolve({ saved: false, error: 'database not connected' });
         if (!firebaseState.user) return Promise.resolve({ saved: false, error: 'not signed in' });
@@ -1414,14 +1473,7 @@
         // on re-register. Previously the doc id came from the token
         // itself, so every new token left the old one in Firestore and
         // the function kept sending to dead tokens.
-        var deviceId = null;
-        try {
-          deviceId = window.localStorage.getItem('oti_device_id_v1');
-          if (!deviceId) {
-            deviceId = 'dev-' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
-            window.localStorage.setItem('oti_device_id_v1', deviceId);
-          }
-        } catch (e) { deviceId = 'dev-' + token.slice(-16); }
+        var deviceId = getDeviceId(token);
         var tokensCol = firebaseState.db.collection('users').doc(firebaseState.user.uid)
           .collection('fcmTokens');
         return tokensCol.doc(deviceId).set({
@@ -1463,6 +1515,7 @@
       // "enabled & linked" unless saved is true (the old code returned
       // the token even when the Firestore write had failed).
       function fetchAndSaveFcmToken(forceReregister) {
+        if (!notificationsEnabledOnDevice()) return Promise.resolve({ ok: false, token: null, saved: false, error: 'notifications turned off on this device' });
         return ensurePushReady().then(function () {
           if (!firebaseState.messaging) {
             return { ok: false, token: null, saved: false, error: firebaseState.pushLastError || 'messaging not ready' };
@@ -1522,7 +1575,7 @@
       }
 
       function showLocalDeviceNotification(title, body) {
-        if (typeof Notification === 'undefined' || Notification.permission !== 'granted') {
+        if (!notificationsEnabledOnDevice() || typeof Notification === 'undefined' || Notification.permission !== 'granted') {
           return Promise.resolve(false);
         }
         // Android Chrome throws on the Notification constructor; the
@@ -1549,46 +1602,104 @@
         }
       }
 
-      function enablePhoneNotifications() {
-        var isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
-        var isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
-        if (isIos && !isStandalone) {
-          showToast('On iPhone: tap Share \u2192 "Add to Home Screen" first, then open the app to enable phone alerts.', 'info', 8000);
-          return;
+      function disablePhoneNotifications() {
+        // Persist OFF first so no auto-registration path can race us and
+        // re-save a token while teardown is in flight.
+        setNotificationsEnabledOnDevice(false);
+        firebaseState.notifBusy = true;
+        updateNotificationBtnUI();
+        var token = firebaseState.fcmToken;
+        var jobs = [];
+        if (firebaseState.db && firebaseState.user) {
+          var tokensCol = firebaseState.db.collection('users').doc(firebaseState.user.uid)
+            .collection('fcmTokens');
+          jobs.push(tokensCol.doc(getDeviceId(token)).delete().catch(function () {}));
+          // Also remove legacy docs for this browser (same UA, no deviceId).
+          jobs.push(tokensCol.get().then(function (snap) {
+            var deletions = [];
+            snap.forEach(function (d) {
+              var td = d.data() || {};
+              if (!td.deviceId && td.platform === navigator.userAgent.slice(0, 120)) {
+                deletions.push(d.ref.delete().catch(function () {}));
+              }
+            });
+            return Promise.all(deletions);
+          }).catch(function () {}));
         }
-        if (typeof Notification === 'undefined') {
-          showToast('Push check: this browser has no Notification API. On Android use Chrome; on iPhone add the portal to the Home Screen first.', 'info', 8000);
-          return;
-        }
-        if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
-          showToast('Push check: service worker / PushManager not available in this browser, so background push cannot register.', 'info', 8000);
-          return;
-        }
-        showToast('Push check: requesting permission\u2026', 'info', 8000);
-        Notification.requestPermission().then(function (permission) {
+        return ensurePushReady().catch(function () { return null; }).then(function () {
+          var teardown = [];
+          if (firebaseState.messaging && firebaseState.messaging.deleteToken) {
+            teardown.push(firebaseState.messaging.deleteToken().catch(function () {}));
+          }
+          var reg = firebaseState.swRegistration;
+          if (reg && reg.pushManager && reg.pushManager.getSubscription) {
+            teardown.push(reg.pushManager.getSubscription().then(function (sub) {
+              return sub ? sub.unsubscribe().catch(function () {}) : null;
+            }).catch(function () {}));
+          }
+          return Promise.all(teardown);
+        }).then(function () { return Promise.all(jobs); }).then(function () {
+          firebaseState.fcmToken = null;
+          firebaseState.fcmTokenSaved = false;
+          firebaseState.notifBusy = false;
           updateNotificationBtnUI();
+          showToast('Phone alerts are OFF for this device. In-app alerts will still show while the portal is open. Tap Alerts Off to turn them back on.', 'success', 8000);
+        }).catch(function (err) {
+          firebaseState.fcmToken = null;
+          firebaseState.fcmTokenSaved = false;
+          firebaseState.notifBusy = false;
+          updateNotificationBtnUI();
+          showToast('Phone alerts turned off on this device (cleanup warning: ' + ((err && (err.code || err.message)) || err) + ').', 'info', 8000);
+        });
+      }
+
+      function togglePhoneNotifications() {
+        var status = notificationStatus();
+        if (status === 'busy') return;
+        if (status === 'on') { disablePhoneNotifications(); return; }
+        if (status === 'blocked') {
+          showToast('Notifications are blocked for this site in your browser/phone settings. Allow them there, then tap Alerts Blocked again. In-app alerts still show while the portal is open.', 'info', 10000);
+          return;
+        }
+        if (status === 'unsupported') {
+          showToast(notificationSupport() === 'ios-install'
+            ? 'On iPhone: tap Share \u2192 "Add to Home Screen" first, then open the app to enable phone alerts.'
+            : 'Push notifications are not supported in this browser. On Android use Chrome; on iPhone add the portal to the Home Screen first. In-app alerts still show while the portal is open.', 'info', 10000);
+          return;
+        }
+        enablePhoneNotifications();
+      }
+
+      function enablePhoneNotifications() {
+        setNotificationsEnabledOnDevice(true);
+        firebaseState.notifBusy = true;
+        updateNotificationBtnUI();
+        showToast('Turning phone alerts on\u2026', 'info', 8000);
+        Notification.requestPermission().then(function (permission) {
           if (permission !== 'granted') {
-            showToast('Push check: permission = ' + permission + '. Enable notifications for this site in browser/phone settings, then tap Alerts again.', 'info', 10000);
+            firebaseState.notifBusy = false;
+            updateNotificationBtnUI();
+            showToast('Permission = ' + permission + '. Enable notifications for this site in browser/phone settings, then tap Alerts again.', 'info', 10000);
             return;
           }
-          // Always re-register on tap: 'Alerts On' only meant permission
-          // was granted, not that this device's token is current.
           return fetchAndSaveFcmToken(true).then(function (res) {
-            var scope = firebaseState.swRegistration ? firebaseState.swRegistration.scope : 'none';
+            firebaseState.notifBusy = false;
             if (res.ok && res.saved) {
-              showToast('Push OK: permission granted, token \u2026' + res.token.slice(-6) + ' saved to your account (scope ' + scope + '). A test notification should appear now.', 'success', 10000);
+              showToast('Phone alerts are ON for this device. A test notification should appear now.', 'success', 10000);
               showLocalDeviceNotification('Olive Tree Interiors Portal', 'Notifications are now active on this device.').then(function (shown) {
                 if (!shown) showToast('Push token saved, but the test notification could not display: ' + firebaseState.pushLastError, 'info', 10000);
               });
             } else if (res.ok && !res.saved) {
-              showToast('Push token obtained (\u2026' + res.token.slice(-6) + ') but NOT saved: ' + res.error + '. Sign in on this device, then tap Alerts again.', 'info', 12000);
+              showToast('Push token obtained but NOT saved: ' + res.error + '. Sign in on this device, then tap Alerts again.', 'info', 12000);
             } else {
-              showToast('Push registration failed: ' + res.error + ' (scope ' + scope + ').', 'info', 12000);
+              showToast('Push registration failed: ' + res.error, 'info', 12000);
             }
             updateNotificationBtnUI();
           });
         }).catch(function (err) {
-          showToast('Push check failed: ' + ((err && (err.code || err.message)) || err), 'info', 10000);
+          firebaseState.notifBusy = false;
+          updateNotificationBtnUI();
+          showToast('Could not turn phone alerts on: ' + ((err && (err.code || err.message)) || err), 'info', 10000);
         });
       }
 
@@ -2430,7 +2541,7 @@
         updateThemeUI();
         showToast((isNowDark ? 'Dark' : 'Light') + ' mode enabled', 'info');
       } else if (action === 'enable-notifications') {
-        enablePhoneNotifications();
+        togglePhoneNotifications();
       } else if (action === 'open-auth-modal') {
         var notCfg = document.getElementById('auth-not-configured-notice');
         var formBox = document.getElementById('auth-form-container');

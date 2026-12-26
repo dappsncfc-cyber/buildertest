@@ -1,0 +1,151 @@
+/* Olive Tree Interiors — phone layout fixes shared by every page
+   (landing, login, owner, client, builder). Loaded after the
+   Tailwind CDN on all five pages; rules are phone-width only so
+   desktop and print layouts are untouched. No wording changes. */
+
+@media screen and (max-width: 1023px) {
+  /* Bottom nav / install prompt clear the home indicator. */
+  #mobile-bottom-nav,
+  #owner-mobile-nav {
+    padding-bottom: calc(0.375rem + env(safe-area-inset-bottom, 0px)) !important;
+  }
+  #mobile-bottom-nav button,
+  #owner-mobile-nav button {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 48px;
+  }
+  body:has(#mobile-bottom-nav) main,
+  body:has(#owner-mobile-nav) main {
+    padding-bottom: calc(6.5rem + env(safe-area-inset-bottom, 0px)) !important;
+  }
+  #pwa-install-prompt {
+    bottom: calc(4.25rem + env(safe-area-inset-bottom, 0px)) !important;
+  }
+  #toast-container {
+    left: 0.75rem !important;
+    right: 0.75rem !important;
+    width: auto !important;
+    max-width: none !important;
+    bottom: calc(5rem + env(safe-area-inset-bottom, 0px)) !important;
+  }
+}
+
+@media screen and (max-width: 767px) {
+  html, body {
+    overflow-x: clip;
+    max-width: 100%;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+  body {
+    -webkit-tap-highlight-color: transparent;
+  }
+  img, video, svg {
+    max-width: 100%;
+  }
+  canvas:not(#sign-canvas) {
+    max-width: 100%;
+  }
+  /* Grid/flex children must be allowed to shrink instead of
+     pushing cards wider than the phone. */
+  .grid > *,
+  .flex > * {
+    min-width: 0;
+  }
+  p, li, td, th {
+    overflow-wrap: break-word;
+  }
+  a {
+    overflow-wrap: anywhere;
+  }
+  .overflow-x-auto {
+    max-width: 100%;
+    -webkit-overflow-scrolling: touch;
+  }
+  table {
+    max-width: 100%;
+  }
+
+  /* 16px form text stops iOS Safari zooming in on focus;
+     44px minimum height is a comfortable tap target. */
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]),
+  select,
+  textarea {
+    font-size: 16px !important;
+    min-height: 44px;
+  }
+  input[type="checkbox"],
+  input[type="radio"] {
+    width: 20px;
+    height: 20px;
+    flex-shrink: 0;
+  }
+  input[type="range"] {
+    width: 100%;
+    min-height: 44px;
+  }
+  input[type="file"] {
+    max-width: 100%;
+    min-height: 44px;
+  }
+  button,
+  [role="button"],
+  a[data-action] {
+    min-height: 44px;
+  }
+  label:has(> input[type="checkbox"]),
+  label:has(> input[type="radio"]) {
+    min-height: 44px;
+    align-items: center;
+  }
+
+  /* Modals and the glass notification tile fit the phone screen
+     (dynamic viewport height, so browser chrome cannot push the
+     close/footer buttons off-screen) and scroll internally. */
+  [id$="-modal"] {
+    padding: 0.75rem !important;
+  }
+  [id$="-modal"] > div {
+    max-width: 100% !important;
+    max-height: calc(100dvh - 1.5rem);
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  #owner-card-summary-modal,
+  #client-card-summary-modal {
+    align-items: flex-start !important;
+  }
+  #owner-card-summary-modal > div,
+  #client-card-summary-modal > div {
+    padding: 1rem !important;
+  }
+  #owner-card-summary-modal button,
+  #client-card-summary-modal button {
+    min-height: 44px;
+  }
+  #owner-card-summary-modal [data-action^="close-"],
+  #client-card-summary-modal [data-action^="close-"] {
+    width: 44px;
+    height: 44px;
+  }
+
+  /* Landing header: brand + three actions wrap instead of
+     squeezing/overflowing at 320-390px. */
+  header > div {
+    flex-wrap: wrap;
+  }
+  header nav a,
+  header nav button {
+    display: inline-flex;
+    align-items: center;
+    padding-left: 0.65rem !important;
+    padding-right: 0.65rem !important;
+  }
+
+  /* Login card uses the width it has. */
+  #standalone-login-form button[type="submit"],
+  #login-google-btn {
+    min-height: 48px;
+  }
+}

@@ -2,7 +2,7 @@
 <html lang="en-GB">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#232D1E" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -75,6 +75,7 @@
     .font-display { font-family: 'Fraunces', Georgia, serif; }
     img { max-width: 100%; }
   </style>
+  <link rel="stylesheet" href="./mobile.css?v=20261226z9" />
 </head>
 <body class="bg-slate-50 text-slate-900 font-sans min-h-screen flex flex-col antialiased">
 
@@ -607,7 +608,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-storage-compat.js"></script>
-  <script src="./app-core.js?v=20261226z8"></script>
+  <script src="./app-core.js?v=20261226z9"></script>
   <script>
     (function () {
       var firebaseState = OTI.firebaseState;
@@ -836,14 +837,18 @@
         if (e.target === signupModal) closeSignupModal();
       });
 
+      var signupRememberChk = document.getElementById('signup-remember');
+      if (signupRememberChk && OTI.keepSignedInPreference) {
+        signupRememberChk.checked = OTI.keepSignedInPreference();
+      }
       function applySignupPersistence() {
-        var remember = !!document.getElementById('signup-remember').checked;
+        var remember = !!(signupRememberChk && signupRememberChk.checked);
         try {
-          if (remember) window.localStorage.setItem('oti_keep_signed_in_v1', '1');
-          else window.localStorage.removeItem('oti_keep_signed_in_v1');
           window.sessionStorage.setItem('oti_active_tab_session_v1', '1');
         } catch (e) {}
-        return OTI.applyAuthPersistence();
+        // Checked: LOCAL on this tab's own auth instance, kept
+        // across restart. Unchecked: SESSION only.
+        return OTI.applyAuthPersistence(remember);
       }
 
       document.getElementById('landing-signup-form').addEventListener('submit', function (e) {

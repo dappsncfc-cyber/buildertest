@@ -56,23 +56,103 @@
       };
 
 
-      // ---- Per-tab auth isolation (automatic) ------------------------
-      // PR #149 only isolated tabs opened with ?as=<slot>; a normal tab
-      // still used the shared default Firebase app with LOCAL
-      // persistence, so signing in/out in one normal tab changed every
-      // other normal tab (Dan, 26 Dec). Now EVERY desktop browser tab
-      // gets its own slot automatically: its own named Firebase app
-      // with SESSION persistence (sessionStorage, per-tab by spec).
-      // Refresh / in-tab navigation keeps that tab's account via the
-      // slot in sessionStorage; a new tab starts signed out and can
-      // sign in as a different account; closing the tab ends it.
-      // Exceptions, both explicit:
-      //  - Installed PWA / home-screen app (standalone): shared LOCAL
-      //    persistence, so phones stay signed in between opens.
-      //  - ?as=default: shared LOCAL persistence on desktop too
-      //    (remembered for this tab until ?as=<slot> is used).
-      // ?as=owner / ?as=test-builder etc. still work as named slots.
+      // ---- Per-tab auth isolation + Keep me signed in ---------------
+      // Every browser tab gets its own slot automatically: its own
+      // named Firebase app, so signing in/out in one tab never changes
+      // another tab's account (Dan, 26 Dec). Refresh / in-tab
+      // navigation keeps that tab's account via the slot in
+      // sessionStorage.
+      //
+      // "Keep me signed in on this device" decides that slot's
+      // persistence (previously the checkbox was stored but ignored:
+      // slots were always SESSION, the PWA always LOCAL):
+      //  - Checked: LOCAL persistence on the slot's named app, and the
+      //    slot is recorded in a kept-slots registry in localStorage.
+      //    After a browser restart a new tab claims the first kept
+      //    slot no live tab is using (heartbeat below), so the kept
+      //    account comes back signed in; further tabs claim the next
+      //    kept slot or start fresh, so tabs stay isolated.
+      //  - Unchecked: SESSION persistence only, slot removed from the
+      //    registry; closing the tab/browser ends the sign-in.
+      //  - Installed PWA / home-screen app (standalone) and
+      //    ?as=default use the shared default app: LOCAL when the box
+      //    is checked, SESSION when it is not.
+      // ?as=owner / ?as=test-builder etc. still work as named slots,
+      // and can be kept like any other slot.
       var AUTH_SLOT_KEY = 'oti_auth_slot_v1';
+      var KEEP_SIGNED_IN_KEY = 'oti_keep_signed_in_v1';
+      var KEPT_SLOTS_KEY = 'oti_kept_auth_slots_v1';
+      var SLOT_HEARTBEAT_KEY = 'oti_auth_slot_heartbeat_v1';
+      var SLOT_INSTANCE = Math.random().toString(36).slice(2) + Date.now().toString(36);
+      function keepSignedInPreference() {
+        // Default checked; only an explicit unchecked choice ('0')
+        // turns it off, and that choice now sticks.
+        try { return window.localStorage.getItem(KEEP_SIGNED_IN_KEY) !== '0'; }
+        catch (e) { return true; }
+      }
+      function readKeptSlots() {
+        try {
+          var parsed = JSON.parse(window.localStorage.getItem(KEPT_SLOTS_KEY) || '[]');
+          if (!Array.isArray(parsed)) return [];
+          var out = [];
+          parsed.forEach(function (raw) {
+            var slot = sanitiseAuthSlot(raw);
+            if (slot && out.indexOf(slot) === -1) out.push(slot);
+          });
+          return out.slice(0, 8);
+        } catch (e) { return []; }
+      }
+      function writeKeptSlots(slots) {
+        try { window.localStorage.setItem(KEPT_SLOTS_KEY, JSON.stringify(slots.slice(0, 8))); } catch (e) {}
+      }
+      function slotIsKept(slot) {
+        return !!slot && readKeptSlots().indexOf(slot) !== -1;
+      }
+      function setSlotKept(slot, kept) {
+        if (!slot) return;
+        var slots = readKeptSlots().filter(function (s) { return s !== slot; });
+        if (kept) slots.push(slot);
+        writeKeptSlots(slots);
+      }
+      function readSlotHeartbeats() {
+        try {
+          var parsed = JSON.parse(window.localStorage.getItem(SLOT_HEARTBEAT_KEY) || '{}');
+          return (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) ? parsed : {};
+        } catch (e) { return {}; }
+      }
+      function claimSlotHeartbeat(slot) {
+        if (!slot) return;
+        try {
+          var beats = readSlotHeartbeats();
+          beats[slot] = { t: Date.now(), instance: SLOT_INSTANCE };
+          window.localStorage.setItem(SLOT_HEARTBEAT_KEY, JSON.stringify(beats));
+        } catch (e) {}
+      }
+      function releaseSlotHeartbeat(slot) {
+        if (!slot) return;
+        try {
+          var beats = readSlotHeartbeats();
+          if (beats[slot] && beats[slot].instance === SLOT_INSTANCE) {
+            delete beats[slot];
+            window.localStorage.setItem(SLOT_HEARTBEAT_KEY, JSON.stringify(beats));
+          }
+        } catch (e) {}
+      }
+      function claimKeptSlot() {
+        // First kept slot no live tab is using. A heartbeat older
+        // than 5s (browser restart / closed tab) counts as free;
+        // the duplicate-tab guard below still catches a simultaneous
+        // claim race and moves the younger tab to a fresh slot.
+        var beats = readSlotHeartbeats();
+        var now = Date.now();
+        var kept = readKeptSlots();
+        for (var i = 0; i < kept.length; i++) {
+          var beat = beats[kept[i]];
+          var t = beat && typeof beat.t === 'number' ? beat.t : 0;
+          if (now - t > 5000) return kept[i];
+        }
+        return '';
+      }
       function sanitiseAuthSlot(raw) {
         var slot = String(raw || '').trim().toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40);
         if (!slot || slot === 'default' || slot === 'off' || slot === 'none') return '';
@@ -105,12 +185,19 @@
         var existing = sanitiseAuthSlot(stored);
         if (existing) return existing;
         if (isStandaloneApp()) return '';
-        var auto = newAuthSlot();
+        // Browser restart / new tab: restore a kept signed-in slot
+        // first; only start fresh when every kept slot is in use.
+        var auto = claimKeptSlot() || newAuthSlot();
         try { window.sessionStorage.setItem(AUTH_SLOT_KEY, auto); } catch (e) {}
         return auto;
       }
       var AUTH_SLOT = resolveAuthSlot();
       firebaseState.authSlot = AUTH_SLOT;
+      if (AUTH_SLOT) {
+        claimSlotHeartbeat(AUTH_SLOT);
+        window.setInterval(function () { claimSlotHeartbeat(AUTH_SLOT); }, 2000);
+        window.addEventListener('pagehide', function () { releaseSlotHeartbeat(AUTH_SLOT); });
+      }
       // Duplicated tabs clone sessionStorage, so a duplicate would
       // inherit this slot (and its signed-in account) and the two
       // tabs would mirror each other. Detect a second live tab on
@@ -146,14 +233,35 @@
       }
       function portalUrl(page) { return withAuthSlot('./' + page); }
       // Apply the right persistence for this tab's auth instance.
-      // Login/signup pages must use this instead of forcing LOCAL,
-      // which would leak a test-tab sign-in into other tabs.
-      function applyAuthPersistence() {
+      // Login/signup pass the checkbox choice explicitly, before
+      // signing in: checked = LOCAL (survives restart, slot kept),
+      // unchecked = SESSION only (ends with the tab/browser).
+      // With no argument (portal load) the stored choice is
+      // re-applied: a kept slot stays LOCAL, any other slot stays
+      // SESSION, and the shared default app (PWA / ?as=default)
+      // follows the checkbox preference. Forcing LOCAL here would
+      // leak a test-tab sign-in into other tabs; forcing SESSION
+      // broke "Keep me signed in" on desktop.
+      function applyAuthPersistence(remember) {
+        var explicit = typeof remember === 'boolean';
+        var keep = explicit ? remember
+          : (AUTH_SLOT ? slotIsKept(AUTH_SLOT) : keepSignedInPreference());
+        if (explicit) {
+          try {
+            window.localStorage.setItem(KEEP_SIGNED_IN_KEY, keep ? '1' : '0');
+          } catch (e) {}
+          setSlotKept(AUTH_SLOT, keep);
+          if (keep) claimSlotHeartbeat(AUTH_SLOT);
+        }
         if (!firebaseState.auth || typeof firebaseState.auth.setPersistence !== 'function' ||
             !window.firebase || !window.firebase.auth || !window.firebase.auth.Auth ||
             !window.firebase.auth.Auth.Persistence) return Promise.resolve();
         var P = window.firebase.auth.Auth.Persistence;
-        return firebaseState.auth.setPersistence(AUTH_SLOT ? P.SESSION : P.LOCAL).catch(function () {});
+        var applied = firebaseState.auth.setPersistence(keep ? P.LOCAL : P.SESSION);
+        // An explicit sign-in choice must not fail silently; the
+        // login/signup handlers surface the error. Portal load
+        // swallows it so the auth listener still attaches.
+        return explicit ? applied : applied.catch(function () {});
       }
       // Cache storage scoped to the tab slot: the shared quotes cache
       // in localStorage let an owner tab's quotes bleed into a client
@@ -1559,16 +1667,12 @@
           firebaseState.storage = typeof app.storage === 'function' ? app.storage() : null;
           firebaseState.configured = true;
 
-          // Persist sign-in on the device (LOCAL) and only start
-          // listening once persistence is applied. Previously the
-          // listener raced setPersistence and a restored session in
-          // a new tab/browser restart was auto-signed-out unless a
-          // keep-signed-in flag + tab flag both survived — builders
+          // Only start listening once persistence is applied.
+          // Previously the listener raced setPersistence and a
+          // restored session was auto-signed-out — builders
           // reopening the app landed signed out / Sign In to Sync.
-          // Default tab: LOCAL (stay signed in on refresh/restart).
-          // ?as= test tab: SESSION on its own named app (refresh keeps
-          // this tab's account, other tabs are untouched, closing the
-          // tab ends it).
+          // applyAuthPersistence() re-applies the stored choice:
+          // kept slot / checked PWA = LOCAL, otherwise SESSION.
           var persistenceReady = applyAuthPersistence();
 
           persistenceReady.then(function () {
@@ -3798,12 +3902,13 @@
         });
       } else if (action === 'sign-out') {
         clearDemoSession();
-        if (!AUTH_SLOT) {
-          try {
-            window.localStorage.removeItem('oti_keep_signed_in_v1');
-            window.sessionStorage.removeItem('oti_active_tab_session_v1');
-          } catch (e) {}
-        }
+        // Signing out ends this slot's kept sign-in so a restart
+        // does not claim an empty slot ahead of another kept
+        // account. The checkbox preference itself is left as the
+        // user last set it. Other tabs keep their own accounts.
+        setSlotKept(AUTH_SLOT, false);
+        releaseSlotHeartbeat(AUTH_SLOT);
+        try { window.sessionStorage.removeItem('oti_active_tab_session_v1'); } catch (e) {}
         // Sign out only this tab's auth instance; other tabs keep
         // their own accounts. Return to login in the same slot.
         if (firebaseState.auth && firebaseState.user) {
@@ -4279,6 +4384,7 @@
     withAuthSlot: withAuthSlot,
     portalUrl: portalUrl,
     applyAuthPersistence: applyAuthPersistence,
+    keepSignedInPreference: keepSignedInPreference,
     scopedCacheGet: scopedCacheGet,
     scopedCacheSet: scopedCacheSet
   };

@@ -2,7 +2,7 @@
 <html lang="en-GB">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#232D1E" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -69,6 +69,7 @@
       border-color: #3B4935 !important;
     }
   </style>
+  <link rel="stylesheet" href="./mobile.css?v=20261226z9" />
 </head>
 <body class="bg-slate-50 text-slate-800 antialiased min-h-screen flex flex-col justify-between p-4">
 
@@ -154,7 +155,7 @@
     <div>&copy; 2026 Olive Tree Interiors</div>
   </footer>
 
-  <script src="./app-core.js?v=20261226z8"></script>
+  <script src="./app-core.js?v=20261226z9"></script>
   <script>
   (function () {
     'use strict';
@@ -162,25 +163,22 @@
     var firebaseState = OTI.firebaseState;
 
     var rememberChk = document.getElementById('login-remember-device');
-    try {
-      if (rememberChk && window.localStorage.getItem('oti_keep_signed_in_v1') === '1') {
-        rememberChk.checked = true;
-      }
-    } catch (e) {}
+    // Reflect the last choice: checked stays checked, unchecked
+    // stays unchecked (previously unchecked was forgotten and the
+    // box came back ticked, while the choice itself was ignored).
+    if (rememberChk && OTI.keepSignedInPreference) {
+      rememberChk.checked = OTI.keepSignedInPreference();
+    }
 
     function applyPersistencePreference() {
       var remember = !!(rememberChk && rememberChk.checked);
       try {
-        if (remember) {
-          window.localStorage.setItem('oti_keep_signed_in_v1', '1');
-        } else {
-          window.localStorage.removeItem('oti_keep_signed_in_v1');
-        }
         window.sessionStorage.setItem('oti_active_tab_session_v1', '1');
       } catch (e) {}
-      // Default: LOCAL (stay signed in). ?as= test tab: SESSION on
-      // its own isolated auth instance — never leak into other tabs.
-      return OTI.applyAuthPersistence();
+      // Checked: LOCAL on this tab's own auth instance, kept across
+      // restart. Unchecked: SESSION only. Either way other tabs
+      // keep their own accounts.
+      return OTI.applyAuthPersistence(remember);
     }
 
     function routeByRole(role) {
@@ -247,6 +245,9 @@
           errEl.textContent = err.message || 'Google sign-in failed';
           errEl.classList.remove('hidden');
         });
+      }).catch(function (err) {
+        errEl.textContent = (err && err.message) || 'Google sign-in failed';
+        errEl.classList.remove('hidden');
       });
     });
     window.onOtiRoleGuard = routeByRole;

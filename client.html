@@ -974,7 +974,7 @@
   </div>
 
 
-  <script src="./app-core.js?v=20261226s"></script>
+  <script src="./app-core.js?v=20261226t"></script>
   <script>
   (function () {
     'use strict';
@@ -1905,48 +1905,22 @@
             var sigDataUrl = canvas ? canvas.toDataURL('image/png') : '';
 
             var timeStr = getNowTime24();
-            variation.vatAmount = vatFromNet(variation.netAmount, proj, true);
-            variation.grossAmount = grossFromNet(variation.netAmount, proj, true);
-            variation.status = 'Approved';
-            variation.signedBy = signerName;
-            variation.signedAt = 'Today, ' + timeStr;
-            variation.signatureImage = sigDataUrl;
-
-            var linkedDoc = (proj.documents || []).find(function (d) {
-              return d.variationId === variation.id || d.id === variation.docId;
-            });
-            if (linkedDoc) {
-              linkedDoc.status = 'Signed by Client';
-              linkedDoc.signedBy = signerName;
-              linkedDoc.signedAt = variation.signedAt;
-              linkedDoc.signatureImage = sigDataUrl;
-              // Whole-project saves no longer write documents; patch the
-              // linked document transactionally so the signature persists.
-              OTI.updateProjectDocument(proj.id, linkedDoc.id, {
-                status: 'Signed by Client',
-                signedBy: signerName,
-                signedAt: variation.signedAt,
-                signatureImage: sigDataUrl
-              });
-            }
-
-            var signMsg = {
-              id: 'm-' + Date.now(),
-              sender: 'client',
-              senderName: signerName,
-              text: '✓ DIGITAL SIGN-OFF RECEIPT: Approved ' + variation.code + ' ("' + variation.title + '") for +' + formatGBP(variation.grossAmount) + vatSuffix(proj) + '.',
-              time: timeStr
-            };
-            proj.messages.push(signMsg);
-            OTI.appendProjectMessage(proj.id, signMsg);
-
             document.getElementById('sign-modal').classList.add('hidden');
-            savePersistedState();
-            renderAll();
-            queueNotification('variation', 'builder', 'Variation Approved — ' + proj.address, signerName + ' signed ' + variation.code + ' (+' + formatGBP(variation.grossAmount) + ')');
-            showToast(variation.code + ' digitally signed & added to Contract Sum', 'success');
+            OTI.signVariationAndInvoice(proj.id, variation.id, signerName, sigDataUrl, 'Today, ' + timeStr, timeStr).then(function (res) {
+              if (!res.savedToFirestore) {
+                showToast('Sign-off could not be saved — please try again.', 'error');
+                return;
+              }
+              renderAll();
+              if (res.result && res.result.alreadySigned) {
+                showToast(variation.code + ' already signed — invoice already issued', 'info');
+                return;
+              }
+              queueNotification('invoice', 'client', 'Variation Invoice Issued (' + res.result.invoiceRef + ') — ' + proj.address,
+                variation.code + ' signed. ' + res.result.stageLabel + ' added after the current stage; payment is due now. Invoice is in Documents.', proj);
+              showToast(variation.code + ' signed — invoice ' + res.result.invoiceRef + ' issued, next stage added', 'success');
+            });
           });
-
           // Admin Photo File Picker
 
     document.addEventListener('click', function (e) {

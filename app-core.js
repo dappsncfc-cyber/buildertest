@@ -632,6 +632,101 @@
         });
       }
 
+
+      // Client variation sign-off, atomically: approve variation, insert
+      // a job stage immediately after the current stage, add its payment
+      // stage (Due Now) and issue the invoice document. Deterministic
+      // ids (pay-var-*, inv-doc-var-*, buildStage.variationId) make it
+      // idempotent — re-sign, refresh or double-tap creates no duplicates,
+      // and legacy approved variations missing an invoice get one once.
+      function signVariationAndInvoice(projectId, variationId, signerName, signatureImage, signedAtLabel, timeLabel) {
+        if (!firebaseState.db || !firebaseState.configured || !firebaseState.user) {
+          return Promise.resolve({ savedToFirestore: false, error: new Error('Sign in required.') });
+        }
+        var ref = firebaseState.db.collection('projects').doc(projectId);
+        var result = null;
+        return firebaseState.db.runTransaction(function (tx) {
+          return tx.get(ref).then(function (snap) {
+            if (!snap.exists) throw new Error('Project not found in Firestore.');
+            var data = snap.data() || {};
+            var variations = cloneJson(Array.isArray(data.variations) ? data.variations : []);
+            var variation = variations.find(function (v) { return v && v.id === variationId; });
+            if (!variation) throw new Error('Variation not found.');
+            var payments = cloneJson(Array.isArray(data.payments) ? data.payments : []);
+            var documents = cloneJson(Array.isArray(data.documents) ? data.documents : []);
+            var messages = cloneJson(Array.isArray(data.messages) ? data.messages : []);
+            var stages = cloneJson(Array.isArray(data.buildStages) && data.buildStages.length ? data.buildStages : getProjectStages(data));
+            var payId = 'pay-var-' + variationId;
+            var docId = 'inv-doc-var-' + variationId;
+            var already = variation.status === 'Approved' &&
+              payments.some(function (x) { return x && x.id === payId; }) &&
+              documents.some(function (x) { return x && x.id === docId; }) &&
+              stages.some(function (x) { return x && x.variationId === variationId; });
+            if (already) { result = { alreadySigned: true, variation: variation }; return; }
+            var net = Math.round(Number(variation.netAmount || 0) * 100) / 100;
+            var vat = vatFromNet(net, data, true);
+            var gross = grossFromNet(net, data, true);
+            variation.netAmount = net; variation.vatAmount = vat; variation.grossAmount = gross;
+            if (variation.status !== 'Approved') {
+              variation.status = 'Approved';
+              variation.signedBy = signerName;
+              variation.signedAt = signedAtLabel;
+              variation.signatureImage = signatureImage || '';
+            }
+            var invRef = 'INV-' + String(variation.code || variationId).replace(/[^A-Z0-9-]/gi, '');
+            variation.invoiceRef = invRef;
+            variation.invoicePaymentId = payId;
+            // Insert stage immediately after current stage.
+            var currentNum = Number(data.activeStage) || getStageForProgress(data, data.progress);
+            var curIdx = stages.findIndex(function (x) { return Number(x.num) === currentNum; });
+            if (curIdx < 0) curIdx = Math.min(stages.length - 1, Math.max(0, currentNum - 1));
+            if (!stages.some(function (x) { return x && x.variationId === variationId; })) {
+              stages.splice(curIdx + 1, 0, { label: 'Variation ' + (variation.code || '') + ' — ' + (variation.title || 'Signed variation'), variationId: variationId });
+              stages.forEach(function (x, i) { x.num = i + 1; });
+            }
+            var stageLabel = 'Stage ' + (curIdx + 2) + ' — Variation ' + (variation.code || '') + ': ' + (variation.title || '');
+            if (!payments.some(function (x) { return x && x.id === payId; })) {
+              var payIdx = Math.min(payments.length, curIdx + 1);
+              payments.splice(payIdx, 0, {
+                id: payId, variationId: variationId, stage: stageLabel,
+                dueDate: 'Due Now', netAmount: net, vatAmount: vat,
+                grossAmount: gross, status: 'Due Now', ref: invRef
+              });
+            }
+            if (!documents.some(function (x) { return x && x.id === docId; }) &&
+                !isDocumentTombstoned(data.deletedDocumentIds, { id: docId, invoiceStageKey: 'var:' + variationId })) {
+              documents.unshift({
+                id: docId, variationId: variationId, invoiceStageKey: 'var:' + variationId,
+                title: 'Invoice_' + invRef + '_Variation_' + String(variation.code || '').replace(/[^a-zA-Z0-9]+/g, '_') + '.pdf',
+                category: 'Valuations & Invoices', date: signedAtLabel, size: '145 KB',
+                status: 'Due Now', ref: invRef,
+                summary: 'Invoice for signed variation ' + (variation.code || '') + ' — "' + (variation.title || '') + '" at ' + (data.address || data.title || '') + ', added as the stage immediately after the current stage. Signed by ' + (variation.signedBy || signerName) + '. Please pay via BACS using reference ' + invRef + '.',
+                financials: 'Net: ' + formatGBP(net) + ' • ' + vatLabel(data) + ': ' + formatGBP(vat) + ' • Total Due: ' + formatGBP(gross) + vatSuffix(data)
+              });
+            }
+            var linked = documents.find(function (d) { return d && (d.variationId === variationId && d.id !== docId) || (variation.docId && d && d.id === variation.docId); });
+            if (linked && linked.status !== 'Signed by Client') {
+              linked.status = 'Signed by Client'; linked.signedBy = variation.signedBy;
+              linked.signedAt = variation.signedAt; linked.signatureImage = variation.signatureImage || '';
+            }
+            var msgId = 'm-var-sign-' + variationId;
+            if (!messages.some(function (m) { return m && m.id === msgId; })) {
+              messages.push({ id: msgId, sender: 'client', senderName: variation.signedBy || signerName,
+                text: '✓ DIGITAL SIGN-OFF RECEIPT: Approved ' + (variation.code || '') + ' ("' + (variation.title || '') + '") for +' + formatGBP(gross) + vatSuffix(data) + '. Invoice ' + invRef + ' issued and added as the next stage — payment due now.',
+                time: timeLabel || '' });
+            }
+            result = { alreadySigned: false, variation: variation, invoiceRef: invRef, stageLabel: stageLabel };
+            tx.update(ref, { variations: variations, buildStages: stages, payments: payments,
+              documents: documents, messages: messages, updatedAt: new Date().toISOString() });
+          });
+        }).then(function () {
+          return { savedToFirestore: true, result: result };
+        }).catch(function (err) {
+          console.warn('Variation sign-off error:', err);
+          return { savedToFirestore: false, error: err };
+        });
+      }
+
       function savePersistedState(targetProjectId, options) {
         try {
           window.localStorage.setItem(STORAGE_KEY, JSON.stringify(projects));
@@ -3319,6 +3414,7 @@
     savePersistedState: savePersistedState,
     patchProjectFields: patchProjectFields,
     mutateProjectArray: mutateProjectArray,
+    signVariationAndInvoice: signVariationAndInvoice,
     addProjectDocument: addProjectDocument,
     updateProjectDocument: updateProjectDocument,
     deleteProjectDocument: deleteProjectDocument,

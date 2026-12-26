@@ -1032,14 +1032,19 @@
           }
         }
 
-        function applySnapshot(snapshot) {
+        var queryDocs = null;
+        function applySnapshot(snapshot, qIdx) {
+          if (!queryDocs) queryDocs = queries.map(function () { return {}; });
           snapshot.docChanges().forEach(function (change) {
             if (change.type === 'removed') {
-              delete projects[change.doc.id];
+              delete queryDocs[qIdx][change.doc.id];
             } else {
-              projects[change.doc.id] = normaliseProject(change.doc);
+              queryDocs[qIdx][change.doc.id] = normaliseProject(change.doc);
             }
           });
+          var union = {};
+          queryDocs.forEach(function (set) { Object.keys(set).forEach(function (id) { union[id] = set[id]; }); });
+          projects = union;
           firebaseState.connected = true;
           firebaseState.projectsQuerySucceeded = true;
           updateDbStatusUI('live', 'Firestore Live');
@@ -1125,13 +1130,17 @@
           return;
         }
 
-        queries.forEach(function (q) {
+        queries.forEach(function (q, qIdx) {
           var unsub = q.onSnapshot(function (snapshot) {
             // Document listeners deliver a single doc, queries a snapshot.
             if (snapshot && typeof snapshot.docChanges === 'function') {
-              applySnapshot(snapshot);
+              applySnapshot(snapshot, qIdx);
             } else if (snapshot && snapshot.exists) {
-              projects[snapshot.id] = normaliseProject(snapshot);
+              if (!queryDocs) queryDocs = queries.map(function () { return {}; });
+              queryDocs[qIdx][snapshot.id] = normaliseProject(snapshot);
+              var union2 = {};
+              queryDocs.forEach(function (set) { Object.keys(set).forEach(function (id) { union2[id] = set[id]; }); });
+              projects = union2;
               firebaseState.connected = true;
               updateDbStatusUI('live', 'Firestore Live');
               refreshProjectSelector();
@@ -2051,7 +2060,7 @@
               // every other client's project chat.
               if (n.projectId && currentRole !== 'owner') {
                 var knownProjects = (typeof projects !== 'undefined' && projects) ? projects : {};
-                if (Object.keys(knownProjects).length && !knownProjects[n.projectId]) return;
+                if (!knownProjects[n.projectId] || getVisibleProjectKeys().indexOf(n.projectId) === -1) return;
               }
               // Quote chat alerts only for a quote assigned to this
               // client (present in their local quotes cache, which is
@@ -3200,6 +3209,7 @@
     loadPersistedProfiles: loadPersistedProfiles,
     savePersistedProfiles: savePersistedProfiles,
     getCurrentProject: getCurrentProject,
+    getVisibleProjectKeys: getVisibleProjectKeys,
     getProjectStages: getProjectStages,
     normaliseProgress: normaliseProgress,
     getStageForProgress: getStageForProgress,

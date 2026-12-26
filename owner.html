@@ -1414,7 +1414,7 @@
   </div>
 
 
-  <script src="./app-core.js?v=20261226q"></script>
+  <script src="./app-core.js?v=20261226r"></script>
   <script>
   (function () {
     'use strict';
@@ -2539,15 +2539,15 @@
         var directoryChanged = false;
         Object.keys(projects).forEach(function (pid) {
           var proj = projects[pid];
-          if (!proj || !Array.isArray(proj.assignedBuilders) || !proj.assignedBuilders.length) return;
+          if (!proj) return; // empty assignedBuilders must still clear stale uid/email arrays (revoked access)
           var beforeUids = Array.isArray(proj.assignedBuilderUids) ? proj.assignedBuilderUids.slice() : [];
           var beforeEmails = Array.isArray(proj.assignedBuilderEmails) ? proj.assignedBuilderEmails.slice() : [];
           // Compute desired arrays on a copy: mutating proj first meant
           // a failed/skipped write looked already-synced on every later
           // render and never retried.
-          var desired = { assignedBuilders: proj.assignedBuilders.slice() };
+          var desired = { assignedBuilders: (Array.isArray(proj.assignedBuilders) ? proj.assignedBuilders : []).slice() };
           syncAssignedBuilderUids(desired);
-          proj.assignedBuilders.forEach(function (bid) {
+          (Array.isArray(proj.assignedBuilders) ? proj.assignedBuilders : []).forEach(function (bid) {
             var ident = resolveBuilderIdentity(bid);
             if (!ident) return;
             if (ident.directory && ident.uid && !ident.directory.authUid) {
@@ -2587,6 +2587,27 @@
             firebaseState.db.collection('users').doc(item.uid).set(patch, { merge: true }).catch(function () {});
           }
         });
+      }
+      function builderIdVariants(bid) {
+        var out = [bid];
+        var ident = resolveBuilderIdentity(bid);
+        if (ident) {
+          [ident.profileId, ident.uid, ident.uid ? 'user:' + ident.uid : '', ident.uid ? 'bld-' + ident.uid : ''].forEach(function (v) {
+            if (v && out.indexOf(v) === -1) out.push(v);
+          });
+          (OTI.getProfiles().builders || []).forEach(function (b) {
+            if (b && ((ident.email && b.email && b.email.toLowerCase() === ident.email) || (ident.uid && b.authUid === ident.uid)) && out.indexOf(b.id) === -1) out.push(b.id);
+          });
+        }
+        return out;
+      }
+      function unassignBuilderFromProject(proj, bid) {
+        if (!proj || !Array.isArray(proj.assignedBuilders)) return false;
+        var variants = builderIdVariants(bid);
+        var before = proj.assignedBuilders.length;
+        proj.assignedBuilders = proj.assignedBuilders.filter(function (id) { return variants.indexOf(id) === -1; });
+        syncAssignedBuilderUids(proj);
+        return proj.assignedBuilders.length !== before;
       }
       function ensureDirectoryBuilder(bld) {
         if (!bld) return bld;
@@ -3722,6 +3743,9 @@
             } else if (action === 'delete-builder') {
               if (String(trigger.dataset.builderId).indexOf('user:') === 0) { showToast('This is a login account with no saved profile yet — remove it in Registered Users below, or Edit to save its profile first.', 'info'); return; }
               var removedBuilderObj = profiles.builders.find(function (b) { return b.id === trigger.dataset.builderId; });
+              Object.keys(projects).forEach(function (pid) {
+                if (unassignBuilderFromProject(projects[pid], trigger.dataset.builderId)) savePersistedState(pid);
+              });
               profiles.builders = profiles.builders.filter(function (b) { return b.id !== trigger.dataset.builderId; });
               savePersistedProfiles();
               if (firebaseState.db && removedBuilderObj) {
@@ -3832,8 +3856,7 @@
               var remBid = trigger.dataset.builderId;
               var remProj = projects[remPid];
               if (remProj && Array.isArray(remProj.assignedBuilders)) {
-                remProj.assignedBuilders = remProj.assignedBuilders.filter(function (id) { return id !== remBid; });
-              syncAssignedBuilderUids(remProj);
+                unassignBuilderFromProject(remProj, remBid);
                 var removedBuilder = findSelectableBuilder(remBid);
                 savePersistedState(remPid);
                 renderOwnerConsole();

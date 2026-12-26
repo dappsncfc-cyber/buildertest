@@ -615,7 +615,7 @@
   </div>
 
 
-  <script src="./app-core.js?v=20261226p"></script>
+  <script src="./app-core.js?v=20261226q"></script>
   <script>
   (function () {
     'use strict';
@@ -923,8 +923,12 @@
       proj.messages.push(builderMsg);
       OTI.appendProjectMessage(proj.id, builderMsg);
       renderAll();
+      // ONE chat notification targeted at the client: the push function
+      // adds the owner as a recipient, the email function queues both
+      // the client and Chris, and the owner portal shows all
+      // notifications in-app. A second owner-targeted doc (the old
+      // behaviour) double-pushed and double-toasted Chris.
       queueNotification('chat', 'client', 'Message from ' + siteLead.name, text || 'Sent a photo');
-      queueNotification('chat', 'owner', 'Builder message — ' + proj.address, siteLead.name + ': ' + (text || 'Sent a photo'));
       showToast('Reply sent to ' + proj.clientName, 'success');
     }
 

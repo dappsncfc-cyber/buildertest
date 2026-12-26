@@ -1414,7 +1414,7 @@
   </div>
 
 
-  <script src="./app-core.js?v=20261226o"></script>
+  <script src="./app-core.js?v=20261226p"></script>
   <script>
   (function () {
     'use strict';
@@ -2405,6 +2405,7 @@
       // so assignedBuilders always holds a real profile id that the
       // Firestore rules can match against the builder's user doc.
       var ownerBuilderUsers = [];
+      var ownerAllUsers = []; // every users doc, any role: assignment resolution must find builders whose users doc still says role=client
 
       function builderStatusRank(status) {
         var rank = { Active: 0, 'On Leave': 1, Inactive: 2 };
@@ -2462,7 +2463,7 @@
       function syncBuilderUserDoc(bld) {
         if (bld && bld.authUid && firebaseState.db) {
           firebaseState.db.collection('users').doc(bld.authUid)
-            .set({ role: 'builder', profileId: bld.id, displayName: bld.name || '', email: bld.email || '' }, { merge: true }).catch(function () {});
+            .set({ role: 'builder', profileId: bld.id, displayName: bld.name || '', email: String(bld.email || '').trim().toLowerCase() }, { merge: true }).catch(function () {});
         }
       }
       // Resolve an assignedBuilders entry to a real login identity.
@@ -2477,7 +2478,11 @@
         if (!bid) return null;
         var profiles = OTI.getProfiles();
         var dir = (profiles.builders || []).find(function (b) { return b && b.id === bid; }) || null;
-        var users = Array.isArray(ownerBuilderUsers) ? ownerBuilderUsers : [];
+        // ALL user accounts, not just role=builder: TEST's users doc
+        // still said role=client, so ownerBuilderUsers never contained
+        // them, uid never resolved, and backfill wrote uids=[] forever.
+        var users = (Array.isArray(ownerAllUsers) && ownerAllUsers.length) ? ownerAllUsers
+          : (Array.isArray(ownerBuilderUsers) ? ownerBuilderUsers : []);
         var user = users.find(function (u) {
           return u.uid === bid || ('user:' + u.uid) === bid || ('bld-' + u.uid) === bid ||
             (u.profileId && u.profileId === bid) ||
@@ -2537,7 +2542,11 @@
           if (!proj || !Array.isArray(proj.assignedBuilders) || !proj.assignedBuilders.length) return;
           var beforeUids = Array.isArray(proj.assignedBuilderUids) ? proj.assignedBuilderUids.slice() : [];
           var beforeEmails = Array.isArray(proj.assignedBuilderEmails) ? proj.assignedBuilderEmails.slice() : [];
-          syncAssignedBuilderUids(proj);
+          // Compute desired arrays on a copy: mutating proj first meant
+          // a failed/skipped write looked already-synced on every later
+          // render and never retried.
+          var desired = { assignedBuilders: proj.assignedBuilders.slice() };
+          syncAssignedBuilderUids(desired);
           proj.assignedBuilders.forEach(function (bid) {
             var ident = resolveBuilderIdentity(bid);
             if (!ident) return;
@@ -2552,13 +2561,14 @@
           var same = function (a, b) {
             return a.length === b.length && a.every(function (v) { return b.indexOf(v) !== -1; });
           };
-          if (!same(beforeUids, proj.assignedBuilderUids) || !same(beforeEmails, proj.assignedBuilderEmails)) {
-            plan.push({ kind: 'project', pid: pid, uids: proj.assignedBuilderUids.slice(), emails: proj.assignedBuilderEmails.slice() });
+          if (!same(beforeUids, desired.assignedBuilderUids) || !same(beforeEmails, desired.assignedBuilderEmails)) {
+            plan.push({ kind: 'project', pid: pid, uids: desired.assignedBuilderUids.slice(), emails: desired.assignedBuilderEmails.slice() });
           }
         });
         if (directoryChanged) savePersistedProfiles();
         var signature = JSON.stringify(plan);
-        if (!plan.length || signature === builderBackfillSignature) return;
+        var hasProjectWrite = plan.some(function (i) { return i.kind === 'project'; });
+        if (!plan.length || (signature === builderBackfillSignature && !hasProjectWrite)) return;
         builderBackfillSignature = signature;
         plan.forEach(function (item) {
           if (item.kind === 'project') {
@@ -2566,7 +2576,10 @@
               assignedBuilderUids: item.uids,
               assignedBuilderEmails: item.emails,
               updatedAt: new Date().toISOString()
-            }).catch(function (err) { console.warn('Builder assignment backfill failed:', err); });
+            }).catch(function (err) {
+              console.warn('Builder assignment backfill failed:', err);
+              builderBackfillSignature = ''; // force retry on next render
+            });
           } else {
             var patch = { role: 'builder', profileId: item.profileId };
             if (item.email) patch.email = item.email;
@@ -2856,6 +2869,7 @@
           if (snapshot.empty) {
             ownerClientUsers = [];
             ownerBuilderUsers = [];
+            ownerAllUsers = [];
             container.innerHTML = '<p class="text-xs text-slate-500">No registered Firebase users yet.</p>';
             syncClientSelect(document.getElementById('owner-proj-client-select'), '— Custom Client Name Below —');
             syncQuoteClientDropdown();
@@ -2865,9 +2879,18 @@
           var rows = [];
           ownerClientUsers = [];
           ownerBuilderUsers = [];
+          ownerAllUsers = [];
           snapshot.forEach(function (doc) {
             var u = doc.data();
             var role = u.role || 'client';
+            ownerAllUsers.push({
+              uid: doc.id,
+              email: String(u.email || '').trim().toLowerCase(),
+              displayName: u.displayName || '',
+              profileId: u.profileId || '',
+              phone: u.phone || '',
+              role: role
+            });
             if (role === 'client') {
               ownerClientUsers.push({
                 uid: doc.id,
@@ -2927,7 +2950,7 @@
               id: idVal || ('bld-' + Date.now()),
               name: document.getElementById('owner-builder-name').value.trim(),
               title: document.getElementById('owner-builder-title').value.trim(),
-              email: document.getElementById('owner-builder-email').value.trim(),
+              email: document.getElementById('owner-builder-email').value.trim().toLowerCase(),
               phone: document.getElementById('owner-builder-phone').value.trim(),
               trade: document.getElementById('owner-builder-trade').value.trim(),
               status: document.getElementById('owner-builder-status').value || 'Active',

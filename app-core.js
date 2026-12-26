@@ -48,7 +48,10 @@
         unsubscribeProjectListeners: [],
         unsubscribeNotifications: null,
         unsubscribeProfiles: null,
-        sessionStartedAt: Date.now()
+        sessionStartedAt: Date.now(),
+        authSeq: 0,
+        docRole: null,
+        projectBaselines: {}
       };
 
       function getDefaultProfiles() {
@@ -157,15 +160,10 @@
       // Demo session disabled in production mode
 
       function setDemoSession(role, email) {
-        appState.demoRole = role;
-        appState.demoUserEmail = email || '';
-        appState.ownerUnlocked = role === 'owner';
-        try {
-          window.sessionStorage.setItem(DEMO_SESSION_KEY, JSON.stringify({
-            role: appState.demoRole,
-            email: appState.demoUserEmail
-          }));
-        } catch (err) {}
+        // Production: no demo/default user fallback. A stale demo
+        // session must never impersonate or replace the signed-in
+        // Firebase user on refresh.
+        clearDemoSession();
       }
 
       function clearDemoSession() {
@@ -580,6 +578,60 @@
         });
       }
 
+
+      function cloneJson(v) { return v === undefined ? undefined : JSON.parse(JSON.stringify(v)); }
+      function rememberProjectBaseline(pid, data) {
+        if (pid && data) firebaseState.projectBaselines[pid] = cloneJson(data);
+      }
+      // Field-level project write: only the named fields are sent, so a
+      // builder progress save can never clobber a photo/document/chat
+      // Chris or the client added a second earlier (and vice versa).
+      // Owner/client/builder portals all listen with onSnapshot, so the
+      // update appears in every open portal without a refresh.
+      function patchProjectFields(projectId, fields) {
+        if (!projectId || !fields || !Object.keys(fields).length) return Promise.resolve({ savedToFirestore: false });
+        if (projects[projectId]) Object.assign(projects[projectId], cloneJson(fields));
+        if (!firebaseState.db || !firebaseState.configured || !firebaseState.user) return Promise.resolve({ savedToFirestore: false });
+        var payload = cloneJson(fields);
+        payload.updatedAt = new Date().toISOString();
+        return firebaseState.db.collection('projects').doc(projectId).update(payload).then(function () {
+          if (firebaseState.projectBaselines[projectId]) Object.assign(firebaseState.projectBaselines[projectId], cloneJson(payload));
+          return { savedToFirestore: true, projectId: projectId };
+        }).catch(function (err) {
+          console.warn('Firestore field write error:', err);
+          showToast('Cloud sync failed: ' + (err && err.message ? err.message : 'Unknown error'), 'info');
+          return { savedToFirestore: false, projectId: projectId, error: err };
+        });
+      }
+      // Transactional array mutation (photos/variations) against the
+      // latest server copy: concurrent adds from builder/owner/client
+      // merge instead of last-writer-wins on the whole array.
+      function mutateProjectArray(projectId, field, mutator) {
+        if (!firebaseState.db || !firebaseState.configured || !firebaseState.user) return Promise.resolve({ savedToFirestore: false });
+        var ref = firebaseState.db.collection('projects').doc(projectId);
+        var computed = null;
+        return firebaseState.db.runTransaction(function (tx) {
+          return tx.get(ref).then(function (snap) {
+            if (!snap.exists) throw new Error('Project not found in Firestore.');
+            var data = snap.data() || {};
+            var current = Array.isArray(data[field]) ? cloneJson(data[field]) : [];
+            computed = mutator(current);
+            if (!computed) return;
+            var update = { updatedAt: new Date().toISOString() };
+            update[field] = computed;
+            tx.update(ref, update);
+          });
+        }).then(function () {
+          if (computed && projects[projectId]) projects[projectId][field] = cloneJson(computed);
+          if (computed && firebaseState.projectBaselines[projectId]) firebaseState.projectBaselines[projectId][field] = cloneJson(computed);
+          return { savedToFirestore: true, projectId: projectId, value: computed };
+        }).catch(function (err) {
+          console.warn('Firestore array write error:', err);
+          showToast('Cloud sync failed: ' + (err && err.message ? err.message : 'Unknown error'), 'info');
+          return { savedToFirestore: false, projectId: projectId, error: err };
+        });
+      }
+
       function savePersistedState(targetProjectId, options) {
         try {
           window.localStorage.setItem(STORAGE_KEY, JSON.stringify(projects));
@@ -610,8 +662,28 @@
             }
             delete cleanPayload._issuedDocEntries;
             cleanPayload.id = pid;
-            cleanPayload.updatedAt = new Date().toISOString();
-            return firebaseState.db.collection('projects').doc(pid).set(cleanPayload, { merge: true }).then(function () {
+            // Diff against the last server snapshot: only fields this
+            // portal actually changed are written. A stale owner/client
+            // tab saving can no longer revert a builder's progress,
+            // photos, variations or diary (or vice versa). Creation
+            // (no baseline / explicit include flags) writes everything.
+            var baseline = firebaseState.projectBaselines[pid];
+            var isCreation = !baseline || (options && (options.includeDocuments || options.includeMessages));
+            var payload = cleanPayload;
+            if (!isCreation) {
+              payload = {};
+              Object.keys(cleanPayload).forEach(function (k) {
+                if (k === 'updatedAt') return;
+                if (JSON.stringify(cleanPayload[k]) !== JSON.stringify(baseline[k])) payload[k] = cleanPayload[k];
+              });
+              if (!Object.keys(payload).length) return Promise.resolve({ savedToFirestore: true, projectId: pid, unchanged: true });
+            }
+            payload.updatedAt = new Date().toISOString();
+            var write = isCreation
+              ? firebaseState.db.collection('projects').doc(pid).set(payload, { merge: true })
+              : firebaseState.db.collection('projects').doc(pid).update(payload);
+            return write.then(function () {
+              rememberProjectBaseline(pid, Object.assign({}, baseline || {}, cloneJson(payload)));
               return { savedToFirestore: true, projectId: pid };
             }).catch(function (err) {
               console.warn('Firestore write error:', err);
@@ -772,15 +844,6 @@
               '<span class="max-w-[130px] truncate">' + escapeHtml(displayLabel) + '</span>' +
             '</span>' +
             '<button type="button" data-action="sign-out" class="px-3 py-2 rounded-xl text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-white border border-slate-700 transition-colors shrink-0">Sign Out</button>';
-        } else if (appState.demoRole) {
-          var demoBadge = appState.demoRole === 'owner' ? 'Owner' : (appState.demoRole === 'builder' ? 'Builder' : 'Client');
-          var demoLabel = appState.demoUserEmail || (demoBadge + ' Demo');
-          area.innerHTML =
-            '<span class="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-medium bg-slate-900 border border-slate-700 text-slate-200">' +
-              '<span class="px-1.5 py-0.5 rounded-md text-[10px] font-bold uppercase border bg-amber-500/20 text-amber-300 border-amber-500/40">' + demoBadge + '</span>' +
-              '<span class="max-w-[130px] truncate">' + escapeHtml(demoLabel) + '</span>' +
-            '</span>' +
-            '<button type="button" data-action="sign-out" class="px-3 py-1.5 lg:py-2 rounded-xl text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-white border border-slate-700 transition-colors shrink-0 whitespace-nowrap">Sign Out</button>';
         } else {
           area.innerHTML =
             '<button id="btn-auth-open" type="button" data-action="open-auth-modal" class="px-3 py-1.5 lg:py-2 rounded-xl text-xs font-semibold bg-amber-700 hover:bg-amber-800 text-white transition-colors shrink-0 whitespace-nowrap">Sign In</button>';
@@ -789,8 +852,8 @@
         var navBuilder = document.getElementById('nav-link-builder');
         var navOwner = document.getElementById('nav-link-owner');
         var resetBtn = document.getElementById('btn-reset-demo');
-        var isClientOnly = !!((firebaseState.user && firebaseState.userRole === 'client') || (!firebaseState.user && appState.demoRole === 'client'));
-        var isBuilderOnly = !!((firebaseState.user && firebaseState.userRole === 'builder') || (!firebaseState.user && appState.demoRole === 'builder'));
+        var isClientOnly = !!(firebaseState.user && firebaseState.userRole === 'client');
+        var isBuilderOnly = !!(firebaseState.user && firebaseState.userRole === 'builder');
         if (navBuilder) navBuilder.classList.toggle('hidden', isClientOnly);
         if (navOwner) navOwner.classList.toggle('hidden', isClientOnly || isBuilderOnly);
         if (resetBtn) resetBtn.classList.toggle('hidden', isClientOnly);
@@ -1045,6 +1108,7 @@
           var union = {};
           queryDocs.forEach(function (set) { Object.keys(set).forEach(function (id) { union[id] = set[id]; }); });
           projects = union;
+          Object.keys(union).forEach(function (id) { rememberProjectBaseline(id, union[id]); });
           firebaseState.connected = true;
           firebaseState.projectsQuerySucceeded = true;
           updateDbStatusUI('live', 'Firestore Live');
@@ -1067,6 +1131,7 @@
               updated[doc.id] = normaliseProject(doc);
             });
             projects = updated;
+            Object.keys(updated).forEach(function (id) { rememberProjectBaseline(id, updated[id]); });
             firebaseState.connected = true;
             updateDbStatusUI('live', 'Firestore Live');
             refreshProjectSelector();
@@ -1141,6 +1206,7 @@
               var union2 = {};
               queryDocs.forEach(function (set) { Object.keys(set).forEach(function (id) { union2[id] = set[id]; }); });
               projects = union2;
+              Object.keys(union2).forEach(function (id) { rememberProjectBaseline(id, union2[id]); });
               firebaseState.connected = true;
               updateDbStatusUI('live', 'Firestore Live');
               refreshProjectSelector();
@@ -1172,6 +1238,13 @@
                 if (isListedBuilder && firebaseState.userRole === 'builder') {
                   var mb2 = profiles.builders.find(function (b) { return (b.email && b.email.toLowerCase() === uEmail) || (b.authUid && b.authUid === firebaseState.user.uid); });
                   if (mb2 && firebaseState.profileId !== mb2.id) { firebaseState.profileId = mb2.id; subscribeToProjects(); }
+                }
+                if (!isListedBuilder && firebaseState.userRole === 'builder' && firebaseState.docRole === 'client') {
+                  // Removed from builder directory and users doc says
+                  // client: role follows, listeners re-subscribe.
+                  firebaseState.userRole = 'client';
+                  subscribeToProjects(); subscribeToNotifications(); updateAuthUI();
+                  if (typeof global.onOtiRoleGuard === 'function') global.onOtiRoleGuard('client');
                 }
                 if (isListedBuilder && firebaseState.userRole !== 'builder') {
                   firebaseState.userRole = 'builder';
@@ -1292,6 +1365,7 @@
             // the authority: treat them as builder so uid/email
             // project queries run; firestore.rules grants membership
             // from the owner-written assignment arrays, not this doc.
+            firebaseState.docRole = docData.role;
             if (docData.role === 'client' && matchedBuilder) return 'builder';
             return docData.role;
           }
@@ -1300,16 +1374,28 @@
           firebaseState.assignedProjectIds = matchedClient
             ? (Array.isArray(matchedClient.projectIds) ? matchedClient.projectIds.slice() : (matchedClient.projectId ? [matchedClient.projectId] : []))
             : [];
+          var newRole = matchedBuilder ? 'builder' : 'client';
+          firebaseState.docRole = newRole;
           return userRef.set({
             email: emailLower,
             displayName: user.displayName || '',
-            role: matchedBuilder ? 'builder' : 'client',
+            role: newRole,
+            profileId: firebaseState.profileId || '',
             createdAt: new Date().toISOString()
           }, { merge: true }).then(function () {
-            return 'client';
-          });
+            // Was hard-coded 'client': a new builder was routed to the
+            // client portal on first sign-in/refresh.
+            return newRole;
+          }).catch(function () { return newRole; });
         }).catch(function () {
-          return 'client';
+          // Transient read failure must not demote/switch the user:
+          // keep the role already resolved for this uid, else use the
+          // directory match, else client.
+          if (firebaseState.user && firebaseState.user.uid === user.uid && firebaseState.userRole) return firebaseState.userRole;
+          var mb = (profiles.builders || []).some(function (b) {
+            return (b.email && b.email.toLowerCase() === emailLower) || (b.authUid && b.authUid === user.uid);
+          });
+          return mb ? 'builder' : 'client';
         });
       }
 
@@ -1347,11 +1433,26 @@
 
           persistenceReady.then(function () {
           firebaseState.auth.onAuthStateChanged(function (user) {
-
+            var seq = ++firebaseState.authSeq;
+            var prevUid = firebaseState.user ? firebaseState.user.uid : null;
+            var nextUid = user ? user.uid : null;
+            if (prevUid !== nextUid) {
+              firebaseState.userRole = null;
+              firebaseState.docRole = null;
+              firebaseState.profileId = '';
+              firebaseState.assignedProjectId = '';
+              firebaseState.assignedProjectIds = [];
+              firebaseState._clientLinkKey = null;
+              firebaseState.projectBaselines = {};
+            }
+            clearDemoSession();
             firebaseState.authResolved = true;
             firebaseState.user = user;
             if (user) {
               loadUserRole(user).then(function (role) {
+                // Ignore stale completions: a slow role read for a
+                // previous account must never switch this session.
+                if (seq !== firebaseState.authSeq || !firebaseState.user || firebaseState.user.uid !== user.uid) return;
                 firebaseState.userRole = role;
                 updateAuthUI();
                 if (role === 'client' && (appState.role === 'builder' || appState.role === 'owner')) {
@@ -2733,17 +2834,38 @@
     if (headerInitials) headerInitials.textContent = siteLead.initials;
   }
 
-  function renderAll() {
-    renderSharedHeader();
-    if (typeof global.onOtiRender === 'function') {
-      global.onOtiRender();
+  // Realtime snapshots re-render every portal. Preserve the field the
+  // user is typing in (value, focus, caret) so a builder/owner/client
+  // update landing mid-typing never wipes or steals their input.
+  function withFocusPreserved(fn) {
+    var el = document.activeElement;
+    var saved = null;
+    if (el && el.id && /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) && el.type !== 'file' && el.type !== 'checkbox' && el.type !== 'radio') {
+      saved = { id: el.id, value: el.value, start: null, end: null };
+      try { saved.start = el.selectionStart; saved.end = el.selectionEnd; } catch (e) {}
+    }
+    fn();
+    if (saved) {
+      var next = document.getElementById(saved.id);
+      if (next && next.value !== saved.value) next.value = saved.value;
+      if (next && document.activeElement !== next) {
+        try { next.focus({ preventScroll: true }); } catch (e) { next.focus(); }
+        if (saved.start !== null && next.setSelectionRange) {
+          try { next.setSelectionRange(saved.start, saved.end); } catch (e) {}
+        }
+      }
     }
   }
-
+  function renderAll() {
+    withFocusPreserved(function () {
+      renderSharedHeader();
+      if (typeof global.onOtiRender === 'function') global.onOtiRender();
+    });
+  }
   function renderOwnerConsole() {
-    if (typeof global.onOtiOwnerRender === 'function') {
-      global.onOtiOwnerRender();
-    }
+    withFocusPreserved(function () {
+      if (typeof global.onOtiOwnerRender === 'function') global.onOtiOwnerRender();
+    });
   }
 
   function switchRole(newRole) {
@@ -3195,6 +3317,8 @@
     getDefaultProfiles: getDefaultProfiles,
     loadPersistedState: loadPersistedState,
     savePersistedState: savePersistedState,
+    patchProjectFields: patchProjectFields,
+    mutateProjectArray: mutateProjectArray,
     addProjectDocument: addProjectDocument,
     updateProjectDocument: updateProjectDocument,
     deleteProjectDocument: deleteProjectDocument,

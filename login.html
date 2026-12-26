@@ -93,7 +93,7 @@
         </div>
 
         <label class="flex items-center gap-2 text-xs text-slate-600 cursor-pointer select-none">
-          <input id="login-remember-device" type="checkbox" class="rounded border-slate-300 text-amber-700 focus:ring-amber-500" />
+          <input id="login-remember-device" type="checkbox" checked class="rounded border-slate-300 text-amber-700 focus:ring-amber-500" />
           <span>Keep me signed in on this device</span>
         </label>
 
@@ -153,7 +153,7 @@
     <div>&copy; 2026 Olive Tree Interiors</div>
   </footer>
 
-  <script src="./app-core.js?v=20261226r"></script>
+  <script src="./app-core.js?v=20261226s"></script>
   <script>
   (function () {
     'use strict';
@@ -178,9 +178,7 @@
         window.sessionStorage.setItem('oti_active_tab_session_v1', '1');
       } catch (e) {}
       if (firebaseState.auth && typeof firebaseState.auth.setPersistence === 'function' && window.firebase && window.firebase.auth && window.firebase.auth.Auth && window.firebase.auth.Auth.Persistence) {
-        var mode = remember
-          ? window.firebase.auth.Auth.Persistence.LOCAL
-          : window.firebase.auth.Auth.Persistence.SESSION;
+        var mode = window.firebase.auth.Auth.Persistence.LOCAL; // always stay signed in on refresh
         return firebaseState.auth.setPersistence(mode).catch(function () {});
       }
       return Promise.resolve();

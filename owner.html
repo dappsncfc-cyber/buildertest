@@ -268,7 +268,7 @@
           <button id="btn-theme-toggle-mobile" type="button" data-action="toggle-theme" title="Toggle Light / Dark mode" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-700 transition-colors">
             <span class="theme-icon-label">🌙</span>
           </button>
-          <button id="btn-enable-notifications-mobile" type="button" data-action="enable-notifications" title="Enable phone alerts" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-700 transition-colors">
+          <button id="btn-enable-notifications-mobile" type="button" data-action="enable-notifications" title="Phone alerts" aria-pressed="false" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-700 transition-colors">
             🔔
           </button>
           <button id="btn-mobile-menu" type="button" data-action="toggle-mobile-controls" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-700 transition-colors whitespace-nowrap">
@@ -286,7 +286,7 @@
 
         <button id="btn-enable-notifications" type="button" data-action="enable-notifications" class="hidden lg:inline-flex px-3 py-2 rounded-xl text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-amber-400 border border-slate-700 transition-colors shrink-0 items-center gap-1.5 whitespace-nowrap">
           <span>🔔</span>
-          <span id="notif-btn-label">Alerts</span>
+          <span id="notif-btn-label">Alerts Off</span>
         </button>
 
         <div id="auth-user-area" class="flex items-center gap-1.5 shrink-0">
@@ -1387,7 +1387,7 @@
   </div>
 
 
-  <script src="./app-core.js?v=20261226d"></script>
+  <script src="./app-core.js?v=20261226e"></script>
   <script>
   (function () {
     'use strict';

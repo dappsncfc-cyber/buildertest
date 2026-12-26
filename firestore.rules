@@ -281,6 +281,12 @@ service cloud.firestore {
       allow delete: if isOwner();
     }
 
+    // Email queue for the Trigger Email extension. Written only by
+    // Cloud Functions (Admin SDK bypasses rules); no client access.
+    match /mail/{mailId} {
+      allow read, write: if false;
+    }
+
     // Default deny for anything not matched above.
     match /{document=**} {
       allow read, write: if false;

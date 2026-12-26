@@ -45,7 +45,25 @@ exports.sendPortalPushNotification = onDocumentCreated('notifications/{notificat
   const assignedBuilders = (project && Array.isArray(project.assignedBuilders))
     ? project.assignedBuilders : [];
 
-  function isProjectRecipient(userData) {
+  // Quote chat (before conversion): scope to the quote's assigned
+  // client only — by auth uid, email, or client profile id.
+  const quoteId = data.quoteId || '';
+  let quote = null;
+  if (quoteId) {
+    const quoteSnap = await db.collection('quotes').doc(quoteId).get();
+    if (quoteSnap.exists) quote = quoteSnap.data();
+  }
+  const quoteClientEmail = ((quote && quote.clientEmail) || '').toLowerCase();
+  const quoteClientId = (quote && quote.clientId) || '';
+  const quoteClientUid = (quote && quote.clientUid) || '';
+
+  function isProjectRecipient(userData, userId) {
+    if (quoteId) {
+      if (targetRole !== 'client' || !quote) return false;
+      return (quoteClientUid && userId === quoteClientUid)
+        || (!!quoteClientEmail && (userData.email || '').toLowerCase() === quoteClientEmail)
+        || (!!quoteClientId && userData.profileId === quoteClientId);
+    }
     const projectIds = Array.isArray(userData.projectIds) ? userData.projectIds : [];
     if (projectId && (projectIds.includes(projectId) || userData.projectId === projectId)) return true;
     if (targetRole === 'client') {
@@ -65,7 +83,7 @@ exports.sendPortalPushNotification = onDocumentCreated('notifications/{notificat
     const usersSnap = await db.collection('users').where('role', '==', role).get();
     usersSnap.forEach((userDoc) => {
       if (userDoc.id === createdByUid) return;
-      if (role !== 'owner' && !isProjectRecipient(userDoc.data())) return;
+      if (role !== 'owner' && !isProjectRecipient(userDoc.data(), userDoc.id)) return;
       recipientDocs.set(userDoc.id, userDoc);
     });
   }
@@ -147,6 +165,7 @@ exports.sendPortalPushNotification = onDocumentCreated('notifications/{notificat
         title: String(title),
         body: String(body),
         projectId: String(projectId),
+        quoteId: String(quoteId),
         type: String(data.type || 'update'),
         url: String(url),
         tag: 'oti-' + event.params.notificationId,

@@ -7,7 +7,9 @@ rules_version = '2';
 //                       (directory profile id), projectId + projectIds[]
 //                       (projects a client is linked to)
 //   /projects/{id}      clientEmail, assignedBuilders[] (builder profile ids)
-//   /quotes/{id}        clientEmail, clientId (client profile id)
+//   /quotes/{id}        clientEmail, clientId (client profile id),
+//                       clientUid (auth uid, when set), messages[]
+//                       (quote chat: owner + assigned client only)
 //   /profiles/directory builders[] + clients[] directory (names/emails/phones)
 //
 // A signed-in user may only touch a project they are linked to: the client
@@ -91,7 +93,10 @@ service cloud.firestore {
 
     function isQuoteClient(data) {
       return isSignedIn() && (
-        (data.get('clientEmail', '') is string
+        (data.get('clientUid', '') is string
+          && data.get('clientUid', '') != ''
+          && data.clientUid == request.auth.uid)
+        || (data.get('clientEmail', '') is string
           && data.get('clientEmail', '') != ''
           && (data.clientEmail == request.auth.token.email
               || data.clientEmail == authEmail()
@@ -178,12 +183,23 @@ service cloud.firestore {
         || (isSignedIn()
             && request.resource.data.get('clientEmail', '').lower() == authEmail()
             && request.resource.data.get('status', '') == 'Enquiry');
-      // Clients may only sign/accept their own quote.
+      // Clients may only sign/accept their own quote, or append one
+      // chat message to it (quote chat before conversion). Appending
+      // may not shrink the thread — clearing is owner-only — and may
+      // not touch any other field, so assignment/pricing are safe.
       allow update: if isOwner()
         || (isQuoteClient(resource.data)
             && request.resource.data.diff(resource.data).affectedKeys()
                  .hasOnly(['signatureImage', 'signedBy', 'signedAt', 'status', 'updatedAt'])
-            && request.resource.data.get('status', '') == 'Accepted');
+            && request.resource.data.get('status', '') == 'Accepted')
+        || (isQuoteClient(resource.data)
+            && request.resource.data.diff(resource.data).affectedKeys()
+                 .hasOnly(['messages', 'updatedAt'])
+            && request.resource.data.get('messages', []) is list
+            && request.resource.data.get('messages', []).size()
+                 >= resource.data.get('messages', []).size()
+            && request.resource.data.get('messages', []).size()
+                 <= resource.data.get('messages', []).size() + 1);
       allow delete: if isOwner();
     }
 
@@ -247,7 +263,7 @@ service cloud.firestore {
     match /notifications/{notificationId} {
       allow create: if isSignedIn()
         && request.resource.data.keys().hasOnly([
-             'projectId', 'projectName', 'type', 'targetRole', 'title',
+             'projectId', 'quoteId', 'projectName', 'type', 'targetRole', 'title',
              'body', 'createdAtMs', 'createdByUid', 'sent'
            ])
         && request.resource.data.createdByUid == request.auth.uid

@@ -432,6 +432,91 @@
         });
       }
 
+
+      // ---- Quote chat (before conversion to a project) -----------------
+      // Messages live as an array on the quote doc, same transactional
+      // append pattern as project chat: a stale portal cannot resurrect
+      // a cleared quote chat or drop a just-sent message. Access is
+      // owner + the assigned client only (quotes have no builder
+      // assignment); firestore.rules enforces that per quote.
+      function appendQuoteMessage(quoteId, messageEntry) {
+        if (!firebaseState.db || !firebaseState.configured || !firebaseState.user) {
+          return Promise.resolve({ savedToFirestore: false });
+        }
+        var ref = firebaseState.db.collection('quotes').doc(quoteId);
+        return firebaseState.db.runTransaction(function (tx) {
+          return tx.get(ref).then(function (snap) {
+            if (!snap.exists) throw new Error('Quote not found in Firestore.');
+            var data = snap.data() || {};
+            var messages = Array.isArray(data.messages) ? data.messages.slice() : [];
+            if (!messages.some(function (m) { return m && m.id === messageEntry.id; })) {
+              messages.push(messageEntry);
+            }
+            tx.update(ref, { messages: messages, updatedAt: new Date().toISOString() });
+          });
+        }).then(function () { return { savedToFirestore: true }; })
+          .catch(function (err) {
+            console.warn('Firestore quote chat append error:', err);
+            return { savedToFirestore: false, error: err };
+          });
+      }
+
+      // Owner-only clear of a quote chat, mirroring clearProjectChat.
+      function clearQuoteChat(quoteId) {
+        if (!firebaseState.db || !firebaseState.configured || !firebaseState.user) {
+          return Promise.resolve({ cleared: false, error: new Error('Sign in required to clear chat.') });
+        }
+        if (firebaseState.userRole !== 'owner') {
+          return Promise.resolve({ cleared: false, error: new Error('Only the owner can clear quote chat.') });
+        }
+        var ref = firebaseState.db.collection('quotes').doc(quoteId);
+        var deletedCount = 0;
+        var clearedAt = new Date().toISOString();
+        return firebaseState.db.runTransaction(function (tx) {
+          return tx.get(ref).then(function (snap) {
+            if (!snap.exists) throw new Error('Quote not found in Firestore.');
+            var data = snap.data() || {};
+            deletedCount = Array.isArray(data.messages) ? data.messages.length : 0;
+            tx.update(ref, {
+              messages: [],
+              chatClearedAt: clearedAt,
+              chatClearedBy: firebaseState.user.email || firebaseState.user.uid,
+              chatClearedCount: deletedCount,
+              updatedAt: clearedAt
+            });
+          });
+        }).then(function () {
+          var notificationsDeleted = 0;
+          function deleteBatch() {
+            return firebaseState.db.collection('notifications')
+              .where('quoteId', '==', quoteId)
+              .where('type', '==', 'quote-chat')
+              .limit(400)
+              .get()
+              .then(function (snap) {
+                if (snap.empty) return notificationsDeleted;
+                var batch = firebaseState.db.batch();
+                snap.docs.forEach(function (doc) { batch.delete(doc.ref); });
+                return batch.commit().then(function () {
+                  notificationsDeleted += snap.size;
+                  return snap.size === 400 ? deleteBatch() : notificationsDeleted;
+                });
+              });
+          }
+          return deleteBatch().then(function (n) {
+            return { cleared: true, quoteId: quoteId, deletedCount: deletedCount, notificationsDeleted: n };
+          }).catch(function (err) {
+            console.warn('Quote chat notification cleanup error:', err);
+            return { cleared: true, quoteId: quoteId, deletedCount: deletedCount,
+              notificationsDeleted: notificationsDeleted,
+              warning: 'Chat cleared, but some chat notifications could not be removed.' };
+          });
+        }).catch(function (err) {
+          console.warn('Clear quote chat error:', err);
+          return { cleared: false, quoteId: quoteId, error: err };
+        });
+      }
+
       function addProjectDocument(projectId, entry, messageEntry) {
         return mutateProjectDocuments(projectId, function (current) {
           var merged = mergeDocumentAdd(current.documents, current.deletedDocumentIds, entry);
@@ -1782,18 +1867,20 @@
         } catch (e) {}
       }
 
-      function queueNotification(type, targetRole, title, body, projectOverride) {
+      function queueNotification(type, targetRole, title, body, projectOverride, opts) {
         if (!firebaseState.db || !firebaseState.configured) return Promise.resolve(false);
         var proj = projectOverride || getCurrentProject();
-        if (!proj) return Promise.resolve(false);
+        var quoteId = (opts && opts.quoteId) || '';
+        if (!proj && !quoteId) return Promise.resolve(false);
         // Firestore rules cap title at 300 chars and body at 2000; a long
         // chat message used to make the whole notification write fail
         // silently, so nobody was alerted.
         var safeTitle = String(title || 'Olive Tree Interiors Update').slice(0, 300);
         var safeBody = String(body || '').slice(0, 2000);
         return firebaseState.db.collection('notifications').add({
-          projectId: proj.id,
-          projectName: [proj.address, proj.postcode].filter(Boolean).join(', '),
+          projectId: proj ? proj.id : '',
+          quoteId: quoteId,
+          projectName: quoteId ? String((opts && opts.quoteName) || '') : [proj.address, proj.postcode].filter(Boolean).join(', '),
           type: type,
           targetRole: targetRole,
           title: safeTitle,
@@ -1833,6 +1920,14 @@
               if (firebaseState.user && n.createdByUid === firebaseState.user.uid) return;
               var currentRole = firebaseState.userRole || appState.role;
               if (currentRole !== 'owner' && n.targetRole && n.targetRole !== currentRole) return;
+              // Quote chat alerts only for a quote assigned to this
+              // client (present in their local quotes cache, which is
+              // only populated by their own-quote queries).
+              if (n.quoteId && currentRole !== 'owner') {
+                var ownQuotes = {};
+                try { ownQuotes = JSON.parse(window.localStorage.getItem('oti_quotes_v1') || '{}') || {}; } catch (e) {}
+                if (!ownQuotes[n.quoteId]) return;
+              }
               showToast(n.title + ': ' + n.body, 'info');
               showLocalDeviceNotification(n.title, n.body);
             });
@@ -2963,6 +3058,8 @@
     deleteProjectFromFirestore: deleteProjectFromFirestore,
     clearProjectChat: clearProjectChat,
     appendProjectMessage: appendProjectMessage,
+    appendQuoteMessage: appendQuoteMessage,
+    clearQuoteChat: clearQuoteChat,
     loadPersistedProfiles: loadPersistedProfiles,
     savePersistedProfiles: savePersistedProfiles,
     getCurrentProject: getCurrentProject,

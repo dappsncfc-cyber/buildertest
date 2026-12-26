@@ -974,7 +974,7 @@
   </div>
 
 
-  <script src="./app-core.js?v=20261226g"></script>
+  <script src="./app-core.js?v=20261226h"></script>
   <script>
   (function () {
     'use strict';
@@ -1701,9 +1701,33 @@
         document.getElementById('sign-modal').classList.remove('hidden');
       }
 
+      function quoteChatFallbackId() {
+        var quotes = (typeof clientQuotes !== 'undefined' && clientQuotes) ? clientQuotes : {};
+        if (typeof activeQuoteChatId !== 'undefined' && activeQuoteChatId && quotes[activeQuoteChatId]) return activeQuoteChatId;
+        var ids = Object.keys(quotes);
+        return ids.length === 1 ? ids[0] : '';
+      }
       function sendChatMessage(senderRole, text, imageUrl, attachment) {
         var proj = getCurrentProject();
         if (!proj) {
+          // Quote-only client using the main Messenger box: route to
+          // quote chat instead of demanding an active project.
+          var qid = quoteChatFallbackId();
+          if (qid && senderRole === 'client') {
+            activeQuoteChatId = qid;
+            sendQuoteChatMessage(text, imageUrl, attachment);
+            openQuoteChat(qid);
+            return;
+          }
+          var quotes = (typeof clientQuotes !== 'undefined' && clientQuotes) ? clientQuotes : {};
+          if (Object.keys(quotes).length > 1) {
+            var inp = document.getElementById('client-chat-input');
+            if (inp && text) inp.value = text;
+            showToast('Choose a quote below, then tap Message about this quote', 'info');
+            var qb = document.getElementById('tab-btn-quotes');
+            if (qb) qb.click();
+            return;
+          }
           showToast('No active project selected', 'info');
           return;
         }
@@ -1754,7 +1778,24 @@
       }
       var proj = getCurrentProject();
       if (!proj) {
-        showToast('No active project selected', 'info');
+        var qid2 = quoteChatFallbackId();
+        if (!qid2) { showToast('No active project selected', 'info'); return; }
+        activeQuoteChatId = qid2;
+        if (check.kind === 'pdf') {
+          showToast('Uploading PDF...', 'info');
+          OTI.uploadFileToFirebase(file, 'chat', file.name || 'document.pdf', 'quote-' + qid2).then(function (res) {
+            if (!res.url) { showToast('PDF upload failed — please try again.', 'error'); return; }
+            sendQuoteChatMessage('Shared a PDF:', '', { url: res.url, name: file.name, type: 'pdf', size: file.size });
+            openQuoteChat(qid2);
+          });
+        } else {
+          compressImageFile(file, 720, 0.65, function (dataUrl) {
+            OTI.uploadFileToFirebase(dataUrl, 'chat', file.name || 'quote_photo.jpg', 'quote-' + qid2).then(function (res) {
+              sendQuoteChatMessage('Shared an image:', res.url || dataUrl);
+              openQuoteChat(qid2);
+            });
+          });
+        }
         return;
       }
       if (check.kind === 'pdf') {

@@ -1428,7 +1428,7 @@
         var status = notificationStatus();
         var labels = {
           on: 'Alerts On', off: 'Alerts Off', blocked: 'Alerts Blocked',
-          unsupported: 'Alerts Unsupported', busy: 'Alerts\u2026'
+          unsupported: notificationSupport() === 'ios-install' ? 'Add to Home Screen' : 'Alerts Unsupported', busy: 'Alerts\u2026'
         };
         var titles = {
           on: 'Phone alerts are ON for this device \u2014 tap to turn off. In-app alerts still show while the portal is open.',
@@ -1847,9 +1847,11 @@
           if (firebaseState.swRegistration && firebaseState.swRegistration.update) {
             firebaseState.swRegistration.update().catch(function () {});
           }
+          var nowMs = Date.now();
           if (notificationsEnabledOnDevice() && typeof Notification !== 'undefined' &&
               Notification.permission === 'granted' && firebaseState.user &&
-              (!firebaseState.fcmToken || !firebaseState.fcmTokenSaved)) {
+              nowMs - (firebaseState.fcmLastResumeSync || 0) > 5 * 60 * 1000) {
+            firebaseState.fcmLastResumeSync = nowMs;
             fetchAndSaveFcmToken(false).then(function () { updateNotificationBtnUI(); });
           }
         };

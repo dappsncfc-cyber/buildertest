@@ -1,5 +1,5 @@
 /* eslint-disable no-undef */
-// SW version: 2026-12-26f — bump on change so phones pick it up promptly.
+// SW version: 2026-12-26k — bump on change so phones pick it up promptly.
 self.addEventListener('install', function () { self.skipWaiting(); });
 self.addEventListener('activate', function (event) { event.waitUntil(self.clients.claim()); });
 
@@ -111,7 +111,9 @@ self.addEventListener('message', function (event) {
 
 self.addEventListener('notificationclick', function (event) {
   event.notification.close();
-  var targetUrl = (event.notification.data && event.notification.data.url) || './client.html';
+  var nd = event.notification.data || {};
+  var targetUrl = nd.url || nd.link || (nd.FCM_MSG && nd.FCM_MSG.data && nd.FCM_MSG.data.url) || './client.html';
+  targetUrl = new URL(targetUrl, self.registration.scope).href;
   event.waitUntil(
     clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (clientList) {
       for (var i = 0; i < clientList.length; i++) {

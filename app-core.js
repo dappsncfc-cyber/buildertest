@@ -2249,7 +2249,46 @@
         }
       }
 
+      // ---- Financial messages: Chris + client only -------------------
+      // Builders must never see price/payment/invoice messages in chat,
+      // unread counts or notifications. Messages live embedded in the
+      // project document, so Firestore rules cannot redact individual
+      // messages from an assigned builder's project read; this filter
+      // is the enforcement layer in every builder-facing surface, and
+      // queueNotification retargets financial alerts away from
+      // builders so push/email never reach them either.
+      var FINANCIAL_TYPES = { invoice: true, payment: true, variation: true, quote: true, financial: true, price: true };
+      var FINANCIAL_TEXT_RE = /(£\s?\d|\binvoice\b|\binv-[a-z0-9]|\bbacs\b|\bpayment\b|\bpaid\b|\bpay\b|\bprice\b|\bcost\b|\bquote\b|\bcontract sum\b|\bvat\b|\bbalance\b|\bdeposit\b|\bdigital sign-off\b|\bsign-off receipt\b|\bvariation\b|\bvar-\d|\bamount due\b|\bdue now\b|\bbank transfer\b|\bsort code\b|\baccount number\b)/i;
+      function isFinancialText(text) {
+        return FINANCIAL_TEXT_RE.test(String(text || ''));
+      }
+      function isFinancialMessage(m) {
+        if (!m) return false;
+        if (m.financial === true || m.kind === 'financial' || m.visibility === 'owner-client') return true;
+        var meta = [m.type, m.kind, m.category, m.topic].join(' ').toLowerCase();
+        if (/\b(invoice|payment|variation|quote|financial|price)\b/.test(meta)) return true;
+        if (typeof m.id === 'string' && /^m-inv-/.test(m.id)) return true;
+        return isFinancialText(m.text) || isFinancialText(m.attachmentName) || isFinancialText(m.title);
+      }
+      function isFinancialNotification(n) {
+        if (!n) return false;
+        if (FINANCIAL_TYPES[String(n.type || '').toLowerCase()]) return true;
+        return isFinancialText(n.title) || isFinancialText(n.body);
+      }
+      function visibleMessagesForRole(messages, role) {
+        var list = Array.isArray(messages) ? messages : [];
+        if (role !== 'builder') return list;
+        return list.filter(function (m) { return !isFinancialMessage(m); });
+      }
+
       function queueNotification(type, targetRole, title, body, projectOverride, opts) {
+        // Financial alerts are Chris + client only: never queue one
+        // for builders (push/email target by targetRole), send it to
+        // the owner instead so Chris still gets it.
+        if (targetRole === 'builder' &&
+            (FINANCIAL_TYPES[String(type || '').toLowerCase()] || isFinancialText(title) || isFinancialText(body))) {
+          targetRole = 'owner';
+        }
         if (!firebaseState.db || !firebaseState.configured) return Promise.resolve(false);
         var proj = projectOverride || getCurrentProject();
         var quoteId = (opts && opts.quoteId) || '';
@@ -2302,6 +2341,9 @@
               if (firebaseState.user && n.createdByUid === firebaseState.user.uid) return;
               var currentRole = firebaseState.userRole || appState.role;
               if (currentRole !== 'owner' && n.targetRole && n.targetRole !== currentRole) return;
+              // Builders never see price/payment/invoice alerts, even
+              // ones queued for builders before this filter existed.
+              if (currentRole === 'builder' && isFinancialNotification(n)) return;
               // Project alerts only for a project this user can see
               // (local cache is populated only by their own scoped
               // queries): previously every client was toasted about
@@ -3519,6 +3561,9 @@
     loadBankDetails: loadBankDetails,
     saveBankDetails: saveBankDetails,
     attachImageFallbacks: attachImageFallbacks,
+    isFinancialMessage: isFinancialMessage,
+    isFinancialNotification: isFinancialNotification,
+    visibleMessagesForRole: visibleMessagesForRole,
     queueNotification: queueNotification,
     notificationDeepLink: notificationDeepLink,
     goToNotification: goToNotification,

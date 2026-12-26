@@ -615,7 +615,7 @@
   </div>
 
 
-  <script src="./app-core.js?v=20261226x"></script>
+  <script src="./app-core.js?v=20261226y"></script>
   <script>
   (function () {
     'use strict';
@@ -878,7 +878,8 @@
     function renderBuilderChat(proj) {
       var builderFeed = document.getElementById('builder-chat-feed');
       if (!builderFeed) return;
-      builderFeed.innerHTML = proj.messages.map(function (m) {
+      var visibleMessages = OTI.visibleMessagesForRole(proj.messages, 'builder');
+      builderFeed.innerHTML = visibleMessages.map(function (m) {
         var isBuilder = m.sender === 'builder';
         var imgHtml = OTI.chatAttachmentHtml(m);
         return (
@@ -896,14 +897,14 @@
       builderFeed.scrollTop = builderFeed.scrollHeight;
       var uid = (firebaseState.user && (firebaseState.user.uid || firebaseState.user.email)) || 'anon';
       var key = 'oti_builder_chat_seen_v1:' + uid + ':' + proj.id;
-      var incoming = (Array.isArray(proj.messages) ? proj.messages : []).filter(function (m) { return m.sender === 'client'; });
+      var incoming = visibleMessages.filter(function (m) { return m.sender === 'client'; });
       var seen = null;
       try { seen = JSON.parse(window.localStorage.getItem(key) || 'null'); } catch (e) {}
       var r = builderFeed.getBoundingClientRect();
       var seenNow = !document.hidden && r.width > 0 && r.bottom > 0 && r.top < window.innerHeight;
       var n = 0;
       if (seenNow) {
-        try { window.localStorage.setItem(key, JSON.stringify((proj.messages || []).map(function (m) { return String(m.id); }))); } catch (e) {}
+        try { window.localStorage.setItem(key, JSON.stringify(visibleMessages.map(function (m) { return String(m.id); }))); } catch (e) {}
       } else if (!seen) { n = incoming.length; }
       else { var set = {}; seen.forEach(function (id) { set[id] = true; }); n = incoming.filter(function (m) { return !set[String(m.id)]; }).length; }
       var unreadEl = document.getElementById('builder-chat-unread');
@@ -1142,6 +1143,7 @@
               financials: 'Variation Net: ' + formatGBP(netAmount) + ' • ' + vatLabel(proj) + ': ' + formatGBP(vatAmount) + ' • Total Gross: ' + formatGBP(grossAmount) + vatSuffix(proj)
             };
             var varDocMessage = {
+              kind: 'financial', visibility: 'owner-client',
               id: 'm-' + Date.now(),
               sender: 'builder',
               senderName: leadName,

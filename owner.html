@@ -1414,7 +1414,7 @@
   </div>
 
 
-  <script src="./app-core.js?v=20261226x"></script>
+  <script src="./app-core.js?v=20261226y"></script>
   <script>
   (function () {
     'use strict';
@@ -3490,6 +3490,7 @@
                 };
                 proj.documents.unshift(invDocEntry);
                 var invDocMessage = {
+                  kind: 'financial', visibility: 'owner-client',
                   id: 'm-inv-' + Date.now() + '-' + idx,
                   sender: 'builder',
                   senderName: 'Chris (Owner)',
@@ -4104,6 +4105,7 @@
         financials: 'Net: ' + formatGBP(netAmount) + ' • ' + vatLabel(proj) + ': ' + formatGBP(vatAmount) + ' • Total Gross: ' + formatGBP(grossAmount) + vatSuffix(proj)
       };
       var signoffDocMessage = {
+        kind: 'financial', visibility: 'owner-client',
         id: 'm-' + Date.now(),
         sender: 'builder',
         senderName: 'Chris (Owner)',

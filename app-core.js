@@ -1629,11 +1629,13 @@
           });
           });
 
-          // No push registration in a test tab: the browser push
-          // subscription/token is shared, so saving it under a TEST
-          // account would steal the real account's phone alerts.
-          // In-app toasts/badges still work in every tab.
-          if (!AUTH_SLOT) registerServiceWorkerAndFcm(cfg);
+          // Register the service worker in every tab. Token fetch/save
+          // stays gated by notificationsEnabledOnDevice(), which is
+          // default-OFF in an isolated tab, so merely opening a tab
+          // never claims the shared device token for that account;
+          // only an explicit Alerts tap (which sets the preference
+          // on for that user) registers it.
+          registerServiceWorkerAndFcm(cfg);
         } catch (err) {
           console.error('Firebase init error:', err);
           firebaseState.configured = false;
@@ -1663,14 +1665,21 @@
         return 'oti_notif_pref_v1:' + uid;
       }
       function notificationsEnabledOnDevice() {
-        if (AUTH_SLOT) return false; // test tab: never claim the device push token
         try {
           var v = window.localStorage.getItem(notifPrefKey());
           if (v === null && firebaseState.user) {
             v = window.localStorage.getItem('oti_notif_pref_v1:anon');
           }
+          // Isolated (per-tab) sign-in: every desktop tab is a slot
+          // now, so defaulting ON here would let any tab claim the
+          // shared device token for whichever account it holds.
+          // Default OFF in a slot; an explicit Alerts tap stores
+          // 'on' for that user and the toggle then works normally.
+          // (Previously this returned false unconditionally in a
+          // slot and the toggle silently did nothing on desktop.)
+          if (AUTH_SLOT) return v === 'on';
           return v !== 'off';
-        } catch (e) { return true; }
+        } catch (e) { return !AUTH_SLOT; }
       }
       function setNotificationsEnabledOnDevice(on) {
         try {
@@ -1755,7 +1764,10 @@
       }
 
       function registerServiceWorkerAndFcm(cfg) {
-        if (AUTH_SLOT) return Promise.resolve(null); // test tab: no push token claim
+        // No slot early-return: the Alerts toggle in an isolated tab
+        // needs messaging/SW to register. Auto token fetch below is
+        // gated by notificationsEnabledOnDevice() (default off in a
+        // slot), so opening a tab alone claims nothing.
         if (firebaseState.pushInitPromise) return firebaseState.pushInitPromise;
         if (!('serviceWorker' in navigator)) {
           firebaseState.pushLastError = 'service workers not supported in this browser';
@@ -2058,7 +2070,9 @@
       }
 
       function togglePhoneNotifications() {
-        if (AUTH_SLOT) return; // never claim the shared device push token from an isolated tab
+        // Works in isolated tabs too: enabling is an explicit tap by
+        // the account signed into this tab, so registering the
+        // device token to that account is what was asked for.
         var status = notificationStatus();
         if (status === 'busy') status = 'off';
         if (status === 'on') { disablePhoneNotifications(); return; }

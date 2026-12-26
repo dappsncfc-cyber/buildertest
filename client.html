@@ -976,7 +976,7 @@
   </div>
 
 
-  <script src="./app-core.js?v=20261226z4"></script>
+  <script src="./app-core.js?v=20261226z5"></script>
   <script>
   (function () {
     'use strict';
@@ -1300,6 +1300,20 @@
       if (proj) updateClientTabBadges(proj);
       if (typeof renderClientQuotes === 'function') renderClientQuotes();
     });
+    // Scrolling the chat into view counts as reading it: re-check
+    // badges on scroll/resize, not only on snapshot renders, so the
+    // chat unread badge clears as soon as the thread is seen.
+    var clientBadgeRaf = null;
+    function scheduleClientBadgeCheck() {
+      if (clientBadgeRaf) return;
+      clientBadgeRaf = window.requestAnimationFrame(function () {
+        clientBadgeRaf = null;
+        var proj = getCurrentProject();
+        if (proj) updateClientTabBadges(proj);
+      });
+    }
+    window.addEventListener('scroll', scheduleClientBadgeCheck, { passive: true });
+    window.addEventListener('resize', scheduleClientBadgeCheck);
     function renderClientPortal() {
       renderClientProjectTiles();
       if (typeof subscribeClientQuotes === 'function') subscribeClientQuotes();

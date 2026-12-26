@@ -951,7 +951,7 @@
   </div>
 
 
-  <script src="./app-core.js?v=20261226c"></script>
+  <script src="./app-core.js?v=20261226d"></script>
   <script>
   (function () {
     'use strict';
@@ -1682,7 +1682,7 @@
         }
         var siteLead = getSiteLead(proj);
         var nowTime = getNowTime24();
-        proj.messages.push({
+        var chatMsg = {
           id: 'm-' + Date.now(),
           sender: senderRole,
           senderName: senderRole === 'client' ? proj.clientName : siteLead.name,
@@ -1693,8 +1693,9 @@
           attachmentType: attachment ? attachment.type : '',
           attachmentSize: attachment ? attachment.size : 0,
           time: nowTime
-        });
-        savePersistedState();
+        };
+        proj.messages.push(chatMsg);
+        OTI.appendProjectMessage(proj.id, chatMsg);
         renderClientChat(proj);
         var hasAssignedBuilder = (Array.isArray(proj.assignedBuilders) && proj.assignedBuilders.length > 0) || !!(proj.siteLeadName && String(proj.siteLeadName).trim());
         queueNotification(
@@ -1841,13 +1842,15 @@
               });
             }
 
-            proj.messages.push({
+            var signMsg = {
               id: 'm-' + Date.now(),
               sender: 'client',
               senderName: signerName,
               text: '✓ DIGITAL SIGN-OFF RECEIPT: Approved ' + variation.code + ' ("' + variation.title + '") for +' + formatGBP(variation.grossAmount) + vatSuffix(proj) + '.',
               time: timeStr
-            });
+            };
+            proj.messages.push(signMsg);
+            OTI.appendProjectMessage(proj.id, signMsg);
 
             document.getElementById('sign-modal').classList.add('hidden');
             savePersistedState();
@@ -1928,13 +1931,15 @@
           payItem.status = 'Sent';
           payItem.sentAt = 'Today, ' + bacsTime;
           if (!Array.isArray(projBacs.messages)) projBacs.messages = [];
-          projBacs.messages.push({
+          var bacsMsg = {
             id: 'm-' + Date.now(),
             sender: 'client',
             senderName: projBacs.clientName,
             text: 'BACS PAYMENT SENT (awaiting confirmation): ' + formatGBP(payItem.grossAmount || 0) + vatSuffix(projBacs) + ' for "' + payItem.stage + '".',
             time: bacsTime
-          });
+          };
+          projBacs.messages.push(bacsMsg);
+          OTI.appendProjectMessage(projBacs.id, bacsMsg);
           savePersistedState(projBacs.id);
           renderAll();
           queueNotification('payment', 'owner', 'Payment sent — awaiting confirmation — ' + projBacs.address, projBacs.clientName + ' reported ' + formatGBP(payItem.grossAmount || 0) + ' sent for ' + payItem.stage);

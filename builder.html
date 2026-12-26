@@ -614,7 +614,7 @@
   </div>
 
 
-  <script src="./app-core.js?v=20261226c"></script>
+  <script src="./app-core.js?v=20261226d"></script>
   <script>
   (function () {
     'use strict';
@@ -897,15 +897,16 @@
         return;
       }
       var siteLead = getSiteLead(proj);
-      proj.messages.push({
+      var builderMsg = {
         id: 'm-' + Date.now(),
         sender: 'builder',
         senderName: siteLead.name,
         text: text,
         imageUrl: imageUrl || '',
         time: getNowTime24()
-      });
-      savePersistedState();
+      };
+      proj.messages.push(builderMsg);
+      OTI.appendProjectMessage(proj.id, builderMsg);
       renderAll();
       queueNotification('chat', 'client', 'Message from ' + siteLead.name, text || 'Sent a photo');
       showToast('Reply sent to ' + proj.clientName, 'success');

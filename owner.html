@@ -909,7 +909,10 @@
               <p id="owner-chat-subtitle" class="text-xs text-slate-400 truncate">Select a project in the top bar to message client &amp; site team</p>
             </div>
           </div>
-          <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 shrink-0">Live</span>
+          <div class="flex items-center gap-2 shrink-0">
+            <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">Live</span>
+            <button type="button" id="owner-clear-chat-btn" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-red-500/15 text-red-300 border border-red-500/40 hover:bg-red-500/30 transition-colors">Clear chat</button>
+          </div>
         </div>
 
         <div id="owner-chat-feed" class="p-4 sm:p-5 space-y-3 max-h-[380px] overflow-y-auto bg-slate-50/70">
@@ -1384,7 +1387,7 @@
   </div>
 
 
-  <script src="./app-core.js?v=20261226c"></script>
+  <script src="./app-core.js?v=20261226d"></script>
   <script>
   (function () {
     'use strict';
@@ -1508,12 +1511,20 @@
       var sub = document.getElementById('owner-chat-subtitle');
       if (!feed) return;
       if (!proj) {
+        var clearBtn0 = document.getElementById('owner-clear-chat-btn');
+        if (clearBtn0) { clearBtn0.disabled = true; clearBtn0.textContent = 'Clear chat'; clearBtn0.classList.add('opacity-40'); }
         if (sub) sub.textContent = 'Create a project to start messaging';
         feed.innerHTML = '<p class="text-xs text-slate-500">No active project selected.</p>';
         return;
       }
       if (sub) sub.textContent = proj.address + ', ' + proj.postcode + ' • Client: ' + proj.clientName;
       var msgs = Array.isArray(proj.messages) ? proj.messages : [];
+      var clearBtn = document.getElementById('owner-clear-chat-btn');
+      if (clearBtn) {
+        clearBtn.disabled = !msgs.length;
+        clearBtn.textContent = msgs.length ? 'Clear chat (' + msgs.length + ')' : 'Clear chat';
+        clearBtn.classList.toggle('opacity-40', !msgs.length);
+      }
       if (!msgs.length) {
         feed.innerHTML = '<p class="text-xs text-slate-500">No messages on this project yet.</p>';
         return;
@@ -1543,15 +1554,16 @@
         return;
       }
       if (!Array.isArray(proj.messages)) proj.messages = [];
-      proj.messages.push({
+      var ownerMsg = {
         id: 'm-' + Date.now(),
         sender: 'builder',
         senderName: 'Chris (Owner)',
         text: text,
         imageUrl: imageUrl || '',
         time: getNowTime24()
-      });
-      savePersistedState(proj.id);
+      };
+      proj.messages.push(ownerMsg);
+      OTI.appendProjectMessage(proj.id, ownerMsg);
       renderOwnerChat(proj);
       queueNotification('chat', 'client', 'Message from Chris (Owner)', text || 'Sent a photo');
       showToast('Message sent to ' + proj.clientName, 'success');
@@ -3431,7 +3443,7 @@
             }
 
             delete projects[newId]._issuedDocEntries;
-            var createPromise = savePersistedState(newId, { includeDocuments: true });
+            var createPromise = savePersistedState(newId, { includeDocuments: true, includeMessages: true });
             appState.projectId = newId;
             refreshProjectSelector();
             renderOwnerConsole();
@@ -3948,6 +3960,34 @@
         });
       });
     }
+
+
+    document.getElementById('owner-clear-chat-btn').addEventListener('click', function () {
+      var proj = getCurrentProject();
+      if (!proj) { showToast('Select a project first', 'info'); return; }
+      var count = Array.isArray(proj.messages) ? proj.messages.length : 0;
+      if (!count) { showToast('No chat messages on this project', 'info'); return; }
+      var typed = window.prompt(
+        'Clear the chat for "' + proj.address + '"?\n\n' +
+        'This permanently deletes all ' + count + ' chat message(s) for everyone ' +
+        '(owner, client and builders) and cannot be undone. The project, quotes ' +
+        'and documents are not affected.\n\nTo confirm, type DELETE below:');
+      if (typed === null || typed.trim().toUpperCase() !== 'DELETE') return;
+      var btn = document.getElementById('owner-clear-chat-btn');
+      btn.disabled = true; btn.textContent = 'Clearing…';
+      OTI.clearProjectChat(proj.id).then(function (result) {
+        if (result && result.cleared) {
+          renderOwnerChat(proj);
+          showToast('Chat cleared: ' + result.deletedCount + ' message(s) deleted' +
+            (result.notificationsDeleted ? ', ' + result.notificationsDeleted + ' chat notification(s) removed' : '') +
+            '.' + (result.warning ? ' ' + result.warning : ''), 'success');
+        } else {
+          renderOwnerChat(proj);
+          var err = result && result.error;
+          showToast('Could not clear chat: ' + (err && err.message ? err.message : 'Unknown error'), 'info');
+        }
+      });
+    });
 
     document.getElementById('owner-chat-form').addEventListener('submit', function (e) {
       e.preventDefault();

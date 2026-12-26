@@ -829,6 +829,29 @@
   <!-- =====================================================================
        MODAL: BRANDED QUOTE VIEW, DIGITAL SIGNATURE & PRINT PDF
        ===================================================================== -->
+
+  <!-- MODAL: QUOTE CHAT (message about a quote before it becomes a project) -->
+  <div id="client-quote-chat-modal" class="fixed inset-0 z-50 hidden bg-slate-950/85 backdrop-blur-xs flex items-start justify-center p-2 sm:p-6 overflow-y-auto">
+    <div class="bg-white rounded-2xl max-w-2xl w-full shadow-2xl overflow-hidden my-4 border border-slate-200 flex flex-col h-[80vh] max-h-[720px]">
+      <div class="bg-slate-900 text-white px-5 py-3.5 flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <h4 id="client-quote-chat-title" class="font-bold text-sm truncate">Quote messages</h4>
+          <p class="text-[11px] text-emerald-300">Message Olive Tree Interiors about this quote</p>
+        </div>
+        <button type="button" data-action="close-quote-chat" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold shrink-0">Close</button>
+      </div>
+      <div id="client-quote-chat-feed" class="flex-1 p-4 overflow-y-auto space-y-3.5 bg-slate-50"></div>
+      <form id="client-quote-chat-form" class="p-3 bg-white border-t border-slate-200 flex items-center gap-2 min-w-0">
+        <label title="Attach a photo or PDF" class="cursor-pointer px-2.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold shrink-0">
+          + Attach
+          <input id="client-quote-chat-file" type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/heic,image/heif,application/pdf,.pdf" class="hidden" />
+        </label>
+        <input id="client-quote-chat-input" type="text" placeholder="Ask about this quote..." class="flex-1 min-w-0 w-full bg-slate-100 border border-slate-200 rounded-xl px-3 py-2 text-xs sm:text-sm focus:outline-none focus:bg-white focus:border-amber-500" />
+        <button type="submit" class="bg-amber-700 hover:bg-amber-800 text-white font-semibold px-3.5 py-2 rounded-xl text-xs sm:text-sm shrink-0">Send</button>
+      </form>
+    </div>
+  </div>
+
   <div id="client-quote-modal" class="fixed inset-0 z-50 hidden bg-slate-950/85 backdrop-blur-xs flex items-start justify-center p-2 sm:p-6 overflow-y-auto">
     <div id="client-quote-sheet" class="bg-white rounded-2xl max-w-4xl w-full shadow-2xl overflow-hidden my-4 border border-slate-200">
       <div class="no-print bg-slate-900 text-white px-5 py-3.5 flex flex-wrap items-center justify-between gap-2">
@@ -951,7 +974,7 @@
   </div>
 
 
-  <script src="./app-core.js?v=20261226f"></script>
+  <script src="./app-core.js?v=20261226g"></script>
   <script>
   (function () {
     'use strict';
@@ -1094,7 +1117,11 @@
         var ht = document.getElementById('hero-title');
         if (ht) ht.textContent = 'Welcome to Olive Tree Interiors';
         var hm = document.getElementById('hero-meta');
-        if (hm) hm.textContent = 'Review your quotations in the Quotes tab or contact Olive Tree Interiors for project updates.';
+        if (hm) hm.textContent = 'Review your quotations in the Quotes tab, or tap Message on a quote to ask Olive Tree Interiors about it.';
+        if (!renderClientPortal._quoteOnlyTabShown) {
+          renderClientPortal._quoteOnlyTabShown = true;
+          selectTab('quotes');
+        }
         return;
       }
       var profiles = OTI.getProfiles();
@@ -2032,6 +2059,10 @@
           });
           persistLocalClientQuotes();
           renderClientQuotes();
+          if (activeQuoteChatId && clientQuotes[activeQuoteChatId] &&
+              !document.getElementById('client-quote-chat-modal').classList.contains('hidden')) {
+            renderQuoteChat();
+          }
           if (activeClientQuoteId && !document.getElementById('client-quote-modal').classList.contains('hidden')) {
             openClientQuoteModal(activeClientQuoteId);
           }
@@ -2091,7 +2122,10 @@
         return String(b.updatedAt || '').localeCompare(String(a.updatedAt || ''));
       });
       var pendingQuotes = list.filter(function (q) { return !q.signatureImage && q.status !== 'Accepted'; }).length;
-      setTabBadge('badge-quotes', 'mob-badge-quotes', pendingQuotes ? pendingQuotes + ' Pending' : '');
+      var unreadQuoteMsgs = list.reduce(function (n, q) { return n + quoteChatUnread(q); }, 0);
+      setTabBadge('badge-quotes', 'mob-badge-quotes',
+        unreadQuoteMsgs ? unreadQuoteMsgs + ' New message' + (unreadQuoteMsgs === 1 ? '' : 's')
+          : (pendingQuotes ? pendingQuotes + ' Pending' : ''));
       if (sumBadgeEl) sumBadgeEl.textContent = list.length + (list.length === 1 ? ' Quote' : ' Quotes');
       if (!listEl) return;
 
@@ -2124,6 +2158,9 @@
               '<p class="text-base font-extrabold font-mono text-slate-900">' + formatGBP(q.grandTotal || 0) + ' <span class="text-xs font-normal text-slate-500">' + vatSuffix(normaliseVatRate(q.vatRate, 0)).trim() + '</span></p>' +
               '<button type="button" data-action="open-client-quote" data-quote-id="' + escapeHtml(q.id) + '" class="px-4 py-2 rounded-xl ' + (isSigned ? 'bg-slate-900 hover:bg-slate-800 text-amber-400' : 'bg-emerald-600 hover:bg-emerald-700 text-white') + ' text-xs font-bold transition-colors">' +
                 (isSigned ? '📄 View / Print Signed PDF' : '✍️ Review &amp; Digitally Sign') +
+              '</button>' +
+              '<button type="button" data-action="open-quote-chat" data-quote-id="' + escapeHtml(q.id) + '" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold transition-colors">' +
+                '💬 Message about this quote' + (quoteChatUnread(q) ? ' (' + quoteChatUnread(q) + ' new)' : '') +
               '</button>' +
             '</div>' +
           '</article>'
@@ -2221,13 +2258,133 @@
       }
     }
 
+
+    var activeQuoteChatId = '';
+    function quoteChatSeenKey(qid) {
+      var uid = (firebaseState.user && (firebaseState.user.uid || firebaseState.user.email)) || 'anon';
+      return 'oti_quote_chat_seen_v1:' + uid + ':' + qid;
+    }
+    function quoteChatUnread(q) {
+      if (!q) return 0;
+      var incoming = (Array.isArray(q.messages) ? q.messages : []).filter(function (m) { return m.sender !== 'client'; });
+      var seen = null;
+      try { seen = JSON.parse(window.localStorage.getItem(quoteChatSeenKey(q.id)) || 'null'); } catch (e) {}
+      if (!seen) {
+        // First sight: seed as seen so old threads don't badge as new.
+        try { window.localStorage.setItem(quoteChatSeenKey(q.id), JSON.stringify(incoming.map(function (m) { return String(m.id); }))); } catch (e) {}
+        return 0;
+      }
+      var seenSet = {};
+      seen.forEach(function (id) { seenSet[id] = true; });
+      return incoming.filter(function (m) { return !seenSet[String(m.id)]; }).length;
+    }
+    function markQuoteChatSeen(q) {
+      if (!q) return;
+      var ids = (Array.isArray(q.messages) ? q.messages : []).map(function (m) { return String(m.id); });
+      try { window.localStorage.setItem(quoteChatSeenKey(q.id), JSON.stringify(ids)); } catch (e) {}
+    }
+    function renderQuoteChat() {
+      var q = clientQuotes[activeQuoteChatId];
+      var feed = document.getElementById('client-quote-chat-feed');
+      var title = document.getElementById('client-quote-chat-title');
+      if (!q || !feed) return;
+      if (title) title.textContent = (q.ref || q.id) + ' — ' + (q.title || 'Quotation');
+      var msgs = Array.isArray(q.messages) ? q.messages : [];
+      feed.innerHTML = msgs.length ? msgs.map(function (m) {
+        var isClient = m.sender === 'client';
+        return '<div class="flex flex-col ' + (isClient ? 'items-end' : 'items-start') + '">' +
+          '<span class="text-[11px] text-slate-400 mb-1 px-1">' + escapeHtml(m.senderName || '') + ' • ' + escapeHtml(m.time || '') + '</span>' +
+          '<div class="max-w-[85%] rounded-2xl px-3.5 py-2.5 text-xs sm:text-sm leading-relaxed shadow-xs break-words overflow-hidden ' +
+            (isClient ? 'bg-slate-900 text-white rounded-br-sm' : 'bg-white text-slate-800 border border-slate-200 rounded-bl-sm') + '">' +
+            escapeHtml(m.text || '') + OTI.chatAttachmentHtml(m) + '</div></div>';
+      }).join('') : '<p class="text-xs text-slate-500">No messages yet — ask us anything about this quote.</p>';
+      feed.scrollTop = feed.scrollHeight;
+      markQuoteChatSeen(q);
+    }
+    function openQuoteChat(qid) {
+      if (!clientQuotes[qid]) return;
+      activeQuoteChatId = qid;
+      var modal = document.getElementById('client-quote-chat-modal');
+      modal.classList.remove('hidden');
+      modal.style.display = 'flex';
+      renderQuoteChat();
+      renderClientQuotes();
+    }
+    function closeQuoteChat() {
+      var modal = document.getElementById('client-quote-chat-modal');
+      modal.classList.add('hidden');
+      modal.style.display = '';
+      activeQuoteChatId = '';
+      renderClientQuotes();
+    }
+    function sendQuoteChatMessage(text, imageUrl, attachment) {
+      var q = clientQuotes[activeQuoteChatId];
+      if (!q) { showToast('Open a quote first', 'info'); return; }
+      if (!Array.isArray(q.messages)) q.messages = [];
+      var msg = {
+        id: 'm-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7),
+        sender: 'client',
+        senderName: q.clientName || 'Client',
+        text: text,
+        imageUrl: imageUrl || '',
+        attachmentUrl: attachment ? attachment.url : '',
+        attachmentName: attachment ? attachment.name : '',
+        attachmentType: attachment ? attachment.type : '',
+        attachmentSize: attachment ? attachment.size : 0,
+        time: getNowTime24()
+      };
+      q.messages.push(msg);
+      OTI.appendQuoteMessage(q.id, msg).then(function (res) {
+        if (!res.savedToFirestore) showToast('Message could not be saved — check connection and try again.', 'error');
+      });
+      renderQuoteChat();
+      queueNotification('quote-chat', 'owner',
+        (q.clientName || 'Client') + ' — quote ' + (q.ref || q.id), text, null,
+        { quoteId: q.id, quoteName: [q.ref, q.address].filter(Boolean).join(' — ') });
+    }
+
     loadLocalClientQuotes();
+
+
+    document.getElementById('client-quote-chat-form').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var input = document.getElementById('client-quote-chat-input');
+      var text = input.value.trim();
+      if (!text) return;
+      input.value = '';
+      sendQuoteChatMessage(text, '');
+    });
+    document.getElementById('client-quote-chat-file').addEventListener('change', function (e) {
+      var file = e.target.files[0];
+      e.target.value = '';
+      if (!file || !activeQuoteChatId) return;
+      var check = OTI.validateChatAttachment(file);
+      if (!check.ok) { showToast(check.error, 'error'); return; }
+      var qid = activeQuoteChatId;
+      if (check.kind === 'pdf') {
+        showToast('Uploading PDF...', 'info');
+        OTI.uploadFileToFirebase(file, 'chat', file.name || 'document.pdf', 'quote-' + qid).then(function (res) {
+          if (!res.url) { showToast('PDF upload failed — please try again.', 'error'); return; }
+          sendQuoteChatMessage('Shared a PDF:', '', { url: res.url, name: file.name, type: 'pdf', size: file.size });
+        });
+        return;
+      }
+      compressImageFile(file, 720, 0.65, function (dataUrl) {
+        OTI.uploadFileToFirebase(dataUrl, 'chat', file.name || 'quote_photo.jpg', 'quote-' + qid).then(function (res) {
+          sendQuoteChatMessage('Shared an image:', res.url || dataUrl);
+        });
+      });
+    });
 
     document.addEventListener('click', function (e) {
       var trig = e.target.closest('[data-action]');
       if (!trig) return;
       var act = trig.dataset.action;
-      if (act === 'open-client-quote') {
+      if (act === 'open-quote-chat') {
+        openQuoteChat(trig.dataset.quoteId);
+      } else if (act === 'close-quote-chat') {
+        closeQuoteChat();
+      } else if (act === 'open-client-quote') {
         openClientQuoteModal(trig.dataset.quoteId);
       } else if (act === 'close-client-quote-modal') {
         var cqm = document.getElementById('client-quote-modal');

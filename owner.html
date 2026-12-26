@@ -1283,6 +1283,32 @@
   <!-- =====================================================================
        MODAL: PROFESSIONAL BRANDED QUOTE PREVIEW & PRINT
        ===================================================================== -->
+
+  <!-- MODAL: QUOTE CHAT (owner side, before conversion) -->
+  <div id="owner-quote-chat-modal" class="fixed inset-0 z-50 hidden bg-slate-950/85 backdrop-blur-xs flex items-start justify-center p-2 sm:p-6 overflow-y-auto">
+    <div class="bg-white rounded-2xl max-w-2xl w-full shadow-2xl overflow-hidden my-4 border border-slate-200 flex flex-col h-[80vh] max-h-[720px]">
+      <div class="bg-slate-900 text-white px-5 py-3.5 flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <h4 id="owner-quote-chat-title" class="font-bold text-sm truncate">Quote messages</h4>
+          <p id="owner-quote-chat-subtitle" class="text-[11px] text-slate-400 truncate"></p>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <button type="button" id="owner-clear-quote-chat-btn" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-red-500/15 text-red-300 border border-red-500/40 hover:bg-red-500/30">Clear chat</button>
+          <button type="button" data-action="close-owner-quote-chat" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold">Close</button>
+        </div>
+      </div>
+      <div id="owner-quote-chat-feed" class="flex-1 p-4 overflow-y-auto space-y-3.5 bg-slate-50"></div>
+      <form id="owner-quote-chat-form" class="p-3 bg-white border-t border-slate-200 flex items-center gap-2 min-w-0">
+        <label title="Attach a photo or PDF" class="cursor-pointer px-2.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold shrink-0">
+          + Attach
+          <input id="owner-quote-chat-file" type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/heic,image/heif,application/pdf,.pdf" class="hidden" />
+        </label>
+        <input id="owner-quote-chat-input" type="text" placeholder="Reply about this quote..." class="flex-1 min-w-0 w-full bg-slate-100 border border-slate-200 rounded-xl px-3 py-2 text-xs sm:text-sm focus:outline-none focus:bg-white focus:border-amber-500" />
+        <button type="submit" class="bg-amber-700 hover:bg-amber-800 text-white font-semibold px-3.5 py-2 rounded-xl text-xs sm:text-sm shrink-0">Send</button>
+      </form>
+    </div>
+  </div>
+
   <div id="branded-quote-modal" class="fixed inset-0 z-50 hidden bg-slate-950/85 backdrop-blur-xs flex items-start justify-center p-2 sm:p-6 overflow-y-auto">
     <div id="branded-quote-sheet" class="bg-white rounded-2xl max-w-4xl w-full shadow-2xl overflow-hidden my-4 border border-slate-200">
       <div class="no-print bg-slate-900 text-white px-5 py-3.5 flex flex-wrap items-center justify-between gap-2">
@@ -1387,7 +1413,7 @@
   </div>
 
 
-  <script src="./app-core.js?v=20261226f"></script>
+  <script src="./app-core.js?v=20261226g"></script>
   <script>
   (function () {
     'use strict';
@@ -4105,6 +4131,10 @@
         ownerQuotes = updated;
         persistLocalQuotes();
         renderQuotesList();
+        if (activeOwnerQuoteChatId && ownerQuotes[activeOwnerQuoteChatId] &&
+            !document.getElementById('owner-quote-chat-modal').classList.contains('hidden')) {
+          renderOwnerQuoteChat();
+        }
         var editIdEl = document.getElementById('quote-edit-id');
         var refInputEl = document.getElementById('quote-ref');
         if (editIdEl && !editIdEl.value.trim() && refInputEl && (!refInputEl.value.trim() || isQuoteRefTaken(refInputEl.value, ''))) {
@@ -4530,6 +4560,98 @@
       document.getElementById('owner-quote-builder-section').scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
 
+
+    var activeOwnerQuoteChatId = '';
+    function ownerQuoteChatSeenKey(qid) {
+      var uid = (firebaseState.user && (firebaseState.user.uid || firebaseState.user.email)) || 'anon';
+      return 'oti_owner_quote_chat_seen_v1:' + uid + ':' + qid;
+    }
+    function ownerQuoteChatUnread(q) {
+      if (!q) return 0;
+      var incoming = (Array.isArray(q.messages) ? q.messages : []).filter(function (m) { return m.sender === 'client'; });
+      var seen = null;
+      try { seen = JSON.parse(window.localStorage.getItem(ownerQuoteChatSeenKey(q.id)) || 'null'); } catch (e) {}
+      if (!seen) {
+        try { window.localStorage.setItem(ownerQuoteChatSeenKey(q.id), JSON.stringify(incoming.map(function (m) { return String(m.id); }))); } catch (e) {}
+        return 0;
+      }
+      var seenSet = {};
+      seen.forEach(function (id) { seenSet[id] = true; });
+      return incoming.filter(function (m) { return !seenSet[String(m.id)]; }).length;
+    }
+    function markOwnerQuoteChatSeen(q) {
+      if (!q) return;
+      var ids = (Array.isArray(q.messages) ? q.messages : []).map(function (m) { return String(m.id); });
+      try { window.localStorage.setItem(ownerQuoteChatSeenKey(q.id), JSON.stringify(ids)); } catch (e) {}
+    }
+    function renderOwnerQuoteChat() {
+      var q = ownerQuotes[activeOwnerQuoteChatId];
+      var feed = document.getElementById('owner-quote-chat-feed');
+      if (!q || !feed) return;
+      document.getElementById('owner-quote-chat-title').textContent =
+        (q.ref || q.id) + ' — ' + (q.title || 'Quotation');
+      document.getElementById('owner-quote-chat-subtitle').textContent =
+        (q.clientName || '') + (q.address ? ' • ' + q.address : '');
+      var msgs = Array.isArray(q.messages) ? q.messages : [];
+      var clearBtn = document.getElementById('owner-clear-quote-chat-btn');
+      if (clearBtn) {
+        clearBtn.disabled = !msgs.length;
+        clearBtn.textContent = msgs.length ? 'Clear chat (' + msgs.length + ')' : 'Clear chat';
+        clearBtn.classList.toggle('opacity-40', !msgs.length);
+      }
+      feed.innerHTML = msgs.length ? msgs.map(function (m) {
+        var isOwner = m.sender !== 'client';
+        return '<div class="flex flex-col ' + (isOwner ? 'items-end' : 'items-start') + '">' +
+          '<span class="text-[11px] text-slate-400 mb-1 px-1">' + escapeHtml(m.senderName || '') + ' • ' + escapeHtml(m.time || '') + '</span>' +
+          '<div class="max-w-[85%] rounded-2xl px-3.5 py-2.5 text-xs sm:text-sm leading-relaxed shadow-xs break-words overflow-hidden ' +
+            (isOwner ? 'bg-amber-700 text-white rounded-br-sm' : 'bg-white text-slate-800 border border-slate-200 rounded-bl-sm') + '">' +
+            escapeHtml(m.text || '') + OTI.chatAttachmentHtml(m) + '</div></div>';
+      }).join('') : '<p class="text-xs text-slate-500">No messages on this quote yet.</p>';
+      feed.scrollTop = feed.scrollHeight;
+      markOwnerQuoteChatSeen(q);
+    }
+    function openOwnerQuoteChat(qid) {
+      if (!ownerQuotes[qid]) return;
+      activeOwnerQuoteChatId = qid;
+      var modal = document.getElementById('owner-quote-chat-modal');
+      modal.classList.remove('hidden');
+      modal.style.display = 'flex';
+      renderOwnerQuoteChat();
+      renderQuotesList();
+    }
+    function closeOwnerQuoteChat() {
+      var modal = document.getElementById('owner-quote-chat-modal');
+      modal.classList.add('hidden');
+      modal.style.display = '';
+      activeOwnerQuoteChatId = '';
+      renderQuotesList();
+    }
+    function sendOwnerQuoteChatMessage(text, imageUrl, attachment) {
+      var q = ownerQuotes[activeOwnerQuoteChatId];
+      if (!q) { showToast('Open a quote first', 'info'); return; }
+      if (!Array.isArray(q.messages)) q.messages = [];
+      var msg = {
+        id: 'm-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7),
+        sender: 'owner',
+        senderName: 'Chris (Owner)',
+        text: text,
+        imageUrl: imageUrl || '',
+        attachmentUrl: attachment ? attachment.url : '',
+        attachmentName: attachment ? attachment.name : '',
+        attachmentType: attachment ? attachment.type : '',
+        attachmentSize: attachment ? attachment.size : 0,
+        time: getNowTime24()
+      };
+      q.messages.push(msg);
+      OTI.appendQuoteMessage(q.id, msg).then(function (res) {
+        if (!res.savedToFirestore) showToast('Message could not be saved — check connection and try again.', 'error');
+      });
+      renderOwnerQuoteChat();
+      queueNotification('quote-chat', 'client',
+        'Message from Chris (Owner) — quote ' + (q.ref || q.id), text, null,
+        { quoteId: q.id, quoteName: [q.ref, q.address].filter(Boolean).join(' — ') });
+    }
+
     function renderQuotesList() {
       var listEl = document.getElementById('owner-quotes-list');
       var archListEl = document.getElementById('owner-archived-quotes-list');
@@ -4540,7 +4662,9 @@
       var archKeys = allKeys.filter(function (qid) { return !!(ownerQuotes[qid] && ownerQuotes[qid].archived); });
       var tabBtnQuotes = document.getElementById('owner-tab-btn-quotes');
       if (tabBtnQuotes) {
-        tabBtnQuotes.textContent = '📋 Quotes & Estimates' + (keys.length ? ' (' + keys.length + ')' : '');
+        var unreadQuoteMsgs = keys.reduce(function (n, qid) { return n + ownerQuoteChatUnread(ownerQuotes[qid]); }, 0);
+        tabBtnQuotes.textContent = '📋 Quotes & Estimates' + (keys.length ? ' (' + keys.length + ')' : '') +
+          (unreadQuoteMsgs ? ' • 💬 ' + unreadQuoteMsgs + ' new' : '');
       }
       updateArchiveTabBadge();
 
@@ -4576,6 +4700,7 @@
                   '<button type="button" data-action="convert-saved-quote-to-job" data-quote-id="' + escapeHtml(qid) + '" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold whitespace-nowrap">' + (q.convertedProjectId ? '✓ Re-Convert' : 'Convert to Job') + '</button>' +
                   '<button type="button" data-action="toggle-archive-quote" data-quote-id="' + escapeHtml(qid) + '" class="px-2.5 py-1 rounded-lg border border-amber-300 bg-amber-50 hover:bg-amber-100 text-[11px] font-semibold text-amber-800 whitespace-nowrap">Archive</button>'
               ) +
+              '<button type="button" data-action="open-owner-quote-chat" data-quote-id="' + escapeHtml(qid) + '" class="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-amber-400 text-[11px] font-semibold whitespace-nowrap">💬 Message' + (ownerQuoteChatUnread(q) ? ' (' + ownerQuoteChatUnread(q) + ' new)' : '') + '</button>' +
               '<button type="button" data-action="delete-quote" data-quote-id="' + escapeHtml(qid) + '" class="sm:ml-auto px-2.5 py-1 rounded-lg border border-rose-200 hover:bg-rose-50 text-[11px] font-semibold text-rose-700 whitespace-nowrap">Delete</button>' +
             '</div>' +
           '</div>'
@@ -4822,6 +4947,13 @@
         var payload = JSON.parse(JSON.stringify(quoteObj));
         delete payload._localOnly;
         delete payload._fromEnquiry;
+        // Quote chat is written transactionally only (appendQuoteMessage
+        // / clearQuoteChat); a whole-quote save must not resurrect a
+        // cleared thread or drop a just-sent message.
+        delete payload.messages;
+        delete payload.chatClearedAt;
+        delete payload.chatClearedBy;
+        delete payload.chatClearedCount;
         if (JSON.stringify(payload).length > 950000) {
           quoteObj._localOnly = true;
           persistLocalQuotes();
@@ -4911,7 +5043,9 @@
       persistLocalQuotes();
       renderQuotesList();
       if (firebaseState.db && firebaseState.configured) {
-        firebaseState.db.collection('quotes').doc(quoteObj.id).set(JSON.parse(JSON.stringify(quoteObj)), { merge: true }).catch(function () {});
+        var convertPayload = JSON.parse(JSON.stringify(quoteObj));
+        delete convertPayload.messages;
+        firebaseState.db.collection('quotes').doc(quoteObj.id).set(convertPayload, { merge: true }).catch(function () {});
       }
 
       // Close modal if open and switch to Projects & Team tab
@@ -5091,6 +5225,10 @@
           quotePhotoDrafts.splice(pIdx, 1);
           renderQuotePhotos();
         }
+      } else if (act === 'open-owner-quote-chat') {
+        openOwnerQuoteChat(trig.dataset.quoteId);
+      } else if (act === 'close-owner-quote-chat') {
+        closeOwnerQuoteChat();
       } else if (act === 'edit-quote') {
         switchOwnerTab('quotes');
         loadQuoteIntoForm(trig.dataset.quoteId);
@@ -5184,6 +5322,60 @@
           showToast((archQ.archived ? 'Archived' : 'Restored') + ' quote ' + (archQ.ref || archQid), 'info');
         }
       }
+    });
+
+
+    document.getElementById('owner-quote-chat-form').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var input = document.getElementById('owner-quote-chat-input');
+      var text = input.value.trim();
+      if (!text) return;
+      input.value = '';
+      sendOwnerQuoteChatMessage(text, '');
+    });
+    document.getElementById('owner-quote-chat-file').addEventListener('change', function (e) {
+      var file = e.target.files[0];
+      e.target.value = '';
+      if (!file || !activeOwnerQuoteChatId) return;
+      var check = OTI.validateChatAttachment(file);
+      if (!check.ok) { showToast(check.error, 'error'); return; }
+      var qid = activeOwnerQuoteChatId;
+      if (check.kind === 'pdf') {
+        showToast('Uploading PDF...', 'info');
+        OTI.uploadFileToFirebase(file, 'chat', file.name || 'document.pdf', 'quote-' + qid).then(function (res) {
+          if (!res.url) { showToast('PDF upload failed — please try again.', 'error'); return; }
+          sendOwnerQuoteChatMessage('Shared a PDF:', '', { url: res.url, name: file.name, type: 'pdf', size: file.size });
+        });
+        return;
+      }
+      compressImageFile(file, 720, 0.65, function (dataUrl) {
+        OTI.uploadFileToFirebase(dataUrl, 'chat', file.name || 'quote_photo.jpg', 'quote-' + qid).then(function (res) {
+          sendOwnerQuoteChatMessage('Shared an image:', res.url || dataUrl);
+        });
+      });
+    });
+    document.getElementById('owner-clear-quote-chat-btn').addEventListener('click', function () {
+      var q = ownerQuotes[activeOwnerQuoteChatId];
+      if (!q) return;
+      var count = Array.isArray(q.messages) ? q.messages.length : 0;
+      if (!count) { showToast('No chat messages on this quote', 'info'); return; }
+      var typed = window.prompt(
+        'Clear the chat for quote "' + (q.ref || q.id) + '"?\n\n' +
+        'This permanently deletes all ' + count + ' chat message(s) for everyone ' +
+        'and cannot be undone. The quote itself is not affected.\n\nTo confirm, type DELETE below:');
+      if (typed === null || typed.trim().toUpperCase() !== 'DELETE') return;
+      OTI.clearQuoteChat(q.id).then(function (result) {
+        if (result && result.cleared) {
+          q.messages = [];
+          renderOwnerQuoteChat();
+          renderQuotesList();
+          showToast('Quote chat cleared: ' + result.deletedCount + ' message(s) deleted' +
+            (result.warning ? '. ' + result.warning : ''), 'success');
+        } else {
+          var err = result && result.error;
+          showToast('Could not clear chat: ' + (err && err.message ? err.message : 'Unknown error'), 'info');
+        }
+      });
     });
 
     window.onOtiRoleGuard = applyOwnerGuard;

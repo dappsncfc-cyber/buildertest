@@ -1536,10 +1536,14 @@
                 var data = payload.data || {};
                 var title = notif.title || data.title || 'Olive Tree Interiors Update';
                 var body = notif.body || data.body || 'New update in your build portal.';
+                var dlRole = firebaseState.userRole || appState.role || 'client';
                 if (document.visibilityState === 'visible') {
-                  showToast(title + ': ' + body, 'info');
+                  showToast(title + ': ' + body, 'info', 8000, function () {
+                    goToNotification(dlRole, data.type, data.projectId, data.quoteId);
+                  });
                 } else {
-                  showLocalDeviceNotification(title, body);
+                  showLocalDeviceNotification(title, body,
+                    data.url || notificationDeepLink(dlRole, data.type, data.projectId, data.quoteId));
                 }
               });
             }
@@ -1697,7 +1701,7 @@
         });
       }
 
-      function showLocalDeviceNotification(title, body) {
+      function showLocalDeviceNotification(title, body, url) {
         if (!notificationsEnabledOnDevice() || typeof Notification === 'undefined' || Notification.permission !== 'granted') {
           return Promise.resolve(false);
         }
@@ -1710,7 +1714,8 @@
             icon: './icon-192.png',
             badge: './icon-192.png',
             tag: 'whb-portal-alert',
-            renotify: true
+            renotify: true,
+            data: { url: url || './client.html' }
           }).then(function () { return true; }).catch(function (err) {
             firebaseState.pushLastError = 'showNotification failed: ' + ((err && (err.code || err.message)) || err);
             return false;
@@ -1883,6 +1888,93 @@
         } catch (e) {}
       }
 
+
+      // ---- Notification deep links -------------------------------------
+      // Every notification carries type+projectId/quoteId; clicking it
+      // (push, device notification or in-app toast) must land on the
+      // relevant tab/thread, not just the portal home page.
+      var DEEP_LINK_VIEWS = {
+        chat: 'chat', 'quote-chat': 'quote-chat', document: 'documents',
+        photo: 'photos', payment: 'payments', invoice: 'payments',
+        variation: 'variations', quote: 'quotes', diary: 'photos',
+        progress: 'photos', team: 'chat', update: 'photos'
+      };
+      function deepLinkView(type, quoteId) {
+        if (quoteId && type !== 'quote') return 'quote-chat';
+        return DEEP_LINK_VIEWS[type] || 'photos';
+      }
+      function notificationDeepLink(role, type, projectId, quoteId) {
+        var page = role === 'owner' ? 'owner.html' : (role === 'builder' ? 'builder.html' : 'client.html');
+        var q = ['open=' + encodeURIComponent(deepLinkView(type, quoteId))];
+        if (projectId) q.push('project=' + encodeURIComponent(projectId));
+        if (quoteId) q.push('quote=' + encodeURIComponent(quoteId));
+        q.push('type=' + encodeURIComponent(type || 'update'));
+        return page + '?' + q.join('&');
+      }
+      var pendingDeepLink = null;
+      var deepLinkTimer = null;
+      function parseDeepLink(search) {
+        try {
+          var p = new URLSearchParams(search || window.location.search);
+          if (!p.get('open') && !p.get('project') && !p.get('quote')) return null;
+          return { open: p.get('open') || '', project: p.get('project') || '',
+                   quote: p.get('quote') || '', type: p.get('type') || '' };
+        } catch (e) { return null; }
+      }
+      // Portals register window.onOtiDeepLink(dl) -> true when handled
+      // (data loaded, tab/thread opened). Retry until handled so a cold
+      // start / sign-in / slow Firestore load still lands correctly.
+      // Seen-marking stays with the portal open functions, which only
+      // mark when the thread/tab is actually visible.
+      function applyDeepLink(dl) {
+        if (!dl) return;
+        pendingDeepLink = dl;
+        var tries = 0;
+        if (deepLinkTimer) clearInterval(deepLinkTimer);
+        var attempt = function () {
+          tries += 1;
+          var done = false;
+          try { done = typeof window.onOtiDeepLink === 'function' && window.onOtiDeepLink(pendingDeepLink); } catch (e) {}
+          if (done || tries > 60) {
+            clearInterval(deepLinkTimer); deepLinkTimer = null;
+            if (done) {
+              pendingDeepLink = null;
+              try { history.replaceState(null, '', window.location.pathname); } catch (e) {}
+            }
+          }
+        };
+        attempt();
+        if (pendingDeepLink) deepLinkTimer = setInterval(attempt, 500);
+      }
+      function goToNotification(role, type, projectId, quoteId) {
+        var url = notificationDeepLink(role, type, projectId, quoteId);
+        var page = url.split('?')[0];
+        if (window.location.pathname.endsWith('/' + page) || window.location.pathname.endsWith(page)) {
+          applyDeepLink(parseDeepLink('?' + url.split('?')[1]));
+        } else {
+          window.location.href = url;
+        }
+      }
+      if (typeof window !== 'undefined') {
+        window.addEventListener('pageshow', function () {
+          var dl = parseDeepLink();
+          if (dl) applyDeepLink(dl);
+          else if (pendingDeepLink) applyDeepLink(pendingDeepLink);
+        });
+        document.addEventListener('visibilitychange', function () {
+          if (document.visibilityState === 'visible' && pendingDeepLink) applyDeepLink(pendingDeepLink);
+        });
+        if (navigator.serviceWorker) {
+          navigator.serviceWorker.addEventListener('message', function (e) {
+            if (e.data && e.data.type === 'OTI_DEEP_LINK' && e.data.url) {
+              var u = new URL(e.data.url, window.location.href);
+              if (u.pathname === window.location.pathname) applyDeepLink(parseDeepLink(u.search));
+              else window.location.href = e.data.url;
+            }
+          });
+        }
+      }
+
       function queueNotification(type, targetRole, title, body, projectOverride, opts) {
         if (!firebaseState.db || !firebaseState.configured) return Promise.resolve(false);
         var proj = projectOverride || getCurrentProject();
@@ -1944,8 +2036,11 @@
                 try { ownQuotes = JSON.parse(window.localStorage.getItem('oti_quotes_v1') || '{}') || {}; } catch (e) {}
                 if (!ownQuotes[n.quoteId]) return;
               }
-              showToast(n.title + ': ' + n.body, 'info');
-              showLocalDeviceNotification(n.title, n.body);
+              showToast(n.title + ': ' + n.body, 'info', 8000, function () {
+                goToNotification(currentRole, n.type, n.projectId, n.quoteId);
+              });
+              showLocalDeviceNotification(n.title, n.body,
+                notificationDeepLink(currentRole, n.type, n.projectId, n.quoteId));
             });
           }, function (err) {
             console.warn('Notifications listener error:', err);
@@ -2559,14 +2654,15 @@
           .replace(/'/g, '&#39;');
       }
 
-      function showToast(message, variant, durationMs) {
+      function showToast(message, variant, durationMs, onClick) {
         var container = document.getElementById('toast-container');
         if (!container) return;
         var toast = document.createElement('div');
         var borderClass = variant === 'success' ? 'border-emerald-500/60' : 'border-amber-500/60';
         var dotClass = variant === 'success' ? 'bg-emerald-400' : 'bg-amber-400';
         toast.className = 'pointer-events-auto bg-slate-900 text-white border ' + borderClass + ' px-4 py-3 rounded-xl shadow-lg text-xs sm:text-sm font-medium flex items-center gap-2.5 transition-opacity duration-200';
-        toast.innerHTML = '<span class="w-2 h-2 rounded-full ' + dotClass + ' shrink-0"></span><span>' + escapeHtml(message) + '</span>';
+        toast.innerHTML = '<span class="w-2 h-2 rounded-full ' + dotClass + ' shrink-0"></span><span>' + escapeHtml(message) + (onClick ? ' <u>Tap to view</u>' : '') + '</span>';
+        if (onClick) { toast.style.cursor = 'pointer'; toast.addEventListener('click', function () { if (toast.parentNode) toast.parentNode.removeChild(toast); onClick(); }); }
         container.appendChild(toast);
         setTimeout(function () {
           toast.style.opacity = '0';
@@ -3113,6 +3209,10 @@
     saveBankDetails: saveBankDetails,
     attachImageFallbacks: attachImageFallbacks,
     queueNotification: queueNotification,
+    notificationDeepLink: notificationDeepLink,
+    goToNotification: goToNotification,
+    applyDeepLink: applyDeepLink,
+    parseDeepLink: parseDeepLink,
     renderAll: renderAll,
     updateAuthUI: updateAuthUI,
     setDemoSession: setDemoSession,

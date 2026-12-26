@@ -974,7 +974,7 @@
   </div>
 
 
-  <script src="./app-core.js?v=20261226l"></script>
+  <script src="./app-core.js?v=20261226m"></script>
   <script>
   (function () {
     'use strict';
@@ -2500,6 +2500,32 @@
       }
     });
 
+
+    // Notification deep link: open the relevant tab / quote thread.
+    // Return false until the project/quote data has loaded so app-core
+    // retries; seen-marking happens in selectTab/openQuoteChat only
+    // when actually visible.
+    window.onOtiDeepLink = function (dl) {
+      if (dl.quote && (dl.open === 'quote-chat' || dl.open === 'quotes')) {
+        if (!clientQuotes[dl.quote]) return false;
+        selectTab('quotes');
+        if (dl.open === 'quote-chat') openQuoteChat(dl.quote);
+        return true;
+      }
+      if (dl.project) {
+        if (!OTI.getProjects()[dl.project]) return false;
+        appState.projectId = dl.project;
+        OTI.refreshProjectSelector();
+      }
+      var tab = ['photos','documents','variations','payments','quotes','chat'].includes(dl.open) ? dl.open : 'photos';
+      OTI.renderAll();
+      selectTab(tab);
+      if (tab === 'chat') {
+        var feed = document.getElementById('client-chat-feed');
+        if (feed) feed.scrollTop = feed.scrollHeight;
+      }
+      return true;
+    };
     window.onOtiRoleGuard = applyClientGuard;
     window.onOtiRender = renderClientPortal;
     window.addEventListener('storage', function (e) {

@@ -1,5 +1,5 @@
 /* eslint-disable no-undef */
-// SW version: 2026-12-26k — bump on change so phones pick it up promptly.
+// SW version: 2026-12-26m — bump on change so phones pick it up promptly.
 self.addEventListener('install', function () { self.skipWaiting(); });
 self.addEventListener('activate', function (event) { event.waitUntil(self.clients.claim()); });
 
@@ -35,7 +35,9 @@ function showPortalNotification(data, notif) {
     renotify: true,
     data: {
       url: data.url || './client.html',
-      projectId: data.projectId || ''
+      projectId: data.projectId || '',
+      quoteId: data.quoteId || '',
+      type: data.type || ''
     }
   };
   return self.registration.showNotification(title, options).catch(function (err) {
@@ -116,17 +118,29 @@ self.addEventListener('notificationclick', function (event) {
   targetUrl = new URL(targetUrl, self.registration.scope).href;
   event.waitUntil(
     clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (clientList) {
+      // Prefer an already-open portal window: focus it and hand it the
+      // deep link so it opens the right tab/thread without a reload.
+      var targetPath = new URL(targetUrl).pathname;
+      var samePage = null, anyPage = null;
       for (var i = 0; i < clientList.length; i++) {
-        var client = clientList[i];
-        if ('focus' in client) {
-          if ('navigate' in client) {
-            return client.navigate(targetUrl).then(function (c) {
-              return (c || client).focus();
-            }).catch(function () { return client.focus(); });
-          }
-          return client.focus();
-        }
+        var c = clientList[i];
+        if (!('focus' in c)) continue;
+        if (!anyPage) anyPage = c;
+        try { if (new URL(c.url).pathname === targetPath) { samePage = c; break; } } catch (e) {}
       }
+      if (samePage) {
+        return samePage.focus().then(function (c) {
+          (c || samePage).postMessage({ type: 'OTI_DEEP_LINK', url: targetUrl });
+        }).catch(function () {
+          samePage.postMessage({ type: 'OTI_DEEP_LINK', url: targetUrl });
+        });
+      }
+      if (anyPage && 'navigate' in anyPage) {
+        return anyPage.navigate(targetUrl).then(function (c) {
+          return (c || anyPage).focus();
+        }).catch(function () { return anyPage.focus(); });
+      }
+      if (anyPage) return anyPage.focus();
       if (clients.openWindow) {
         return clients.openWindow(targetUrl);
       }

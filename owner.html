@@ -1414,7 +1414,7 @@
   </div>
 
 
-  <script src="./app-core.js?v=20261226l"></script>
+  <script src="./app-core.js?v=20261226m"></script>
   <script>
   (function () {
     'use strict';
@@ -5448,6 +5448,30 @@
       });
     });
 
+
+    window.onOtiDeepLink = function (dl) {
+      if (dl.quote && (dl.open === 'quote-chat' || dl.open === 'quotes')) {
+        switchOwnerTab('quotes');
+        if (!ownerQuotes[dl.quote]) return false;
+        if (dl.open === 'quote-chat') openOwnerQuoteChat(dl.quote);
+        return true;
+      }
+      if (dl.project) {
+        if (!OTI.getProjects()[dl.project]) return false;
+        appState.projectId = dl.project;
+        OTI.refreshProjectSelector();
+      }
+      switchOwnerTab('console');
+      OTI.renderAll();
+      // Scroll to the relevant console section.
+      var anchor = { chat: 'owner-chat-section', documents: 'owner-docs-section',
+                     payments: 'owner-payments-section', photos: 'owner-photos-section',
+                     variations: 'owner-signoff-section' }[dl.open];
+      var el = anchor && document.getElementById(anchor);
+      if (!el) el = document.querySelector('[id*="' + dl.open + '"]');
+      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      return true;
+    };
     window.onOtiRoleGuard = applyOwnerGuard;
     window.onOtiRender = renderOwnerHeader;
     window.onOtiOwnerRender = function () {

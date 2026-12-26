@@ -860,7 +860,10 @@
             var p = projects[k];
             var assigned = p && Array.isArray(p.assignedBuilders) ? p.assignedBuilders : [];
             var assignedUids = p && Array.isArray(p.assignedBuilderUids) ? p.assignedBuilderUids : [];
-            return assignedUids.indexOf(bUid) !== -1 || matchedBuilderIds.some(function (bid) { return assigned.indexOf(bid) !== -1; });
+            var assignedEmails = p && Array.isArray(p.assignedBuilderEmails) ? p.assignedBuilderEmails : [];
+            return assignedUids.indexOf(bUid) !== -1 ||
+              (bEmailLower && assignedEmails.indexOf(bEmailLower) !== -1) ||
+              matchedBuilderIds.some(function (bid) { return assigned.indexOf(bid) !== -1; });
           });
         }
         return activeKeys;
@@ -1060,15 +1063,19 @@
 
         var queries = [];
         if (role === 'builder') {
-          var builderIds = {};
-          if (firebaseState.profileId) builderIds[firebaseState.profileId] = true;
-          (profiles.builders || []).forEach(function (b) {
-            if ((b.email && b.email.toLowerCase() === email) || (b.authUid && firebaseState.user && b.authUid === firebaseState.user.uid)) builderIds[b.id] = true;
-          });
-          Object.keys(builderIds).forEach(function (bid) {
-            queries.push(col.where('assignedBuilders', 'array-contains', bid));
-          });
+          // Rules are not filters: a where('assignedBuilders',
+          // 'array-contains', profileId) query is DENIED outright,
+          // because the rules engine cannot prove the query value
+          // equals users/{uid}.profileId (it lives in another doc).
+          // That denied listener is why assigned builders saw no
+          // jobs. Query only on fields the rules can prove from the
+          // auth token itself: uid and email. Owner assignment +
+          // owner-load backfill keep both arrays populated from
+          // assignedBuilders (see syncBuilderAssignments in
+          // owner.html), so existing assignments appear without
+          // anyone re-saving the project.
           if (firebaseState.user) queries.push(col.where('assignedBuilderUids', 'array-contains', firebaseState.user.uid));
+          if (email) queries.push(col.where('assignedBuilderEmails', 'array-contains', email));
         } else {
           // Client: projects linked by email, plus any project ids
           // linked on the user account document OR the directory

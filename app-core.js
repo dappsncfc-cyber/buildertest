@@ -132,7 +132,7 @@
               var fresh = newAuthSlot();
               try { window.sessionStorage.setItem(AUTH_SLOT_KEY, fresh); } catch (err) {}
               var url = new URL(window.location.href);
-              url.searchParams.set('as', fresh);
+              url.searchParams.delete('as');
               window.location.replace(url.toString());
             }
           };
@@ -140,9 +140,9 @@
         } catch (e) {}
       })();
       function withAuthSlot(url) {
-        if (!AUTH_SLOT || !url) return url;
-        if (/[?&]as=/.test(url)) return url;
-        return url + (url.indexOf('?') === -1 ? '?' : '&') + 'as=' + encodeURIComponent(AUTH_SLOT);
+        // Slot is kept in sessionStorage only; URLs stay exactly as
+        // they were before per-tab isolation (no ?as= in the bar).
+        return url;
       }
       function portalUrl(page) { return withAuthSlot('./' + page); }
       // Apply the right persistence for this tab's auth instance.
@@ -172,14 +172,13 @@
         } catch (e) {}
       }
       function rewritePortalLinks() {
-        if (!AUTH_SLOT) return;
-        var links = document.querySelectorAll('a[href]');
-        for (var i = 0; i < links.length; i++) {
-          var href = links[i].getAttribute('href') || '';
-          if (/^\.\/(owner|builder|client|login|index)\.html($|\?)/.test(href)) {
-            links[i].setAttribute('href', withAuthSlot(href));
+        try {
+          var url = new URL(window.location.href);
+          if (url.searchParams.has('as')) {
+            url.searchParams.delete('as');
+            window.history.replaceState(null, '', url.pathname + url.search + url.hash);
           }
-        }
+        } catch (e) {}
       }
 
       function getDefaultProfiles() {
@@ -2059,10 +2058,7 @@
       }
 
       function togglePhoneNotifications() {
-        if (AUTH_SLOT) {
-          showToast('Phone alerts are disabled in this isolated test tab (?as=' + AUTH_SLOT + ') so it cannot steal the real account\'s push token. In-app alerts still show here; use a normal tab (no ?as=) for phone alerts.', 'info', 10000);
-          return;
-        }
+        if (AUTH_SLOT) return; // never claim the shared device push token from an isolated tab
         var status = notificationStatus();
         if (status === 'busy') status = 'off';
         if (status === 'on') { disablePhoneNotifications(); return; }

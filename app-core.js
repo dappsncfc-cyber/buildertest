@@ -56,21 +56,36 @@
       };
 
 
-      // ---- Per-tab multi-account test mode (?as=<slot>) ----------------
-      // Default (no ?as=): one shared Firebase app, LOCAL persistence —
-      // refresh / new tab / browser restart stays signed in as before.
-      // With ?as=owner / ?as=test-builder / ?as=test-client (any slug):
-      // this TAB gets its own named Firebase app with SESSION
-      // persistence, so signing in here never signs any other tab in
-      // (or out), and several accounts can be open side by side for
-      // testing. The slot is remembered in sessionStorage, so refresh
-      // and in-tab navigation keep the same isolated account; closing
-      // the tab ends that test session. ?as=default exits test mode.
+      // ---- Per-tab auth isolation (automatic) ------------------------
+      // PR #149 only isolated tabs opened with ?as=<slot>; a normal tab
+      // still used the shared default Firebase app with LOCAL
+      // persistence, so signing in/out in one normal tab changed every
+      // other normal tab (Dan, 26 Dec). Now EVERY desktop browser tab
+      // gets its own slot automatically: its own named Firebase app
+      // with SESSION persistence (sessionStorage, per-tab by spec).
+      // Refresh / in-tab navigation keeps that tab's account via the
+      // slot in sessionStorage; a new tab starts signed out and can
+      // sign in as a different account; closing the tab ends it.
+      // Exceptions, both explicit:
+      //  - Installed PWA / home-screen app (standalone): shared LOCAL
+      //    persistence, so phones stay signed in between opens.
+      //  - ?as=default: shared LOCAL persistence on desktop too
+      //    (remembered for this tab until ?as=<slot> is used).
+      // ?as=owner / ?as=test-builder etc. still work as named slots.
       var AUTH_SLOT_KEY = 'oti_auth_slot_v1';
       function sanitiseAuthSlot(raw) {
         var slot = String(raw || '').trim().toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40);
         if (!slot || slot === 'default' || slot === 'off' || slot === 'none') return '';
         return slot;
+      }
+      function isStandaloneApp() {
+        try {
+          return (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) ||
+            window.navigator.standalone === true;
+        } catch (e) { return false; }
+      }
+      function newAuthSlot() {
+        return 'tab-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
       }
       function resolveAuthSlot() {
         var fromUrl = null;
@@ -78,15 +93,52 @@
         if (fromUrl !== null) {
           var slot = sanitiseAuthSlot(fromUrl);
           try {
-            if (slot) window.sessionStorage.setItem(AUTH_SLOT_KEY, slot);
-            else window.sessionStorage.removeItem(AUTH_SLOT_KEY);
+            // Remember explicit default too, otherwise the auto-slot
+            // below would immediately re-isolate this tab.
+            window.sessionStorage.setItem(AUTH_SLOT_KEY, slot || 'default');
           } catch (e) {}
           return slot;
         }
-        try { return sanitiseAuthSlot(window.sessionStorage.getItem(AUTH_SLOT_KEY)); } catch (e) { return ''; }
+        var stored = null;
+        try { stored = window.sessionStorage.getItem(AUTH_SLOT_KEY); } catch (e) {}
+        if (stored === 'default') return '';
+        var existing = sanitiseAuthSlot(stored);
+        if (existing) return existing;
+        if (isStandaloneApp()) return '';
+        var auto = newAuthSlot();
+        try { window.sessionStorage.setItem(AUTH_SLOT_KEY, auto); } catch (e) {}
+        return auto;
       }
       var AUTH_SLOT = resolveAuthSlot();
       firebaseState.authSlot = AUTH_SLOT;
+      // Duplicated tabs clone sessionStorage, so a duplicate would
+      // inherit this slot (and its signed-in account) and the two
+      // tabs would mirror each other. Detect a second live tab on
+      // the same slot via BroadcastChannel and move the younger tab
+      // to a fresh slot (signed out) instead. Refresh is unaffected:
+      // the old instance is gone, so nobody answers.
+      (function guardDuplicateTab() {
+        if (!AUTH_SLOT || typeof BroadcastChannel === 'undefined') return;
+        try {
+          var instance = Math.random().toString(36).slice(2) + Date.now().toString(36);
+          var born = Date.now();
+          var channel = new BroadcastChannel('oti-tab-presence-v1');
+          channel.onmessage = function (e) {
+            var d = e.data || {};
+            if (d.slot !== AUTH_SLOT || d.instance === instance) return;
+            if (d.type === 'hello') {
+              channel.postMessage({ type: 'occupied', slot: AUTH_SLOT, instance: instance, born: born, to: d.instance });
+            } else if (d.type === 'occupied' && d.to === instance && d.born <= born) {
+              var fresh = newAuthSlot();
+              try { window.sessionStorage.setItem(AUTH_SLOT_KEY, fresh); } catch (err) {}
+              var url = new URL(window.location.href);
+              url.searchParams.set('as', fresh);
+              window.location.replace(url.toString());
+            }
+          };
+          channel.postMessage({ type: 'hello', slot: AUTH_SLOT, instance: instance, born: born });
+        } catch (e) {}
+      })();
       function withAuthSlot(url) {
         if (!AUTH_SLOT || !url) return url;
         if (/[?&]as=/.test(url)) return url;

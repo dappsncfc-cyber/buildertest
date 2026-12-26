@@ -573,7 +573,7 @@
           <input id="signup-password" name="password" type="password" autocomplete="new-password" minlength="6" required placeholder="Choose a password" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:border-amber-600"  readonly onfocus="this.removeAttribute('readonly')" />
         </div>
         <label class="flex items-center gap-2 text-xs text-slate-700 cursor-pointer select-none">
-          <input id="signup-remember" type="checkbox" class="rounded border-slate-300 text-amber-700 focus:ring-amber-500" />
+          <input id="signup-remember" type="checkbox" checked class="rounded border-slate-300 text-amber-700 focus:ring-amber-500" />
           <span>Keep me signed in on this device</span>
         </label>
 
@@ -607,7 +607,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-storage-compat.js"></script>
-  <script src="./app-core.js?v=20261226r"></script>
+  <script src="./app-core.js?v=20261226s"></script>
   <script>
     (function () {
       var firebaseState = OTI.firebaseState;
@@ -844,7 +844,7 @@
           window.sessionStorage.setItem('oti_active_tab_session_v1', '1');
         } catch (e) {}
         if (firebaseState.auth && typeof firebaseState.auth.setPersistence === 'function' && window.firebase && window.firebase.auth && window.firebase.auth.Auth && window.firebase.auth.Auth.Persistence) {
-          var mode = remember ? window.firebase.auth.Auth.Persistence.LOCAL : window.firebase.auth.Auth.Persistence.SESSION;
+          var mode = window.firebase.auth.Auth.Persistence.LOCAL; // always stay signed in on refresh
           return firebaseState.auth.setPersistence(mode).catch(function () {});
         }
         return Promise.resolve();

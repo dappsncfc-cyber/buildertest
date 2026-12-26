@@ -615,7 +615,7 @@
   </div>
 
 
-  <script src="./app-core.js?v=20261226q"></script>
+  <script src="./app-core.js?v=20261226r"></script>
   <script>
   (function () {
     'use strict';
@@ -1252,7 +1252,7 @@
 
     window.onOtiDeepLink = function (dl) {
       if (dl.project) {
-        if (!OTI.getProjects()[dl.project]) return false;
+        if (OTI.getVisibleProjectKeys().indexOf(dl.project) === -1) return false;
         appState.projectId = dl.project;
         OTI.refreshProjectSelector();
       }

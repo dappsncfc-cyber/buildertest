@@ -615,7 +615,7 @@
   </div>
 
 
-  <script src="./app-core.js?v=20261226l"></script>
+  <script src="./app-core.js?v=20261226m"></script>
   <script>
   (function () {
     'use strict';
@@ -1245,6 +1245,19 @@
       });
     }
 
+
+    window.onOtiDeepLink = function (dl) {
+      if (dl.project) {
+        if (!OTI.getProjects()[dl.project]) return false;
+        appState.projectId = dl.project;
+        OTI.refreshProjectSelector();
+      }
+      OTI.renderAll();
+      var anchor = dl.open === 'chat' ? 'builder-chat-feed' : null;
+      var el = anchor && document.getElementById(anchor);
+      if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); el.scrollTop = el.scrollHeight; }
+      return true;
+    };
     window.onOtiRoleGuard = applyBuilderGuard;
     window.onOtiRender = renderBuilderConsole;
     OTI.initSharedUI();

@@ -12,6 +12,23 @@ admin.initializeApp();
 const PORTAL_BASE_URL = 'https://dappsncfc-cyber.github.io/buildertest/';
 const ROLE_PAGES = { client: 'client.html', builder: 'builder.html', owner: 'owner.html' };
 const OWNER_EMAIL = 'enquiries@otinteriors.co.uk';
+// Notification deep links: clicking push/email lands on the relevant
+// tab/thread in the recipient's own portal, not the home page.
+const DEEP_LINK_VIEWS = {
+  chat: 'chat', 'quote-chat': 'quote-chat', document: 'documents',
+  photo: 'photos', payment: 'payments', invoice: 'payments',
+  variation: 'variations', quote: 'quotes', diary: 'photos',
+  progress: 'photos', team: 'chat', update: 'photos'
+};
+function deepLinkUrl(role, type, projectId, quoteId) {
+  const page = ROLE_PAGES[role] || 'index.html';
+  const view = (quoteId && type !== 'quote') ? 'quote-chat' : (DEEP_LINK_VIEWS[type] || 'photos');
+  const q = ['open=' + encodeURIComponent(view)];
+  if (projectId) q.push('project=' + encodeURIComponent(projectId));
+  if (quoteId) q.push('quote=' + encodeURIComponent(quoteId));
+  q.push('type=' + encodeURIComponent(type || 'update'));
+  return PORTAL_BASE_URL + page + '?' + q.join('&');
+}
 
 // Generic labels only. Dan's rule: the email tells the recipient there
 // is an update and to log in to view it — it must NOT carry the actual
@@ -67,14 +84,14 @@ async function queueUpdateEmails(db, event, data, project, quote) {
     (quote && quote.clientEmail) || (project && project.clientEmail) || ''
   ).trim().toLowerCase();
 
-  const recipients = new Map(); // email -> portal page
+  const recipients = new Map(); // email -> portal role
   const clientOriginated = senderRole === 'client'
     || (clientEmail && senderEmail === clientEmail);
   if (clientOriginated || data.targetRole === 'owner') {
-    recipients.set(OWNER_EMAIL, ROLE_PAGES.owner);
+    recipients.set(OWNER_EMAIL, 'owner');
   }
   if (!clientOriginated && data.targetRole !== 'owner' && validEmail(clientEmail)) {
-    recipients.set(clientEmail, ROLE_PAGES.client);
+    recipients.set(clientEmail, 'client');
   }
   // Never email the sender about their own action.
   if (senderEmail) recipients.delete(senderEmail);
@@ -94,7 +111,7 @@ async function queueUpdateEmails(db, event, data, project, quote) {
   const isChat = type === 'chat' || type === 'quote-chat';
   let queued = 0;
 
-  for (const [email, page] of recipients.entries()) {
+  for (const [email, role] of recipients.entries()) {
     if (optedOut.has(email)) continue;
     if (isChat) {
       const since = Date.now() - 15 * 60 * 1000;
@@ -105,7 +122,7 @@ async function queueUpdateEmails(db, event, data, project, quote) {
         .limit(1).get().catch(() => null);
       if (recent && !recent.empty) continue; // throttled
     }
-    const loginUrl = PORTAL_BASE_URL + page;
+    const loginUrl = deepLinkUrl(role, type, data.projectId || '', data.quoteId || '');
     const subject = 'You have an update — Olive Tree Interiors portal';
     const text = [
       'Hello,',
@@ -299,8 +316,7 @@ exports.sendPortalPushNotification = onDocumentCreated('notifications/{notificat
   const cleanupPromises = [];
 
   for (const [role, entries] of tokensByRole.entries()) {
-    const page = ROLE_PAGES[role] || 'index.html';
-    const url = PORTAL_BASE_URL + page;
+    const url = deepLinkUrl(role, data.type || 'update', projectId, quoteId);
     // Notification + data payload (not data-only): Android may defer
     // data-only web pushes when the app is closed, and iOS installed
     // PWAs only reliably surface a real notification payload. The SW
@@ -331,7 +347,7 @@ exports.sendPortalPushNotification = onDocumentCreated('notifications/{notificat
           badge: PORTAL_BASE_URL + 'icon-192.png',
           tag,
           renotify: true,
-          data: { url: String(url), projectId: String(projectId), quoteId: String(quoteId) }
+          data: { url: String(url), projectId: String(projectId), quoteId: String(quoteId), type: String(data.type || 'update') }
         },
         fcmOptions: { link: url }
       },

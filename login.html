@@ -104,6 +104,17 @@
         </button>
       </form>
 
+      <div class="text-[11px] text-slate-500 leading-relaxed border-t border-slate-200 pt-3">
+        <p class="font-semibold text-slate-600">Testing several accounts at once?</p>
+        <p>Open each in its own tab — they stay signed in independently:</p>
+        <p class="mt-1 flex flex-wrap gap-x-3 gap-y-1">
+          <a class="text-amber-700 font-semibold hover:underline" target="_blank" rel="noopener" href="./login.html?as=owner">Owner tab</a>
+          <a class="text-amber-700 font-semibold hover:underline" target="_blank" rel="noopener" href="./login.html?as=test-builder">TEST builder tab</a>
+          <a class="text-amber-700 font-semibold hover:underline" target="_blank" rel="noopener" href="./login.html?as=test-client">TEST client tab</a>
+        </p>
+        <p class="mt-1">Any name works, e.g. <span class="font-mono">?as=test1</span>. Refresh keeps that tab's account; closing the tab ends it. No <span class="font-mono">?as=</span> = normal sign-in that stays signed in on this device.</p>
+      </div>
+
       <div id="login-google-wrap" class="space-y-3">
         <div class="relative flex items-center">
           <div class="flex-grow border-t border-slate-200"></div>
@@ -153,7 +164,7 @@
     <div>&copy; 2026 Olive Tree Interiors</div>
   </footer>
 
-  <script src="./app-core.js?v=20261226s"></script>
+  <script src="./app-core.js?v=20261226u"></script>
   <script>
   (function () {
     'use strict';
@@ -177,11 +188,9 @@
         }
         window.sessionStorage.setItem('oti_active_tab_session_v1', '1');
       } catch (e) {}
-      if (firebaseState.auth && typeof firebaseState.auth.setPersistence === 'function' && window.firebase && window.firebase.auth && window.firebase.auth.Auth && window.firebase.auth.Auth.Persistence) {
-        var mode = window.firebase.auth.Auth.Persistence.LOCAL; // always stay signed in on refresh
-        return firebaseState.auth.setPersistence(mode).catch(function () {});
-      }
-      return Promise.resolve();
+      // Default: LOCAL (stay signed in). ?as= test tab: SESSION on
+      // its own isolated auth instance — never leak into other tabs.
+      return OTI.applyAuthPersistence();
     }
 
     function routeByRole(role) {
@@ -189,13 +198,13 @@
       var statusEl = document.getElementById('login-status-text');
       if (role === 'owner') {
         if (statusEl) statusEl.textContent = 'Opening Owner Console...';
-        window.location.href = './owner.html';
+        window.location.href = OTI.portalUrl('owner.html');
       } else if (role === 'builder') {
         if (statusEl) statusEl.textContent = 'Opening Builder Portal...';
-        window.location.href = './builder.html';
+        window.location.href = OTI.portalUrl('builder.html');
       } else {
         if (statusEl) statusEl.textContent = 'Opening Client Project Portal...';
-        window.location.href = './client.html';
+        window.location.href = OTI.portalUrl('client.html');
       }
     }
 
@@ -251,6 +260,12 @@
       });
     });
 
+    if (OTI.authSlot) {
+      var slotStatus = document.getElementById('login-status-text');
+      if (slotStatus) slotStatus.textContent = 'Isolated test tab: ' + OTI.authSlot + ' — this tab only, other tabs keep their own sign-in';
+      var rememberLabel = rememberChk && rememberChk.parentElement;
+      if (rememberLabel) rememberLabel.classList.add('hidden');
+    }
     window.onOtiRoleGuard = routeByRole;
     OTI.initSharedUI();
     if (firebaseState.auth && typeof firebaseState.auth.getRedirectResult === 'function') {

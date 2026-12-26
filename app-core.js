@@ -49,10 +49,91 @@
         unsubscribeNotifications: null,
         unsubscribeProfiles: null,
         sessionStartedAt: Date.now(),
+        authSlot: '',
         authSeq: 0,
         docRole: null,
         projectBaselines: {}
       };
+
+
+      // ---- Per-tab multi-account test mode (?as=<slot>) ----------------
+      // Default (no ?as=): one shared Firebase app, LOCAL persistence —
+      // refresh / new tab / browser restart stays signed in as before.
+      // With ?as=owner / ?as=test-builder / ?as=test-client (any slug):
+      // this TAB gets its own named Firebase app with SESSION
+      // persistence, so signing in here never signs any other tab in
+      // (or out), and several accounts can be open side by side for
+      // testing. The slot is remembered in sessionStorage, so refresh
+      // and in-tab navigation keep the same isolated account; closing
+      // the tab ends that test session. ?as=default exits test mode.
+      var AUTH_SLOT_KEY = 'oti_auth_slot_v1';
+      function sanitiseAuthSlot(raw) {
+        var slot = String(raw || '').trim().toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40);
+        if (!slot || slot === 'default' || slot === 'off' || slot === 'none') return '';
+        return slot;
+      }
+      function resolveAuthSlot() {
+        var fromUrl = null;
+        try { fromUrl = new URLSearchParams(window.location.search).get('as'); } catch (e) {}
+        if (fromUrl !== null) {
+          var slot = sanitiseAuthSlot(fromUrl);
+          try {
+            if (slot) window.sessionStorage.setItem(AUTH_SLOT_KEY, slot);
+            else window.sessionStorage.removeItem(AUTH_SLOT_KEY);
+          } catch (e) {}
+          return slot;
+        }
+        try { return sanitiseAuthSlot(window.sessionStorage.getItem(AUTH_SLOT_KEY)); } catch (e) { return ''; }
+      }
+      var AUTH_SLOT = resolveAuthSlot();
+      firebaseState.authSlot = AUTH_SLOT;
+      function withAuthSlot(url) {
+        if (!AUTH_SLOT || !url) return url;
+        if (/[?&]as=/.test(url)) return url;
+        return url + (url.indexOf('?') === -1 ? '?' : '&') + 'as=' + encodeURIComponent(AUTH_SLOT);
+      }
+      function portalUrl(page) { return withAuthSlot('./' + page); }
+      // Apply the right persistence for this tab's auth instance.
+      // Login/signup pages must use this instead of forcing LOCAL,
+      // which would leak a test-tab sign-in into other tabs.
+      function applyAuthPersistence() {
+        if (!firebaseState.auth || typeof firebaseState.auth.setPersistence !== 'function' ||
+            !window.firebase || !window.firebase.auth || !window.firebase.auth.Auth ||
+            !window.firebase.auth.Auth.Persistence) return Promise.resolve();
+        var P = window.firebase.auth.Auth.Persistence;
+        return firebaseState.auth.setPersistence(AUTH_SLOT ? P.SESSION : P.LOCAL).catch(function () {});
+      }
+      // Cache storage scoped to the tab slot: the shared quotes cache
+      // in localStorage let an owner tab's quotes bleed into a client
+      // test tab (and vice versa) before Firestore answered.
+      function scopedCacheGet(key) {
+        try {
+          return AUTH_SLOT
+            ? window.sessionStorage.getItem(key + ':' + AUTH_SLOT)
+            : window.localStorage.getItem(key);
+        } catch (e) { return null; }
+      }
+      function scopedCacheSet(key, value) {
+        try {
+          if (AUTH_SLOT) window.sessionStorage.setItem(key + ':' + AUTH_SLOT, value);
+          else window.localStorage.setItem(key, value);
+        } catch (e) {}
+      }
+      function rewritePortalLinks() {
+        if (!AUTH_SLOT) return;
+        var links = document.querySelectorAll('a[href]');
+        for (var i = 0; i < links.length; i++) {
+          var href = links[i].getAttribute('href') || '';
+          if (/^\.\/(owner|builder|client|login|index)\.html($|\?)/.test(href)) {
+            links[i].setAttribute('href', withAuthSlot(href));
+          }
+        }
+        try {
+          if (document.title.indexOf('[' + AUTH_SLOT + ']') === -1) {
+            document.title = '[' + AUTH_SLOT + '] ' + document.title;
+          }
+        } catch (e) {}
+      }
 
       function getDefaultProfiles() {
         return {
@@ -842,6 +923,7 @@
             '<span class="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-medium bg-slate-900 border border-slate-700 text-slate-200">' +
               '<span class="px-1.5 py-0.5 rounded-md text-[10px] font-bold uppercase border ' + roleColor + '">' + roleBadge + '</span>' +
               '<span class="max-w-[130px] truncate">' + escapeHtml(displayLabel) + '</span>' +
+              (AUTH_SLOT ? '<span class="px-1.5 py-0.5 rounded-md text-[10px] font-bold uppercase border bg-violet-500/20 text-violet-300 border-violet-500/40" title="Isolated test tab (?as=' + escapeHtml(AUTH_SLOT) + ') — other tabs keep their own sign-in">Tab: ' + escapeHtml(AUTH_SLOT) + '</span>' : '') +
             '</span>' +
             '<button type="button" data-action="sign-out" class="px-3 py-2 rounded-xl text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-white border border-slate-700 transition-colors shrink-0">Sign Out</button>';
         } else {
@@ -1002,13 +1084,24 @@
 
         var secondaryApp = null;
         try {
-          var existing = window.firebase.apps.find(function (a) { return a.name === 'secondaryAdminApp'; });
-          secondaryApp = existing || window.firebase.initializeApp(cfg, 'secondaryAdminApp');
+          var secondaryName = 'secondaryAdminApp' + (AUTH_SLOT ? '-' + AUTH_SLOT : '');
+          var existing = window.firebase.apps.find(function (a) { return a.name === secondaryName; });
+          secondaryApp = existing || window.firebase.initializeApp(cfg, secondaryName);
         } catch (err) {
           return Promise.resolve({ created: false, reason: err.message });
         }
 
-        return secondaryApp.auth().createUserWithEmailAndPassword(email, password).then(function (cred) {
+        // NONE persistence: creating a user must never sign this or
+        // any other tab in as the new account.
+        var secondaryReady = Promise.resolve();
+        try {
+          if (window.firebase.auth && window.firebase.auth.Auth && window.firebase.auth.Auth.Persistence) {
+            secondaryReady = secondaryApp.auth().setPersistence(window.firebase.auth.Auth.Persistence.NONE).catch(function () {});
+          }
+        } catch (err) {}
+        return secondaryReady.then(function () {
+          return secondaryApp.auth().createUserWithEmailAndPassword(email, password);
+        }).then(function (cred) {
           var newUid = cred.user.uid;
           return cred.user.updateProfile({ displayName: displayName }).catch(function () {}).then(function () {
             return firebaseState.db.collection('users').doc(newUid).set({
@@ -1410,12 +1503,15 @@
         }
 
         try {
-          if (!window.firebase.apps.length) {
-            window.firebase.initializeApp(cfg);
+          var appName = AUTH_SLOT ? ('oti-tab-' + AUTH_SLOT) : '[DEFAULT]';
+          var app = window.firebase.apps.find(function (a) { return a.name === appName; });
+          if (!app) {
+            app = AUTH_SLOT ? window.firebase.initializeApp(cfg, appName) : window.firebase.initializeApp(cfg);
           }
-          firebaseState.auth = window.firebase.auth();
-          firebaseState.db = window.firebase.firestore();
-          firebaseState.storage = typeof window.firebase.storage === 'function' ? window.firebase.storage() : null;
+          firebaseState.app = app;
+          firebaseState.auth = app.auth();
+          firebaseState.db = app.firestore();
+          firebaseState.storage = typeof app.storage === 'function' ? app.storage() : null;
           firebaseState.configured = true;
 
           // Persist sign-in on the device (LOCAL) and only start
@@ -1424,12 +1520,11 @@
           // a new tab/browser restart was auto-signed-out unless a
           // keep-signed-in flag + tab flag both survived — builders
           // reopening the app landed signed out / Sign In to Sync.
-          var persistenceReady = Promise.resolve();
-          if (firebaseState.auth && typeof firebaseState.auth.setPersistence === 'function' && window.firebase.auth && window.firebase.auth.Auth && window.firebase.auth.Auth.Persistence) {
-            persistenceReady = firebaseState.auth.setPersistence(
-              window.firebase.auth.Auth.Persistence.LOCAL
-            ).catch(function () {});
-          }
+          // Default tab: LOCAL (stay signed in on refresh/restart).
+          // ?as= test tab: SESSION on its own named app (refresh keeps
+          // this tab's account, other tabs are untouched, closing the
+          // tab ends it).
+          var persistenceReady = applyAuthPersistence();
 
           persistenceReady.then(function () {
           firebaseState.auth.onAuthStateChanged(function (user) {
@@ -1489,7 +1584,11 @@
           });
           });
 
-          registerServiceWorkerAndFcm(cfg);
+          // No push registration in a test tab: the browser push
+          // subscription/token is shared, so saving it under a TEST
+          // account would steal the real account's phone alerts.
+          // In-app toasts/badges still work in every tab.
+          if (!AUTH_SLOT) registerServiceWorkerAndFcm(cfg);
         } catch (err) {
           console.error('Firebase init error:', err);
           firebaseState.configured = false;
@@ -1519,6 +1618,7 @@
         return 'oti_notif_pref_v1:' + uid;
       }
       function notificationsEnabledOnDevice() {
+        if (AUTH_SLOT) return false; // test tab: never claim the device push token
         try {
           var v = window.localStorage.getItem(notifPrefKey());
           if (v === null && firebaseState.user) {
@@ -1610,6 +1710,7 @@
       }
 
       function registerServiceWorkerAndFcm(cfg) {
+        if (AUTH_SLOT) return Promise.resolve(null); // test tab: no push token claim
         if (firebaseState.pushInitPromise) return firebaseState.pushInitPromise;
         if (!('serviceWorker' in navigator)) {
           firebaseState.pushLastError = 'service workers not supported in this browser';
@@ -1657,7 +1758,7 @@
               return reg;
             }
             if (!firebaseState.messaging) {
-              firebaseState.messaging = window.firebase.messaging();
+              firebaseState.messaging = (firebaseState.app && typeof firebaseState.app.messaging === 'function') ? firebaseState.app.messaging() : window.firebase.messaging();
               firebaseState.messaging.onMessage(function (payload) {
                 var notif = payload.notification || {};
                 var data = payload.data || {};
@@ -1842,7 +1943,7 @@
             badge: './icon-192.png',
             tag: 'whb-portal-alert',
             renotify: true,
-            data: { url: url || './client.html' }
+            data: { url: withAuthSlot(url || './client.html') }
           }).then(function () { return true; }).catch(function (err) {
             firebaseState.pushLastError = 'showNotification failed: ' + ((err && (err.code || err.message)) || err);
             return false;
@@ -1912,6 +2013,10 @@
       }
 
       function togglePhoneNotifications() {
+        if (AUTH_SLOT) {
+          showToast('Phone alerts are disabled in this isolated test tab (?as=' + AUTH_SLOT + ') so it cannot steal the real account\'s push token. In-app alerts still show here; use a normal tab (no ?as=) for phone alerts.', 'info', 10000);
+          return;
+        }
         var status = notificationStatus();
         if (status === 'busy') status = 'off';
         if (status === 'on') { disablePhoneNotifications(); return; }
@@ -2036,7 +2141,7 @@
         if (projectId) q.push('project=' + encodeURIComponent(projectId));
         if (quoteId) q.push('quote=' + encodeURIComponent(quoteId));
         q.push('type=' + encodeURIComponent(type || 'update'));
-        return page + '?' + q.join('&');
+        return withAuthSlot(page + '?' + q.join('&'));
       }
       var pendingDeepLink = null;
       var deepLinkTimer = null;
@@ -2066,7 +2171,7 @@
             clearInterval(deepLinkTimer); deepLinkTimer = null;
             if (done) {
               pendingDeepLink = null;
-              try { history.replaceState(null, '', window.location.pathname); } catch (e) {}
+              try { history.replaceState(null, '', withAuthSlot(window.location.pathname)); } catch (e) {}
             }
           }
         };
@@ -2168,7 +2273,7 @@
               // only populated by their own-quote queries).
               if (n.quoteId && currentRole !== 'owner') {
                 var ownQuotes = {};
-                try { ownQuotes = JSON.parse(window.localStorage.getItem('oti_quotes_v1') || '{}') || {}; } catch (e) {}
+                try { ownQuotes = JSON.parse(scopedCacheGet('oti_quotes_v1') || '{}') || {}; } catch (e) {}
                 if (!ownQuotes[n.quoteId]) return;
               }
               showToast(n.title + ': ' + n.body, 'info', 8000, function () {
@@ -2907,6 +3012,7 @@
   }
 
   function initSharedUI() {
+    rewritePortalLinks();
     loadPersistedState();
     refreshProjectSelector();
 
@@ -3016,16 +3122,20 @@
         });
       } else if (action === 'sign-out') {
         clearDemoSession();
-        try {
-          window.localStorage.removeItem('oti_keep_signed_in_v1');
-          window.sessionStorage.removeItem('oti_active_tab_session_v1');
-        } catch (e) {}
+        if (!AUTH_SLOT) {
+          try {
+            window.localStorage.removeItem('oti_keep_signed_in_v1');
+            window.sessionStorage.removeItem('oti_active_tab_session_v1');
+          } catch (e) {}
+        }
+        // Sign out only this tab's auth instance; other tabs keep
+        // their own accounts. Return to login in the same slot.
         if (firebaseState.auth && firebaseState.user) {
           firebaseState.auth.signOut().then(function () {
-            window.location.href = './login.html';
+            window.location.href = portalUrl('login.html');
           });
         } else {
-          window.location.href = './login.html';
+          window.location.href = portalUrl('login.html');
         }
       } else if (action === 'reset-demo') {
         showToast('Demo mode has been removed. Manage live projects in Owner Console.', 'info');
@@ -3376,6 +3486,12 @@
     updateAuthUI: updateAuthUI,
     setDemoSession: setDemoSession,
     clearDemoSession: clearDemoSession,
-    initSharedUI: initSharedUI
+    initSharedUI: initSharedUI,
+    authSlot: AUTH_SLOT,
+    withAuthSlot: withAuthSlot,
+    portalUrl: portalUrl,
+    applyAuthPersistence: applyAuthPersistence,
+    scopedCacheGet: scopedCacheGet,
+    scopedCacheSet: scopedCacheSet
   };
 })(window);

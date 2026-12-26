@@ -1414,7 +1414,7 @@
   </div>
 
 
-  <script src="./app-core.js?v=20261226s"></script>
+  <script src="./app-core.js?v=20261226u"></script>
   <script>
   (function () {
     'use strict';
@@ -1501,7 +1501,7 @@
       if (emailFields) emailFields.classList.toggle('hidden', !isFirebase);
 
       if (firebaseState.authResolved && !firebaseState.user) {
-        window.location.href = './login.html';
+        window.location.href = OTI.portalUrl('login.html');
         return;
       }
 
@@ -1511,10 +1511,10 @@
         if (role === 'owner') {
           unlocked = true;
         } else if (role === 'builder') {
-          window.location.href = './builder.html';
+          window.location.href = OTI.portalUrl('builder.html');
           return;
         } else if (role === 'client') {
-          window.location.href = './client.html';
+          window.location.href = OTI.portalUrl('client.html');
           return;
         }
       }
@@ -4311,7 +4311,7 @@
 
     function loadLocalQuotes() {
       try {
-        var raw = window.localStorage.getItem(QUOTES_STORAGE_KEY);
+        var raw = OTI.scopedCacheGet(QUOTES_STORAGE_KEY);
         if (raw) {
           var parsed = JSON.parse(raw);
           if (parsed && typeof parsed === 'object') ownerQuotes = parsed;
@@ -4321,7 +4321,7 @@
 
     function persistLocalQuotes() {
       try {
-        window.localStorage.setItem(QUOTES_STORAGE_KEY, JSON.stringify(ownerQuotes));
+        OTI.scopedCacheSet(QUOTES_STORAGE_KEY, JSON.stringify(ownerQuotes));
       } catch (e) {}
     }
 

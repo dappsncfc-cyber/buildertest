@@ -615,7 +615,7 @@
   </div>
 
 
-  <script src="./app-core.js?v=20261226s"></script>
+  <script src="./app-core.js?v=20261226u"></script>
   <script>
   (function () {
     'use strict';
@@ -682,7 +682,7 @@
       if (demoWrap) demoWrap.classList.toggle('hidden', !!firebaseState.auth);
 
       if (firebaseState.authResolved && !firebaseState.user) {
-        window.location.href = './login.html';
+        window.location.href = OTI.portalUrl('login.html');
         return;
       }
 
@@ -692,7 +692,7 @@
         if (role === 'builder' || role === 'owner') {
           allowed = true;
         } else if (role === 'client') {
-          window.location.href = './client.html';
+          window.location.href = OTI.portalUrl('client.html');
           return;
         }
       }

@@ -1414,7 +1414,7 @@
   </div>
 
 
-  <script src="./app-core.js?v=20261226y"></script>
+  <script src="./app-core.js?v=20261226z"></script>
   <script>
   (function () {
     'use strict';
@@ -1757,6 +1757,7 @@
             '</div>' +
             '<div class="flex items-center gap-2 shrink-0">' +
               (doc.fileUrl ? '<a href="' + escapeHtml(doc.fileUrl) + '" target="_blank" rel="noopener" class="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-semibold">Open PDF</a>' : '') +
+              (OTI.isInvoiceDocument(doc) ? '<button type="button" data-action="preview-owner-invoice" data-doc-id="' + escapeHtml(doc.id) + '" class="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-semibold">Preview</button>' : '') +
               '<button type="button" data-action="delete-owner-doc" data-doc-id="' + escapeHtml(doc.id) + '" class="px-2.5 py-1 rounded-lg border border-rose-200 hover:bg-rose-50 text-[11px] font-semibold text-rose-700">Remove</button>' +
             '</div>' +
           '</div>'
@@ -3404,7 +3405,7 @@
                 vatAmount: vat,
                 grossAmount: Math.round((net + vat) * 100) / 100,
                 status: row.status || 'Scheduled',
-                ref: 'INV-' + Math.floor(1000 + Math.random() * 9000)
+                ref: ''
               };
             });
 
@@ -3455,58 +3456,51 @@
               return { num: idx + 1, label: String(st.label).trim() };
             });
 
-            function issueStageInvoicesForProject(proj) {
-              if (!proj || !Array.isArray(proj.payments)) return [];
-              if (!Array.isArray(proj.documents)) proj.documents = [];
-              if (!Array.isArray(proj.messages)) proj.messages = [];
-              var issued = [];
-              var issuedEntries = [];
-              proj._issuedDocEntries = issuedEntries;
-              var todayLabel = new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) + ' ' + getNowTime24();
+            // Stage invoices: INV-<job>-001, 002... counting up per
+            // job, due the day issued. Existing projects issue
+            // transactionally (counter + document atomic, idempotent
+            // per stage); a brand-new project allocates locally and
+            // is saved with the project.
+            function stageInvoiceSpecs(proj) {
+              var specs = [];
+              if (!proj || !Array.isArray(proj.payments)) return specs;
               proj.payments.forEach(function (pay, idx) {
                 if (!pay || pay.status !== 'Due Now') return;
                 var stageKey = String(idx + 1) + ':' + String(pay.stage || '').trim().toLowerCase();
-                var alreadyIssued = proj.documents.some(function (doc) {
-                  return doc && (doc.invoiceStageKey === stageKey || (doc.category === 'Valuations & Invoices' && doc.ref && pay.ref && doc.ref === pay.ref));
+                var alreadyIssued = (proj.documents || []).some(function (doc) {
+                  return doc && (doc.invoiceStageKey === stageKey || doc.invoiceKey === 'stage-' + stageKey);
                 });
-                // A deleted invoice must stay deleted — never re-issue
-                // it just because the project was saved again.
-                var tombstoned = OTI.isDocumentTombstoned(proj.deletedDocumentIds, { invoiceStageKey: stageKey });
-                if (alreadyIssued || tombstoned) return;
-                var invRef = pay.ref || ('INV-' + String(proj.ref || 'OTI').replace(/[^A-Z0-9-]/gi, '') + '-S' + (idx + 1));
-                pay.ref = invRef;
-                var safeStage = String(pay.stage || ('Stage_' + (idx + 1))).replace(/[^a-zA-Z0-9]+/g, '_').replace(/^_|_$/g, '');
-                var invDocEntry = {
-                  id: 'inv-doc-' + Date.now() + '-' + idx,
+                if (alreadyIssued) return;
+                if (OTI.isDocumentTombstoned(proj.deletedDocumentIds, { invoiceStageKey: stageKey })) return;
+                specs.push({
+                  key: 'stage-' + stageKey,
                   invoiceStageKey: stageKey,
-                  title: 'Invoice_' + invRef + '_' + safeStage + '.pdf',
-                  category: 'Valuations & Invoices',
-                  date: todayLabel,
-                  size: '145 KB',
-                  status: 'Due Now',
-                  ref: invRef,
-                  summary: 'Stage payment invoice for "' + (pay.stage || ('Stage ' + (idx + 1))) + '" (' + (pay.dueDate || 'Due Now') + ') at ' + (proj.address || proj.title) + '. Issued by Chris (Owner, Olive Tree Interiors). Please pay via BACS using reference ' + invRef + '.',
-                  financials: 'Net: ' + formatGBP(pay.netAmount) + ' • ' + vatLabel(proj) + ': ' + formatGBP(pay.vatAmount) + ' • Total Due: ' + formatGBP(pay.grossAmount) + vatSuffix(proj)
-                };
-                proj.documents.unshift(invDocEntry);
-                var invDocMessage = {
-                  kind: 'financial', visibility: 'owner-client',
-                  id: 'm-inv-' + Date.now() + '-' + idx,
-                  sender: 'builder',
-                  senderName: 'Chris (Owner)',
-                  text: 'Stage invoice ' + invRef + ' issued for ' + (pay.stage || ('Stage ' + (idx + 1))) + ' (' + formatGBP(pay.grossAmount) + vatSuffix(proj) + '). Please open the Documents tab to inspect, digitally sign, and arrange BACS payment using reference ' + invRef + '.',
-                  time: getNowTime24()
-                };
-                proj.messages.push(invDocMessage);
-                issuedEntries.push({ entry: invDocEntry, message: invDocMessage });
-                queueNotification(
-                  'invoice',
-                  'client',
-                  'Invoice Issued (' + invRef + ') — ' + (proj.address || proj.title),
-                  (pay.stage || ('Stage ' + (idx + 1))) + ' is now due (' + formatGBP(pay.grossAmount) + vatSuffix(proj) + '). Added to your Documents.',
-                  proj
-                );
-                issued.push(invRef);
+                  paymentId: pay.id || '',
+                  stageLabel: pay.stage || ('Stage ' + (idx + 1)),
+                  description: pay.stage || ('Stage ' + (idx + 1)),
+                  netAmount: pay.netAmount, vatAmount: pay.vatAmount,
+                  grossAmount: pay.grossAmount, vatRate: proj.vatRate
+                });
+              });
+              return specs;
+            }
+            function notifyInvoiceIssued(proj, entry) {
+              if (!entry) return;
+              queueNotification(
+                'invoice', 'client',
+                'Invoice Issued (' + entry.invoiceNumber + ') \u2014 ' + (proj.address || proj.title),
+                entry.description + ' is now due (' + formatGBP(entry.grossAmount) + vatSuffix(proj) + '). Added to your Documents.',
+                proj
+              );
+            }
+            function issueStageInvoicesForProject(proj) {
+              var issued = [];
+              stageInvoiceSpecs(proj).forEach(function (spec) {
+                var res = OTI.allocateInvoiceLocal(proj, spec);
+                if (res.issued && res.entry) {
+                  notifyInvoiceIssued(proj, res.entry);
+                  issued.push(res.entry.invoiceNumber);
+                }
               });
               return issued;
             }
@@ -3574,7 +3568,8 @@
               existing.diaryNote = diaryNote;
               existing.payments = paymentsList;
               existing.lastUpdated = 'Today, ' + getNowTime24();
-              var issuedOnUpdate = issueStageInvoicesForProject(existing);
+              var pendingInvoiceSpecs = stageInvoiceSpecs(existing);
+              var issuedOnUpdate = [];
 
               document.getElementById('owner-proj-edit-id').value = '';
               document.getElementById('owner-proj-form-heading').textContent = 'Build New Project (Customisable Tiles)';
@@ -3589,16 +3584,24 @@
               resetBuilderPayments(65000);
 
               var updatePromise = savePersistedState(editId);
-              // Whole-project saves no longer write documents, so newly
-              // issued invoices go in transactionally (tombstone-checked).
-              (existing._issuedDocEntries || []).forEach(function (item) {
-                OTI.addProjectDocument(editId, item.entry, item.message);
+              // Invoices issue transactionally so the per-job counter
+              // and the invoice document land atomically.
+              var invoicePromise = Promise.resolve(updatePromise).then(function () {
+                return pendingInvoiceSpecs.reduce(function (chain, spec) {
+                  return chain.then(function () {
+                    return OTI.issueInvoice(editId, spec).then(function (res) {
+                      if (res.issued && res.entry) {
+                        notifyInvoiceIssued(existing, res.entry);
+                        issuedOnUpdate.push(res.entry.invoiceNumber);
+                      }
+                    });
+                  });
+                }, Promise.resolve());
               });
-              delete existing._issuedDocEntries;
               refreshProjectSelector();
               renderOwnerConsole();
               if (updatePromise && typeof updatePromise.then === 'function') {
-                updatePromise.then(function (res) {
+                Promise.all([updatePromise, invoicePromise]).then(function (all) { var res = all[0];
                   if (issuedOnUpdate.length) {
                     showToast('Updated "' + title + '" & auto-issued invoice(s) ' + issuedOnUpdate.join(', ') + ' to client documents', 'success');
                   } else if (res && res.savedToFirestore) {
@@ -5427,6 +5430,11 @@
             }
           });
         }
+      } else if (act === 'preview-owner-invoice') {
+        var invProj = getCurrentProject();
+        var invDoc = invProj && Array.isArray(invProj.documents)
+          ? invProj.documents.find(function (d) { return d.id === trig.dataset.docId; }) : null;
+        if (invDoc) OTI.openInvoicePreview(invDoc, invProj);
       } else if (act === 'new-quote') {
         switchOwnerTab('quotes');
         resetQuoteForm();

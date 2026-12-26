@@ -974,7 +974,7 @@
   </div>
 
 
-  <script src="./app-core.js?v=20261226y"></script>
+  <script src="./app-core.js?v=20261226z"></script>
   <script>
   (function () {
     'use strict';
@@ -1595,11 +1595,30 @@
       }
 
       var activeDocForPdf = null;
+      var docModalSheetOriginal = null;
       function openDocModal(docId) {
         var proj = getCurrentProject();
         var doc = proj && Array.isArray(proj.documents) ? proj.documents.find(function (d) { return d.id === docId; }) : null;
         if (!doc) return;
         activeDocForPdf = doc;
+        var sheetEl = document.getElementById('doc-modal-sheet');
+        if (sheetEl && docModalSheetOriginal === null) docModalSheetOriginal = sheetEl.innerHTML;
+        if (sheetEl && OTI.isInvoiceDocument(doc)) {
+          // Branded invoice preview (same styling as quotes); payment
+          // details load signed-in from settings/bankDetails.
+          sheetEl.innerHTML = OTI.renderBrandedInvoiceHtml(doc, proj, null);
+          document.getElementById('doc-modal-title').textContent = 'Invoice ' + (doc.invoiceNumber || doc.ref || '');
+          document.getElementById('doc-modal-subtitle').textContent = doc.category + ' \u2022 ' + doc.date;
+          var invDl = document.getElementById('doc-modal-download-link');
+          if (invDl) { invDl.href = '#'; invDl.classList.add('hidden'); }
+          OTI.loadBankDetails().then(function (bd) {
+            if (bd && activeDocForPdf === doc) sheetEl.innerHTML = OTI.renderBrandedInvoiceHtml(doc, proj, bd);
+          });
+          var invModalEl = document.getElementById('doc-modal');
+          if (invModalEl) { invModalEl.classList.remove('hidden'); invModalEl.style.display = 'flex'; }
+          return;
+        }
+        if (sheetEl && docModalSheetOriginal !== null) sheetEl.innerHTML = docModalSheetOriginal;
         document.getElementById('doc-modal-title').textContent = doc.title;
         document.getElementById('doc-modal-subtitle').textContent = doc.category + ' • ' + doc.date + ' • ' + doc.size;
         document.getElementById('doc-modal-status').textContent = doc.status;
@@ -1944,7 +1963,25 @@
             document.getElementById('sign-modal').classList.add('hidden');
             savePersistedState();
             renderAll();
-            queueNotification('variation', 'builder', 'Variation Approved — ' + proj.address, signerName + ' signed ' + variation.code + ' (+' + formatGBP(variation.grossAmount) + ')');
+            queueNotification('variation', 'builder', 'Variation Approved \u2014 ' + proj.address, signerName + ' signed ' + variation.code + ' (+' + formatGBP(variation.grossAmount) + ')');
+            // Signed variation -> branded invoice (next per-job
+            // number, due today) + Due Now payment stage entry.
+            OTI.issueInvoice(proj.id, {
+              key: 'variation-' + variation.id,
+              variationId: variation.id,
+              addPayment: true,
+              stageLabel: variation.title,
+              description: variation.code + ' \u2014 ' + variation.title,
+              netAmount: variation.netAmount,
+              vatAmount: variation.vatAmount,
+              grossAmount: variation.grossAmount,
+              vatRate: proj.vatRate
+            }).then(function (res) {
+              if (res.issued && res.entry) {
+                queueNotification('invoice', 'client', 'Invoice Issued (' + res.entry.invoiceNumber + ') \u2014 ' + proj.address, res.entry.description + ' is now due (' + formatGBP(res.entry.grossAmount) + vatSuffix(proj) + '). Added to your Documents.', proj);
+                renderAll();
+              }
+            });
             showToast(variation.code + ' digitally signed & added to Contract Sum', 'success');
           });
 

@@ -2849,6 +2849,257 @@
         );
       }
 
+      // ---- Branded invoices -------------------------------------------
+      // Invoice numbers are INV-<job number>-<3-digit sequence>, e.g.
+      // INV-OTI-2026-123-001, counting up per job. The sequence lives
+      // in proj.invoiceCounter and is only ever advanced inside the
+      // same Firestore transaction that adds the invoice document, so
+      // concurrent portals cannot issue duplicate numbers and
+      // re-issuing the same stage/variation is idempotent (same
+      // invoiceKey -> existing invoice returned, counter untouched).
+      // Due date is the day the invoice is issued. Payment details
+      // come from settings/bankDetails at preview time (signed-in
+      // read) and are never stored on the invoice or hard-coded.
+      function invoiceJobNumber(proj) {
+        var raw = String((proj && (proj.ref || proj.jobNumber || proj.id)) || 'OTI');
+        var clean = raw.toUpperCase().replace(/[^A-Z0-9-]+/g, '-').replace(/^-+|-+$/g, '');
+        return clean || 'OTI';
+      }
+      function invoiceNumberFor(jobNumber, seq) {
+        var n = String(Math.max(1, parseInt(seq, 10) || 1));
+        while (n.length < 3) n = '0' + n;
+        return 'INV-' + jobNumber + '-' + n;
+      }
+      function isInvoiceDocument(doc) {
+        return !!doc && (doc.invoice === true || doc.kind === 'invoice'
+          || !!doc.invoiceNumber || !!doc.invoiceStageKey
+          || (doc.category === 'Valuations & Invoices' && /^INV-/i.test(String(doc.ref || ''))));
+      }
+      function invoiceDateLabel(iso) {
+        var d = iso ? new Date(iso + 'T12:00:00') : new Date();
+        if (isNaN(d.getTime())) d = new Date();
+        return d.toLocaleDateString('en-GB', { day: '2-digit', month: 'long', year: 'numeric' });
+      }
+      // Mutates `data` (a project object or a transaction's copy of
+      // one). Returns { issued, entry } — issued:false when the
+      // invoice already exists or was deleted (tombstoned).
+      function applyInvoiceToProjectData(data, spec) {
+        if (!data || !spec || !spec.key) return { issued: false, entry: null };
+        if (!Array.isArray(data.documents)) data.documents = [];
+        if (!Array.isArray(data.messages)) data.messages = [];
+        if (!Array.isArray(data.payments)) data.payments = [];
+        var docId = 'inv-doc-' + String(spec.key).replace(/[^a-zA-Z0-9]+/g, '-');
+        var existing = data.documents.find(function (d) {
+          return d && (d.id === docId || d.invoiceKey === spec.key
+            || (spec.invoiceStageKey && d.invoiceStageKey === spec.invoiceStageKey)
+            || (spec.variationId && d.variationId === spec.variationId && isInvoiceDocument(d)));
+        });
+        if (existing) return { issued: false, entry: existing };
+        if (isDocumentTombstoned(data.deletedDocumentIds, { id: docId, invoiceStageKey: spec.invoiceStageKey || '' })) {
+          return { issued: false, entry: null, tombstoned: true };
+        }
+        var seq = parseInt(data.invoiceCounter, 10) || 0;
+        data.documents.forEach(function (d) {
+          if (!isInvoiceDocument(d)) return;
+          var s = parseInt(d.invoiceSeq, 10) || 0;
+          if (!s) {
+            var m = String(d.invoiceNumber || d.ref || '').match(/-(\d{3,})$/);
+            if (m) s = parseInt(m[1], 10) || 0;
+          }
+          if (s > seq) seq = s;
+        });
+        seq += 1;
+        data.invoiceCounter = seq;
+        var jobNumber = invoiceJobNumber(data);
+        var invoiceNumber = invoiceNumberFor(jobNumber, seq);
+        var issuedIso = new Date().toISOString().slice(0, 10);
+        var issuedLabel = invoiceDateLabel(issuedIso);
+        var net = Math.round((Number(spec.netAmount) || 0) * 100) / 100;
+        var vat = Math.round((Number(spec.vatAmount) || 0) * 100) / 100;
+        var gross = Math.round((Number(spec.grossAmount) || (net + vat)) * 100) / 100;
+        var entry = {
+          id: docId,
+          invoice: true,
+          kind: 'invoice',
+          invoiceKey: spec.key,
+          invoiceStageKey: spec.invoiceStageKey || '',
+          variationId: spec.variationId || '',
+          invoiceNumber: invoiceNumber,
+          invoiceSeq: seq,
+          jobNumber: jobNumber,
+          title: 'Invoice_' + invoiceNumber + '.pdf',
+          category: 'Valuations & Invoices',
+          date: issuedLabel,
+          issuedDate: issuedIso,
+          dueDate: issuedIso,
+          size: '145 KB',
+          status: 'Due Now',
+          ref: invoiceNumber,
+          description: spec.description || spec.stageLabel || 'Stage payment',
+          stageLabel: spec.stageLabel || '',
+          clientName: data.clientName || '',
+          siteAddress: [data.address, data.postcode].filter(Boolean).join(', '),
+          netAmount: net,
+          vatAmount: vat,
+          grossAmount: gross,
+          vatRate: normaliseVatRate(spec.vatRate !== undefined ? spec.vatRate : data.vatRate, 20),
+          summary: 'Invoice ' + invoiceNumber + ' for "' + (spec.description || spec.stageLabel || 'Stage payment') + '" at ' + (data.address || data.title || '') + '. Due ' + issuedLabel + '. Please pay via BACS using reference ' + invoiceNumber + '.',
+          financials: 'Net: ' + formatGBPExact(net) + ' • VAT: ' + formatGBPExact(vat) + ' • Total Due: ' + formatGBPExact(gross)
+        };
+        data.documents.unshift(entry);
+        var pay = null;
+        if (spec.paymentId) pay = data.payments.find(function (p) { return p && p.id === spec.paymentId; });
+        if (!pay && spec.addPayment) {
+          pay = {
+            id: 'pay-' + String(spec.key).replace(/[^a-zA-Z0-9]+/g, '-'),
+            stage: spec.stageLabel || spec.description || 'Variation',
+            status: 'Due Now',
+            netAmount: net, vatAmount: vat, grossAmount: gross
+          };
+          if (!data.payments.some(function (p) { return p && p.id === pay.id; })) data.payments.push(pay);
+          else pay = data.payments.find(function (p) { return p && p.id === pay.id; });
+        }
+        if (pay) {
+          pay.ref = invoiceNumber;
+          pay.invoiceNumber = invoiceNumber;
+          pay.invoiceDueDate = issuedIso;
+          pay.dueDate = issuedLabel;
+          if (pay.status !== 'Paid') pay.status = 'Due Now';
+        }
+        var msgId = 'm-inv-' + String(spec.key).replace(/[^a-zA-Z0-9]+/g, '-');
+        if (!data.messages.some(function (m) { return m && m.id === msgId; })) {
+          data.messages.push({
+            kind: 'financial', visibility: 'owner-client',
+            id: msgId,
+            sender: 'builder',
+            senderName: 'Chris (Owner)',
+            text: 'Invoice ' + invoiceNumber + ' issued for ' + entry.description + ' (' + formatGBPExact(gross) + '). Due ' + issuedLabel + '. Please open the Documents tab to preview or print it and arrange BACS payment using reference ' + invoiceNumber + '.',
+            time: getNowTime24()
+          });
+        }
+        return { issued: true, entry: entry };
+      }
+      // Local allocation for a project not yet in Firestore (creation).
+      function allocateInvoiceLocal(proj, spec) {
+        return applyInvoiceToProjectData(proj, spec);
+      }
+      // Transactional issue against the live project document: the
+      // counter, invoice document, payment ref/due date and chat
+      // message all land atomically.
+      function issueInvoice(projectId, spec) {
+        if (!firebaseState.db || !firebaseState.configured || !firebaseState.user) {
+          var local = projects[projectId] ? applyInvoiceToProjectData(projects[projectId], spec) : { issued: false, entry: null };
+          return Promise.resolve({ savedToFirestore: false, issued: local.issued, entry: local.entry });
+        }
+        var ref = firebaseState.db.collection('projects').doc(projectId);
+        var result = { issued: false, entry: null };
+        return firebaseState.db.runTransaction(function (tx) {
+          return tx.get(ref).then(function (snap) {
+            if (!snap.exists) throw new Error('Project not found in Firestore.');
+            var data = snap.data() || {};
+            result = applyInvoiceToProjectData(data, spec);
+            if (!result.issued) return;
+            tx.update(ref, {
+              documents: data.documents,
+              messages: data.messages,
+              payments: data.payments,
+              invoiceCounter: data.invoiceCounter,
+              updatedAt: new Date().toISOString()
+            });
+            result._data = data;
+          });
+        }).then(function () {
+          if (result.issued && result._data && projects[projectId]) {
+            projects[projectId].documents = result._data.documents;
+            projects[projectId].messages = result._data.messages;
+            projects[projectId].payments = result._data.payments;
+            projects[projectId].invoiceCounter = result._data.invoiceCounter;
+          }
+          delete result._data;
+          return { savedToFirestore: true, issued: result.issued, entry: result.entry };
+        }).catch(function (err) {
+          console.warn('Invoice issue error:', err);
+          return { savedToFirestore: false, issued: false, entry: null, error: err };
+        });
+      }
+      function renderBrandedInvoiceHtml(doc, proj, bankDetails) {
+        if (!doc) return '';
+        var invoiceNumber = doc.invoiceNumber || doc.ref || '';
+        var jobNumber = doc.jobNumber || invoiceJobNumber(proj);
+        var issuedLabel = invoiceDateLabel(doc.issuedDate || doc.dueDate);
+        var dueLabel = invoiceDateLabel(doc.dueDate || doc.issuedDate);
+        var net = Number(doc.netAmount) || 0;
+        var vat = Number(doc.vatAmount) || 0;
+        var gross = Number(doc.grossAmount) || (net + vat);
+        var rate = normaliseVatRate(doc.vatRate !== undefined ? doc.vatRate : (proj && proj.vatRate), 20);
+        var clientName = doc.clientName || (proj && proj.clientName) || '';
+        var siteAddress = doc.siteAddress || (proj ? [proj.address, proj.postcode].filter(Boolean).join(', ') : '');
+        var paymentHtml = bankDetails
+          ? '<p style="margin: 2px 0;">Account Name: <strong>' + escapeHtml(bankDetails.accountName) + '</strong></p>' +
+            '<p style="margin: 2px 0;">Sort Code: <strong>' + escapeHtml(bankDetails.sortCode) + '</strong> &bull; Account Number: <strong>' + escapeHtml(bankDetails.accountNumber) + '</strong></p>' +
+            '<p style="margin: 2px 0;">Payment Reference: <strong>' + escapeHtml(invoiceNumber) + '</strong></p>'
+          : '<p style="margin: 2px 0;">Please contact us for payment details, quoting reference <strong>' + escapeHtml(invoiceNumber) + '</strong>.</p>';
+        return (
+          '<div class="oti-invoice-doc" style="position: relative; font-family: Georgia, \'Times New Roman\', serif; color: #111827; font-size: 13.5px; background: #fff; padding: 8px 4px;">' +
+            '<div style="display: flex; flex-direction: column; align-items: center; text-align: center; margin-bottom: 18px; padding-bottom: 12px; border-bottom: 2px solid #232D1E; box-shadow: 0 3px 0 0 #fff, 0 4.5px 0 0 #C5A059;">' +
+              '<h1 style="font-family: Georgia, \'Times New Roman\', serif; font-size: 26px; font-weight: 600; letter-spacing: 0.08em; color: #232D1E; margin: 0;">OLIVE TREE INTERIORS</h1>' +
+              '<p style="font-family: Inter, system-ui, sans-serif; font-size: 9.5px; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: #8A6D3B; margin: 4px 0 0 0;">Bespoke Residential Construction &amp; Interiors</p>' +
+            '</div>' +
+            '<p style="font-size: 18px; font-weight: 700; color: #232D1E; border-bottom: 1.5px solid #C5A059; display: inline-block; padding-bottom: 2px; margin: 0 0 14px 0;">Invoice</p>' +
+            '<div style="margin-bottom: 16px; padding: 10px 14px; background: #FAF8F3; border: 1px solid #DFD7C5; border-left: 4px solid #232D1E; border-radius: 4px; line-height: 1.55;">' +
+              '<p style="margin: 0; color: #232D1E;">Invoice Number: <strong>' + escapeHtml(invoiceNumber) + '</strong></p>' +
+              '<p style="margin: 0;">Job Number: <strong>' + escapeHtml(jobNumber) + '</strong></p>' +
+              '<p style="margin: 0;">Date Issued: ' + escapeHtml(issuedLabel) + ' &bull; Due Date: <strong>' + escapeHtml(dueLabel) + '</strong></p>' +
+              (clientName ? '<p style="margin: 0;">Client: ' + escapeHtml(clientName) + '</p>' : '') +
+              (siteAddress ? '<p style="margin: 0;">Site Address: ' + escapeHtml(siteAddress) + '</p>' : '') +
+            '</div>' +
+            '<table style="width: 100%; border-collapse: collapse; margin-bottom: 14px;">' +
+              '<thead><tr style="border-bottom: 2px solid #232D1E;">' +
+                '<th style="padding: 6px 0; text-align: left; color: #232D1E;">Description</th>' +
+                '<th style="padding: 6px 0; text-align: right; color: #232D1E;">Amount</th>' +
+              '</tr></thead>' +
+              '<tbody>' +
+                '<tr><td style="padding: 8px 0;">' + escapeHtml(doc.description || doc.stageLabel || doc.summary || 'Stage payment') + '</td>' +
+                '<td style="padding: 8px 0; text-align: right; font-variant-numeric: tabular-nums;">' + formatGBPExact(net) + '</td></tr>' +
+                '<tr style="border-top: 1px solid #DFD7C5;"><td style="padding: 5px 0;">Sub Total</td><td style="padding: 5px 0; text-align: right; font-variant-numeric: tabular-nums;">' + formatGBPExact(net) + '</td></tr>' +
+                '<tr><td style="padding: 4px 0;">' + (rate ? 'VAT (' + rate + '%)' : 'VAT (No VAT)') + '</td><td style="padding: 4px 0; text-align: right; font-variant-numeric: tabular-nums;">' + formatGBPExact(vat) + '</td></tr>' +
+                '<tr style="background: #FAF8F3; border-top: 2px solid #232D1E; border-bottom: 2px solid #232D1E;"><td style="padding: 8px 6px; font-weight: 700; color: #232D1E;">Total Due</td><td style="padding: 8px 6px; text-align: right; font-weight: 700; color: #232D1E; font-variant-numeric: tabular-nums;">' + formatGBPExact(gross) + '</td></tr>' +
+              '</tbody>' +
+            '</table>' +
+            '<div style="margin-top: 18px; padding: 12px 14px; background: #FAF8F3; border: 1px solid #DFD7C5; border-radius: 4px; line-height: 1.55; break-inside: avoid; page-break-inside: avoid;">' +
+              '<p style="font-weight: 700; color: #232D1E; margin: 0 0 6px 0;">Payment Details</p>' +
+              '<p style="margin: 2px 0;">Please pay by BACS on or before the due date above.</p>' +
+              paymentHtml +
+            '</div>' +
+            '<p style="margin: 20px 0 6px 0;">Yours Sincerely</p>' +
+            '<p style="margin: 0; font-style: italic; font-size: 17px; color: #232D1E;">Olive Tree Interiors</p>' +
+            '<div style="margin-top: 28px; padding-top: 10px; border-top: 1.5px solid #C5A059; text-align: center; font-size: 10px; line-height: 1.5; color: #3D4735; letter-spacing: 0.03em;">' +
+              '<strong style="color: #232D1E;">COMPANY ADDRESS:</strong> H &amp; HR GROUP LTD T/A OLIVE TREE INTERIORS<br/>' +
+              '24 WEST STREET, CROMER, NORFOLK, NR27 9DS &bull; TEL: 07777 523987<br/>' +
+              'EMAIL: ENQUIRIES@OTINTERIORS.CO.UK &bull; WEB: WWW.OTINTERIORS.CO.UK<br/>' +
+              'COMPANY NUMBER: 17108680' +
+            '</div>' +
+          '</div>'
+        );
+      }
+      // Standalone preview/print window (owner portal). Bank details
+      // are fetched signed-in and only rendered into the invoice.
+      function openInvoicePreview(doc, proj) {
+        var win = window.open('', '_blank');
+        if (!win) { showToast('Please allow pop-ups to preview the invoice.', 'info'); return; }
+        var title = 'Invoice ' + (doc.invoiceNumber || doc.ref || '');
+        win.document.write('<!DOCTYPE html><html><head><title>' + escapeHtml(title) + '</title></head><body style="margin:24px;background:#fff;">' +
+          '<div class="no-print" style="text-align:right;margin-bottom:12px;"><button onclick="window.print()" style="padding:8px 16px;border-radius:8px;border:0;background:#232D1E;color:#fff;font-weight:700;cursor:pointer;">Print / Save PDF</button></div>' +
+          '<div id="oti-invoice-sheet">' + renderBrandedInvoiceHtml(doc, proj, null) + '</div>' +
+          '<style>@media print{.no-print{display:none!important}body{margin:0!important}}</style></body></html>');
+        win.document.close();
+        loadBankDetails().then(function (bd) {
+          if (!bd || win.closed) return;
+          var sheet = win.document.getElementById('oti-invoice-sheet');
+          if (sheet) sheet.innerHTML = renderBrandedInvoiceHtml(doc, proj, bd);
+        });
+      }
+
       function downloadQuotePdf(element, quoteObj) {
         var refText = (quoteObj && (quoteObj.ref || quoteObj.id)) ? String(quoteObj.ref || quoteObj.id) : 'Olive-Tree-Interiors-Quote';
         var safeName = refText.replace(/[^a-zA-Z0-9_-]+/g, '_') + '.pdf';
@@ -3543,6 +3794,12 @@
     formatGBP: formatGBP,
     formatGBPExact: formatGBPExact,
     renderBrandedQuoteHtml: renderBrandedQuoteHtml,
+    renderBrandedInvoiceHtml: renderBrandedInvoiceHtml,
+    isInvoiceDocument: isInvoiceDocument,
+    invoiceJobNumber: invoiceJobNumber,
+    allocateInvoiceLocal: allocateInvoiceLocal,
+    issueInvoice: issueInvoice,
+    openInvoicePreview: openInvoicePreview,
     downloadQuotePdf: downloadQuotePdf,
     getNowTime24: getNowTime24,
     formatUKDate: formatUKDate,

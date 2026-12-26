@@ -1414,7 +1414,7 @@
   </div>
 
 
-  <script src="./app-core.js?v=20261226z7"></script>
+  <script src="./app-core.js?v=20261226z8"></script>
   <script>
   (function () {
     'use strict';
@@ -4459,6 +4459,8 @@
         var fileInput = document.getElementById('owner-doc-file');
         var file = fileInput && fileInput.files ? fileInput.files[0] : null;
         if (!file) { showToast('Please choose a PDF or document file first', 'info'); return; }
+        var docCheck = OTI.validateChatAttachment(file);
+        if (!docCheck.ok) { showToast(docCheck.error, 'error'); return; }
         var category = (document.getElementById('owner-doc-category') || {}).value || 'Warranties';
         var rawTitle = ((document.getElementById('owner-doc-title') || {}).value || '').trim() || file.name;
         if (file.type === 'application/pdf' && !rawTitle.toLowerCase().endsWith('.pdf')) {

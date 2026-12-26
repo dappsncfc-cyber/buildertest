@@ -615,7 +615,7 @@
   </div>
 
 
-  <script src="./app-core.js?v=20261226z4"></script>
+  <script src="./app-core.js?v=20261226z5"></script>
   <script>
   (function () {
     'use strict';
@@ -875,9 +875,48 @@
       });
     }
 
+    // Re-check the unread label when the chat becomes visible
+    // (scroll/resize/tab return), not only at render time, so
+    // scrolling down to read it clears the label straight away.
+    function updateBuilderChatUnread(proj) {
+      var unreadEl = document.getElementById('builder-chat-unread');
+      if (!unreadEl) return;
+      if (!proj) { unreadEl.textContent = ''; unreadEl.classList.add('hidden'); return; }
+      var builderFeed = document.getElementById('builder-chat-feed');
+      var visibleMessages = OTI.visibleMessagesForRole(proj.messages, 'builder');
+      var uid = (firebaseState.user && (firebaseState.user.uid || firebaseState.user.email)) || 'anon';
+      var key = 'oti_builder_chat_seen_v1:' + uid + ':' + proj.id;
+      var incoming = visibleMessages.filter(function (m) { return m.sender === 'client'; });
+      var seen = null;
+      try { seen = JSON.parse(window.localStorage.getItem(key) || 'null'); } catch (e) {}
+      var r = builderFeed ? builderFeed.getBoundingClientRect() : null;
+      var seenNow = !document.hidden && r && r.width > 0 && r.bottom > 0 && r.top < window.innerHeight;
+      var n = 0;
+      if (seenNow) {
+        try { window.localStorage.setItem(key, JSON.stringify(visibleMessages.map(function (m) { return String(m.id); }))); } catch (e) {}
+      } else if (!seen) { n = incoming.length; }
+      else { var set = {}; seen.forEach(function (id) { set[id] = true; }); n = incoming.filter(function (m) { return !set[String(m.id)]; }).length; }
+      unreadEl.textContent = n ? n + ' unread' : '';
+      unreadEl.classList.toggle('hidden', !n);
+    }
+    var builderChatUnreadRaf = null;
+    function scheduleBuilderChatUnreadCheck() {
+      if (builderChatUnreadRaf) return;
+      builderChatUnreadRaf = window.requestAnimationFrame(function () {
+        builderChatUnreadRaf = null;
+        updateBuilderChatUnread(getCurrentProject());
+      });
+    }
+    window.addEventListener('scroll', scheduleBuilderChatUnreadCheck, { passive: true });
+    window.addEventListener('resize', scheduleBuilderChatUnreadCheck);
+    document.addEventListener('visibilitychange', function () {
+      if (!document.hidden) scheduleBuilderChatUnreadCheck();
+    });
+
     function renderBuilderChat(proj) {
       var builderFeed = document.getElementById('builder-chat-feed');
       if (!builderFeed) return;
+      if (!proj) { builderFeed.innerHTML = ''; updateBuilderChatUnread(null); return; }
       var visibleMessages = OTI.visibleMessagesForRole(proj.messages, 'builder');
       builderFeed.innerHTML = visibleMessages.map(function (m) {
         var isBuilder = m.sender === 'builder';
@@ -895,20 +934,7 @@
       }).join('');
       attachImageFallbacks();
       builderFeed.scrollTop = builderFeed.scrollHeight;
-      var uid = (firebaseState.user && (firebaseState.user.uid || firebaseState.user.email)) || 'anon';
-      var key = 'oti_builder_chat_seen_v1:' + uid + ':' + proj.id;
-      var incoming = visibleMessages.filter(function (m) { return m.sender === 'client'; });
-      var seen = null;
-      try { seen = JSON.parse(window.localStorage.getItem(key) || 'null'); } catch (e) {}
-      var r = builderFeed.getBoundingClientRect();
-      var seenNow = !document.hidden && r.width > 0 && r.bottom > 0 && r.top < window.innerHeight;
-      var n = 0;
-      if (seenNow) {
-        try { window.localStorage.setItem(key, JSON.stringify(visibleMessages.map(function (m) { return String(m.id); }))); } catch (e) {}
-      } else if (!seen) { n = incoming.length; }
-      else { var set = {}; seen.forEach(function (id) { set[id] = true; }); n = incoming.filter(function (m) { return !set[String(m.id)]; }).length; }
-      var unreadEl = document.getElementById('builder-chat-unread');
-      if (unreadEl) { unreadEl.textContent = n ? n + ' unread' : ''; unreadEl.classList.toggle('hidden', !n); }
+      updateBuilderChatUnread(proj);
     }
 
     function sendBuilderChatMessage(text, imageUrl) {

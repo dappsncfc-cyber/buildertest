@@ -1414,7 +1414,7 @@
   </div>
 
 
-  <script src="./app-core.js?v=20261226z4"></script>
+  <script src="./app-core.js?v=20261226z5"></script>
   <script>
   (function () {
     'use strict';
@@ -1700,11 +1700,48 @@
       var set = {}; seen.forEach(function (id) { set[id] = true; });
       return incoming.filter(function (m) { return !set[String(m.id)]; }).length;
     }
+    // Re-check the unread label whenever the chat may have become
+    // visible (scroll/resize/tab return), not only at render time:
+    // rendering happens on snapshot, often while the chat section is
+    // off-screen, so scrolling down to read it never cleared the
+    // label until some unrelated re-render.
+    function updateOwnerChatUnread(proj) {
+      var unreadEl = document.getElementById('owner-chat-unread');
+      if (!unreadEl) return;
+      if (!proj) { unreadEl.textContent = ''; unreadEl.classList.add('hidden'); return; }
+      var msgs = Array.isArray(proj.messages) ? proj.messages : [];
+      var section = document.getElementById('owner-chat-section');
+      var r = section ? section.getBoundingClientRect() : null;
+      var seenNow = !document.hidden && r && r.width > 0 && r.bottom > 0 && r.top < window.innerHeight;
+      if (seenNow && msgs.length) {
+        var uid = (firebaseState.user && (firebaseState.user.uid || firebaseState.user.email)) || 'anon';
+        try { window.localStorage.setItem('oti_owner_chat_seen_v1:' + uid + ':' + proj.id, JSON.stringify(msgs.map(function (m) { return String(m.id); }))); } catch (e) {}
+        if (OTI.markOwnerCardNotificationsSeenFor) OTI.markOwnerCardNotificationsSeenFor(proj.id, '', ['chat']);
+      }
+      var n = seenNow ? 0 : ownerChatUnreadCount(proj);
+      unreadEl.textContent = n ? n + ' unread' : '';
+      unreadEl.classList.toggle('hidden', !n);
+    }
+    var ownerChatUnreadRaf = null;
+    function scheduleOwnerChatUnreadCheck() {
+      if (ownerChatUnreadRaf) return;
+      ownerChatUnreadRaf = window.requestAnimationFrame(function () {
+        ownerChatUnreadRaf = null;
+        updateOwnerChatUnread(getCurrentProject());
+      });
+    }
+    window.addEventListener('scroll', scheduleOwnerChatUnreadCheck, { passive: true });
+    window.addEventListener('resize', scheduleOwnerChatUnreadCheck);
+    document.addEventListener('visibilitychange', function () {
+      if (!document.hidden) scheduleOwnerChatUnreadCheck();
+    });
+
     function renderOwnerChat(proj) {
       var feed = document.getElementById('owner-chat-feed');
       var sub = document.getElementById('owner-chat-subtitle');
       if (!feed) return;
       if (!proj) {
+        updateOwnerChatUnread(null);
         var clearBtn0 = document.getElementById('owner-clear-chat-btn');
         if (clearBtn0) { clearBtn0.disabled = true; clearBtn0.textContent = 'Clear chat'; clearBtn0.classList.add('opacity-40'); }
         if (sub) sub.textContent = 'Create a project to start messaging';
@@ -1721,6 +1758,7 @@
       }
       if (!msgs.length) {
         feed.innerHTML = '<p class="text-xs text-slate-500">No messages on this project yet.</p>';
+        updateOwnerChatUnread(proj);
         return;
       }
       feed.innerHTML = msgs.map(function (m) {
@@ -1739,21 +1777,9 @@
       }).join('');
       attachImageFallbacks();
       feed.scrollTop = feed.scrollHeight;
-      // Mark read only if the chat section is actually in view.
-      var section = document.getElementById('owner-chat-section');
-      var r = section ? section.getBoundingClientRect() : null;
-      var seenNow = !document.hidden && r && r.bottom > 0 && r.top < window.innerHeight;
-      if (seenNow) {
-        var uid2 = (firebaseState.user && (firebaseState.user.uid || firebaseState.user.email)) || 'anon';
-        try { window.localStorage.setItem('oti_owner_chat_seen_v1:' + uid2 + ':' + proj.id, JSON.stringify(msgs.map(function (m) { return String(m.id); }))); } catch (e) {}
-        if (OTI.markOwnerCardNotificationsSeenFor) OTI.markOwnerCardNotificationsSeenFor(proj.id, '', ['chat']);
-      }
-      var unreadEl = document.getElementById('owner-chat-unread');
-      if (unreadEl) {
-        var n = seenNow ? 0 : ownerChatUnreadCount(proj);
-        unreadEl.textContent = n ? n + ' unread' : '';
-        unreadEl.classList.toggle('hidden', !n);
-      }
+      // Mark read only if the chat section is actually in view;
+      // scroll/resize/visibility re-checks cover reading it later.
+      updateOwnerChatUnread(proj);
     }
 
     function sendOwnerChatMessage(text, imageUrl) {

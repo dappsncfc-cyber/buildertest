@@ -3006,8 +3006,8 @@
       }
 
       // ---- Branded invoices -------------------------------------------
-      // Invoice numbers are INV-<job number>-<3-digit sequence>, e.g.
-      // INV-OTI-2026-123-001, counting up per job. The sequence lives
+      // Invoice numbers are <project number>-INV<3-digit sequence>,
+      // e.g. OTI-700201-INV001, then INV002, counting up per job. The sequence lives
       // in proj.invoiceCounter and is only ever advanced inside the
       // same Firestore transaction that adds the invoice document, so
       // concurrent portals cannot issue duplicate numbers and
@@ -3024,12 +3024,117 @@
       function invoiceNumberFor(jobNumber, seq) {
         var n = String(Math.max(1, parseInt(seq, 10) || 1));
         while (n.length < 3) n = '0' + n;
-        return 'INV-' + jobNumber + '-' + n;
+        return jobNumber + '-INV' + n;
       }
       function isInvoiceDocument(doc) {
         return !!doc && (doc.invoice === true || doc.kind === 'invoice'
           || !!doc.invoiceNumber || !!doc.invoiceStageKey
           || (doc.category === 'Valuations & Invoices' && /^INV-/i.test(String(doc.ref || ''))));
+      }
+      // Sequence of a correctly-numbered invoice, or 0. Legacy
+      // random refs (INV-2499) and the short-lived INV-<job>-001
+      // format deliberately do NOT parse: healing the counter from
+      // INV-5092 made the next invoice 5093 instead of INV001.
+      function invoiceSeqOf(doc, jobNumber) {
+        var num = String((doc && (doc.invoiceNumber || doc.ref)) || '');
+        var m = num.match(/-INV(\d{3,})$/i);
+        if (!m) return 0;
+        if (jobNumber && num.slice(0, num.length - m[0].length).toUpperCase() !== String(jobNumber).toUpperCase()) return 0;
+        return parseInt(m[1], 10) || 0;
+      }
+      // Renumber legacy/wrong-format invoices to
+      // <project>-INV001, INV002... in issued order (oldest first),
+      // updating the document, its payment ref and chat messages.
+      // Correctly numbered invoices keep their number (gaps left by
+      // deleted invoices stay). Returns true if anything changed.
+      function normaliseInvoiceNumbers(data) {
+        if (!data || !Array.isArray(data.documents)) return false;
+        var jobNumber = invoiceJobNumber(data);
+        var invoices = [];
+        data.documents.forEach(function (d, idx) {
+          if (isInvoiceDocument(d)) invoices.push({ doc: d, idx: idx });
+        });
+        if (!invoices.length) {
+          // No invoices: a stale counter (healed from a legacy
+          // random ref) must not skip INV001 on first issue.
+          if (parseInt(data.invoiceCounter, 10)) { data.invoiceCounter = 0; return true; }
+          return false;
+        }
+        var used = {};
+        invoices.forEach(function (it) {
+          var seq = invoiceSeqOf(it.doc, jobNumber);
+          if (seq && !used[seq]) { it.seq = seq; used[seq] = true; }
+        });
+        // Oldest first: issuedDate, then reverse document order
+        // (new invoices are unshifted, so later = older).
+        var legacy = invoices.filter(function (it) { return !it.seq; }).sort(function (a, b) {
+          var da = String(a.doc.issuedDate || ''), db = String(b.doc.issuedDate || '');
+          if (da && db && da !== db) return da < db ? -1 : 1;
+          return b.idx - a.idx;
+        });
+        var next = 1;
+        legacy.forEach(function (it) {
+          while (used[next]) next += 1;
+          it.seq = next; used[next] = true; next += 1;
+        });
+        var changed = false;
+        var renames = [];
+        invoices.forEach(function (it) {
+          var num = invoiceNumberFor(jobNumber, it.seq);
+          var old = String(it.doc.invoiceNumber || it.doc.ref || '');
+          if (old !== num || it.doc.invoiceSeq !== it.seq || it.doc.jobNumber !== jobNumber) changed = true;
+          if (old && old !== num) renames.push({ old: old, num: num, doc: it.doc });
+          it.doc.invoice = true;
+          it.doc.kind = 'invoice';
+          it.doc.invoiceNumber = num;
+          it.doc.invoiceSeq = it.seq;
+          it.doc.jobNumber = jobNumber;
+          it.doc.ref = num;
+          if (it.doc.title && old && it.doc.title.indexOf(old) !== -1) {
+            it.doc.title = it.doc.title.split(old).join(num);
+          } else if (!it.doc.title) {
+            it.doc.title = 'Invoice_' + num + '.pdf';
+          }
+          if (it.doc.summary && old) it.doc.summary = it.doc.summary.split(old).join(num);
+        });
+        var maxSeq = 0;
+        invoices.forEach(function (it) { if (it.seq > maxSeq) maxSeq = it.seq; });
+        if ((parseInt(data.invoiceCounter, 10) || 0) !== maxSeq) {
+          // Only ever raise past issued numbers; never let a legacy
+          // counter (e.g. 5092) survive, and never reuse a number.
+          if ((parseInt(data.invoiceCounter, 10) || 0) > maxSeq && legacy.length) {
+            data.invoiceCounter = maxSeq; changed = true;
+          } else if ((parseInt(data.invoiceCounter, 10) || 0) < maxSeq) {
+            data.invoiceCounter = maxSeq; changed = true;
+          }
+        }
+        if (renames.length) {
+          (Array.isArray(data.payments) ? data.payments : []).forEach(function (pay) {
+            if (!pay) return;
+            renames.forEach(function (r) {
+              var stageMatch = r.doc.invoiceStageKey && pay.stage &&
+                r.doc.invoiceStageKey.split(':').slice(1).join(':') === String(pay.stage).trim().toLowerCase();
+              if (pay.ref === r.old || pay.invoiceNumber === r.old || stageMatch) {
+                pay.ref = r.num; pay.invoiceNumber = r.num; changed = true;
+              }
+            });
+          });
+          (Array.isArray(data.messages) ? data.messages : []).forEach(function (m) {
+            if (!m || !m.text) return;
+            renames.forEach(function (r) {
+              if (m.text.indexOf(r.old) !== -1) { m.text = m.text.split(r.old).join(r.num); changed = true; }
+            });
+          });
+        }
+        // Unissued stage payments must not carry a legacy random
+        // invoice ref: the number is only allocated on issue.
+        (Array.isArray(data.payments) ? data.payments : []).forEach(function (pay) {
+          if (pay && pay.ref && /^INV-\d+$/i.test(String(pay.ref)) &&
+              !invoices.some(function (it) { return it.doc.invoiceNumber === pay.ref; })) {
+            pay.ref = ''; changed = true;
+          }
+        });
+        return changed;
       }
       function invoiceDateLabel(iso) {
         var d = iso ? new Date(iso + 'T12:00:00') : new Date();
@@ -3044,6 +3149,7 @@
         if (!Array.isArray(data.documents)) data.documents = [];
         if (!Array.isArray(data.messages)) data.messages = [];
         if (!Array.isArray(data.payments)) data.payments = [];
+        normaliseInvoiceNumbers(data);
         var docId = 'inv-doc-' + String(spec.key).replace(/[^a-zA-Z0-9]+/g, '-');
         var existing = data.documents.find(function (d) {
           return d && (d.id === docId || d.invoiceKey === spec.key
@@ -3054,16 +3160,16 @@
         if (isDocumentTombstoned(data.deletedDocumentIds, { id: docId, invoiceStageKey: spec.invoiceStageKey || '' })) {
           return { issued: false, entry: null, tombstoned: true };
         }
-        var seq = parseInt(data.invoiceCounter, 10) || 0;
+        var seq = 0;
         data.documents.forEach(function (d) {
-          if (!isInvoiceDocument(d)) return;
-          var s = parseInt(d.invoiceSeq, 10) || 0;
-          if (!s) {
-            var m = String(d.invoiceNumber || d.ref || '').match(/-(\d{3,})$/);
-            if (m) s = parseInt(m[1], 10) || 0;
-          }
-          if (s > seq) seq = s;
+          var s2 = invoiceSeqOf(d, invoiceJobNumber(data));
+          if (s2 > seq) seq = s2;
         });
+        // Counter only counts if it is in step with issued numbers
+        // (a deleted top invoice must not have its number reused);
+        // a legacy counter far ahead of them is ignored.
+        var counter = parseInt(data.invoiceCounter, 10) || 0;
+        if (counter > seq && counter <= seq + 1) seq = counter;
         seq += 1;
         data.invoiceCounter = seq;
         var jobNumber = invoiceJobNumber(data);
@@ -3153,8 +3259,9 @@
           return tx.get(ref).then(function (snap) {
             if (!snap.exists) throw new Error('Project not found in Firestore.');
             var data = snap.data() || {};
+            var before = JSON.stringify([data.documents, data.messages, data.payments, data.invoiceCounter]);
             result = applyInvoiceToProjectData(data, spec);
-            if (!result.issued) return;
+            if (!result.issued && JSON.stringify([data.documents, data.messages, data.payments, data.invoiceCounter]) === before) return;
             tx.update(ref, {
               documents: data.documents,
               messages: data.messages,
@@ -3165,7 +3272,7 @@
             result._data = data;
           });
         }).then(function () {
-          if (result.issued && result._data && projects[projectId]) {
+          if (result._data && projects[projectId]) {
             projects[projectId].documents = result._data.documents;
             projects[projectId].messages = result._data.messages;
             projects[projectId].payments = result._data.payments;
@@ -3176,6 +3283,51 @@
         }).catch(function (err) {
           console.warn('Invoice issue error:', err);
           return { savedToFirestore: false, issued: false, entry: null, error: err };
+        });
+      }
+      // Owner-load backfill: renumber legacy invoices in place
+      // transactionally, without issuing anything new.
+      var invoiceRenumberInFlight = {};
+      function renumberProjectInvoices(projectId) {
+        var proj = projects[projectId];
+        if (!proj || invoiceRenumberInFlight[projectId]) return Promise.resolve(false);
+        var probe = JSON.parse(JSON.stringify({
+          ref: proj.ref, jobNumber: proj.jobNumber, id: proj.id,
+          documents: proj.documents || [], payments: proj.payments || [],
+          messages: proj.messages || [], invoiceCounter: proj.invoiceCounter
+        }));
+        if (!normaliseInvoiceNumbers(probe)) return Promise.resolve(false);
+        if (!firebaseState.db || !firebaseState.configured || !firebaseState.user) {
+          normaliseInvoiceNumbers(proj);
+          return Promise.resolve(true);
+        }
+        invoiceRenumberInFlight[projectId] = true;
+        var ref = firebaseState.db.collection('projects').doc(projectId);
+        var data = null;
+        return firebaseState.db.runTransaction(function (tx) {
+          return tx.get(ref).then(function (snap) {
+            if (!snap.exists) return;
+            data = snap.data() || {};
+            if (!normaliseInvoiceNumbers(data)) { data = null; return; }
+            tx.update(ref, {
+              documents: data.documents, messages: data.messages,
+              payments: data.payments, invoiceCounter: data.invoiceCounter,
+              updatedAt: new Date().toISOString()
+            });
+          });
+        }).then(function () {
+          delete invoiceRenumberInFlight[projectId];
+          if (data && projects[projectId]) {
+            projects[projectId].documents = data.documents;
+            projects[projectId].messages = data.messages;
+            projects[projectId].payments = data.payments;
+            projects[projectId].invoiceCounter = data.invoiceCounter;
+          }
+          return !!data;
+        }).catch(function (err) {
+          delete invoiceRenumberInFlight[projectId];
+          console.warn('Invoice renumber error:', err);
+          return false;
         });
       }
       function renderBrandedInvoiceHtml(doc, proj, bankDetails) {
@@ -4074,6 +4226,8 @@
     invoiceJobNumber: invoiceJobNumber,
     allocateInvoiceLocal: allocateInvoiceLocal,
     issueInvoice: issueInvoice,
+    renumberProjectInvoices: renumberProjectInvoices,
+    normaliseInvoiceNumbers: normaliseInvoiceNumbers,
     openInvoicePreview: openInvoicePreview,
     openDocumentPreview: openDocumentPreview,
     downloadQuotePdf: downloadQuotePdf,

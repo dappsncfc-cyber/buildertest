@@ -480,6 +480,7 @@
                 <h4 id="admin-chat-title" class="font-bold text-sm">Live Project Chat</h4>
                 <p id="admin-chat-subtitle" class="text-xs text-slate-300">Replying to Client</p>
               </div>
+              <span id="builder-chat-unread" class="hidden text-[11px] bg-amber-500 text-white font-bold px-2.5 py-0.5 rounded-full"></span>
               <span class="text-[11px] bg-emerald-500/20 text-emerald-300 px-2.5 py-0.5 rounded-full border border-emerald-500/30">Synced</span>
             </div>
 
@@ -614,7 +615,7 @@
   </div>
 
 
-  <script src="./app-core.js?v=20261226h"></script>
+  <script src="./app-core.js?v=20261226j"></script>
   <script>
   (function () {
     'use strict';
@@ -888,6 +889,20 @@
       }).join('');
       attachImageFallbacks();
       builderFeed.scrollTop = builderFeed.scrollHeight;
+      var uid = (firebaseState.user && (firebaseState.user.uid || firebaseState.user.email)) || 'anon';
+      var key = 'oti_builder_chat_seen_v1:' + uid + ':' + proj.id;
+      var incoming = (Array.isArray(proj.messages) ? proj.messages : []).filter(function (m) { return m.sender === 'client'; });
+      var seen = null;
+      try { seen = JSON.parse(window.localStorage.getItem(key) || 'null'); } catch (e) {}
+      var r = builderFeed.getBoundingClientRect();
+      var seenNow = !document.hidden && r.width > 0 && r.bottom > 0 && r.top < window.innerHeight;
+      var n = 0;
+      if (seenNow) {
+        try { window.localStorage.setItem(key, JSON.stringify((proj.messages || []).map(function (m) { return String(m.id); }))); } catch (e) {}
+      } else if (!seen) { n = incoming.length; }
+      else { var set = {}; seen.forEach(function (id) { set[id] = true; }); n = incoming.filter(function (m) { return !set[String(m.id)]; }).length; }
+      var unreadEl = document.getElementById('builder-chat-unread');
+      if (unreadEl) { unreadEl.textContent = n ? n + ' unread' : ''; unreadEl.classList.toggle('hidden', !n); }
     }
 
     function sendBuilderChatMessage(text, imageUrl) {

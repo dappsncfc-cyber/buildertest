@@ -974,7 +974,7 @@
   </div>
 
 
-  <script src="./app-core.js?v=20261226h"></script>
+  <script src="./app-core.js?v=20261226j"></script>
   <script>
   (function () {
     'use strict';
@@ -1066,11 +1066,22 @@
     }
     // Count items not seen before. Seeds on first visit; viewing the tab
     // (activeTab match) marks everything seen and returns 0.
+    function isDocVisible() { return !document.hidden && document.visibilityState !== 'hidden'; }
+    function isInViewport(el) {
+      if (!el || !isDocVisible()) return false;
+      var r = el.getBoundingClientRect();
+      return r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < window.innerHeight;
+    }
     function newItemCount(tab, proj, items) {
       var ids = itemIds(items);
       var seen = readSeenIds(tab, proj);
-      if (!seen) { writeSeenIds(tab, proj, ids); return 0; }
-      if (appState.activeTab === tab) { writeSeenIds(tab, proj, ids); return 0; }
+      // Chat: never seed on first sight — incoming messages stay unread
+      // until the thread is actually opened/seen in this portal.
+      if (!seen) {
+        if (tab === 'chat') return ids.length;
+        writeSeenIds(tab, proj, ids); return 0;
+      }
+      if (appState.activeTab === tab && isDocVisible() && tab !== 'chat') { writeSeenIds(tab, proj, ids); return 0; }
       var seenSet = {};
       seen.forEach(function (id) { seenSet[id] = true; });
       return ids.filter(function (id) { return !seenSet[id]; }).length;
@@ -1099,14 +1110,23 @@
       setTabBadge('badge-variations', 'mob-badge-variations', pendingVars ? pendingVars + ' Pending' : '');
       var duePayments = (proj.payments || []).filter(function (pay) { return pay.status === 'Due Now'; }).length;
       setTabBadge('badge-payments', 'mob-badge-payments', duePayments ? duePayments + ' Due' : '');
-      // Chat is a permanently visible aside on desktop, a tab on mobile.
-      var chatVisible = appState.activeTab === 'chat' ||
-        (window.matchMedia && window.matchMedia('(min-width: 1024px)').matches);
+      // Chat only counts as read when actually seen: document visible AND
+      // (mobile chat tab open, or desktop aside in the viewport). Rendering
+      // a list/badge must never auto-mark messages read.
+      var chatAside = document.getElementById('client-chat-aside');
+      var chatVisible = isDocVisible() &&
+        isInViewport(chatAside);
       var incoming = (proj.messages || []).filter(function (m) { return m.sender !== 'client'; });
       var unread = chatVisible ? (markTabSeen('chat', proj), 0) : newItemCount('chat', proj, incoming);
       setTabBadge('badge-chat-sm', 'mob-badge-chat', unread ? String(unread) : '');
     }
 
+    document.addEventListener('visibilitychange', function () {
+      if (!isDocVisible()) return;
+      var proj = getCurrentProject();
+      if (proj) updateClientTabBadges(proj);
+      if (typeof renderClientQuotes === 'function') renderClientQuotes();
+    });
     function renderClientPortal() {
       if (typeof subscribeClientQuotes === 'function') subscribeClientQuotes();
       if (typeof renderClientQuotes === 'function') renderClientQuotes();
@@ -1498,7 +1518,7 @@
       function selectTab(tabName) {
         appState.activeTab = tabName;
         var currentProj = getCurrentProject();
-        markTabSeen(tabName, currentProj);
+        if (isDocVisible()) markTabSeen(tabName, currentProj);
         if (currentProj) updateClientTabBadges(currentProj);
         var tabKeys = ['photos', 'documents', 'variations', 'payments', 'quotes', 'chat'];
         tabKeys.forEach(function (key) {
@@ -2310,17 +2330,17 @@
       var incoming = (Array.isArray(q.messages) ? q.messages : []).filter(function (m) { return m.sender !== 'client'; });
       var seen = null;
       try { seen = JSON.parse(window.localStorage.getItem(quoteChatSeenKey(q.id)) || 'null'); } catch (e) {}
-      if (!seen) {
-        // First sight: seed as seen so old threads don't badge as new.
-        try { window.localStorage.setItem(quoteChatSeenKey(q.id), JSON.stringify(incoming.map(function (m) { return String(m.id); }))); } catch (e) {}
-        return 0;
-      }
+      // No first-sight seeding: messages from Chris stay unread until the
+      // client actually opens this quote thread.
+      if (!seen) return incoming.length;
       var seenSet = {};
       seen.forEach(function (id) { seenSet[id] = true; });
       return incoming.filter(function (m) { return !seenSet[String(m.id)]; }).length;
     }
     function markQuoteChatSeen(q) {
-      if (!q) return;
+      if (!q || !isDocVisible()) return;
+      var modal = document.getElementById('client-quote-chat-modal');
+      if (!modal || modal.classList.contains('hidden') || activeQuoteChatId !== q.id) return;
       var ids = (Array.isArray(q.messages) ? q.messages : []).map(function (m) { return String(m.id); });
       try { window.localStorage.setItem(quoteChatSeenKey(q.id), JSON.stringify(ids)); } catch (e) {}
     }

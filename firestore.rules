@@ -92,11 +92,15 @@ service cloud.firestore {
         // users/{uid}.role == 'builder': a builder who self-signed
         // up before being added has a stale role=client doc they
         // cannot self-promote, which denied every assigned job.
-        || (data.get('assignedBuilderUids', []) is list
-            && request.auth.uid in data.get('assignedBuilderUids', []))
-        || (data.get('assignedBuilderEmails', []) is list
-            && authEmail() != ''
-            && authEmail() in data.get('assignedBuilderEmails', []))
+        // Direct field access (not data.get('field', [])): Firestore
+        // query proof for array-contains only recognises
+        // `value in resource.data.field`. The .get() form made both
+        // builder list queries unprovable -> permission-denied
+        // listener -> "Access Denied" with no jobs, even when the
+        // arrays were populated correctly.
+        || request.auth.uid in data.assignedBuilderUids
+        || request.auth.token.email in data.assignedBuilderEmails
+        || authEmail() in data.assignedBuilderEmails
         || (u.get('role', '') == 'builder'
             && myProfileId() != ''
             && data.get('assignedBuilders', []) is list

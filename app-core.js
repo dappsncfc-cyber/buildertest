@@ -862,7 +862,7 @@
             var assignedUids = p && Array.isArray(p.assignedBuilderUids) ? p.assignedBuilderUids : [];
             var assignedEmails = p && Array.isArray(p.assignedBuilderEmails) ? p.assignedBuilderEmails : [];
             return assignedUids.indexOf(bUid) !== -1 ||
-              (bEmailLower && assignedEmails.indexOf(bEmailLower) !== -1) ||
+              (bEmailLower && assignedEmails.some(function (e) { return String(e || '').trim().toLowerCase() === bEmailLower; })) ||
               matchedBuilderIds.some(function (bid) { return assigned.indexOf(bid) !== -1; });
           });
         }
@@ -1016,6 +1016,10 @@
 
         function onProjectsError(err) {
           console.warn('Firestore listener error:', err);
+          // Parallel queries (uid + email): one denied listener must
+          // not flip the banner to Access Denied when another query
+          // already delivered jobs successfully.
+          if (firebaseState.projectsQuerySucceeded) return;
           firebaseState.connected = false;
           if (err && err.code === 'permission-denied') {
             // Signed in but denied is NOT a sign-in problem: say so,
@@ -1037,6 +1041,7 @@
             }
           });
           firebaseState.connected = true;
+          firebaseState.projectsQuerySucceeded = true;
           updateDbStatusUI('live', 'Firestore Live');
           refreshProjectSelector();
           renderAll();
@@ -1044,6 +1049,7 @@
         }
 
         projects = {};
+        firebaseState.projectsQuerySucceeded = false;
 
         if (role === 'owner') {
           firebaseState.unsubscribeProjects = col.onSnapshot(function (snapshot) {

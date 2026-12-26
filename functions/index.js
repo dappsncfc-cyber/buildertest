@@ -295,20 +295,21 @@ exports.sendPortalPushNotification = onDocumentCreated('notifications/{notificat
   let successCount = 0;
   let failureCount = 0;
   const errorCodes = [];
+  const deliveryLog = [];
   const cleanupPromises = [];
 
   for (const [role, entries] of tokensByRole.entries()) {
     const page = ROLE_PAGES[role] || 'index.html';
     const url = PORTAL_BASE_URL + page;
-    // Data-only payload: the service worker displays it manually via
-    // showNotification in onBackgroundMessage, which wakes a killed SW
-    // when the app is fully closed. (The notification-payload variant
-    // relied on SDK auto-display and did not arrive closed-app on Dan's
-    // phone; data-only was never tested closed-app with the function
-    // deployed.) Unique tag per notification so a second alert does not
-    // silently replace an unread one. Urgency high + TTL make FCM wake
-    // the device promptly instead of batching until the phone next wakes.
+    // Notification + data payload (not data-only): Android may defer
+    // data-only web pushes when the app is closed, and iOS installed
+    // PWAs only reliably surface a real notification payload. The SW
+    // still handles the push event and dedupes by tag, so the browser
+    // auto-display and SW display cannot stack duplicates (same tag
+    // replaces). Urgency high + TTL wake the device promptly.
+    const tag = 'oti-' + event.params.notificationId;
     const message = {
+      notification: { title: String(title), body: String(body) },
       // FCM requires every data value to be a string; a non-string
       // (e.g. numeric projectId) rejects the whole multicast silently.
       data: {
@@ -318,11 +319,20 @@ exports.sendPortalPushNotification = onDocumentCreated('notifications/{notificat
         quoteId: String(quoteId),
         type: String(data.type || 'update'),
         url: String(url),
-        tag: 'oti-' + event.params.notificationId,
+        tag,
         icon: PORTAL_BASE_URL + 'icon-192.png'
       },
       webpush: {
         headers: { Urgency: 'high', TTL: '86400' },
+        notification: {
+          title: String(title),
+          body: String(body),
+          icon: PORTAL_BASE_URL + 'icon-192.png',
+          badge: PORTAL_BASE_URL + 'icon-192.png',
+          tag,
+          renotify: true,
+          data: { url: String(url), projectId: String(projectId), quoteId: String(quoteId) }
+        },
         fcmOptions: { link: url }
       },
       tokens: entries.map((e) => e.token)
@@ -331,6 +341,11 @@ exports.sendPortalPushNotification = onDocumentCreated('notifications/{notificat
     successCount += response.successCount;
     failureCount += response.failureCount;
     response.responses.forEach((res, idx) => {
+      deliveryLog.push({
+        role, success: !!res.success,
+        messageId: res.messageId || null,
+        errorCode: res.error ? (res.error.code || 'unknown') : null
+      });
       if (!res.success && res.error) {
         errorCodes.push(res.error.code || 'unknown');
         if ([
@@ -347,6 +362,7 @@ exports.sendPortalPushNotification = onDocumentCreated('notifications/{notificat
   }
   await Promise.all([...cleanupPromises, ...staleCleanup]);
 
+  console.log('[push] notification', event.params.notificationId, JSON.stringify(deliveryLog));
   await snap.ref.update({
     sent: successCount > 0,
     status: failureCount === 0 ? 'sent' : (successCount > 0 ? 'partial' : 'failed'),
@@ -355,6 +371,7 @@ exports.sendPortalPushNotification = onDocumentCreated('notifications/{notificat
     tokenCount: totalTokens,
     recipientCount: recipientDocs.size,
     errorCodes: [...new Set(errorCodes)],
+    deliveryLog,
     emailQueued: emailResult.queued || 0,
     sentAt: admin.firestore.FieldValue.serverTimestamp()
   });

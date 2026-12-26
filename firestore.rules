@@ -161,7 +161,11 @@ service cloud.firestore {
             && request.resource.data.get('assignedBuilders', [])
                  == resource.data.get('assignedBuilders', [])
             && request.resource.data.get('archived', false)
-                 == resource.data.get('archived', false));
+                 == resource.data.get('archived', false)
+            // Members may add chat messages but never remove any:
+            // clearing a project's chat is owner-only.
+            && request.resource.data.get('messages', []).size()
+                 >= resource.data.get('messages', []).size());
       allow delete: if isOwner();
     }
 
@@ -255,7 +259,10 @@ service cloud.firestore {
         && request.resource.data.sent == false;
       allow get, list: if isOwner()
         || (isSignedIn() && resource.data.targetRole == myRole());
-      allow update, delete: if false;
+      allow update: if false;
+      // Owners may delete notifications (e.g. chat alerts when
+      // clearing a project's chat); nobody else may.
+      allow delete: if isOwner();
     }
 
     // Default deny for anything not matched above.

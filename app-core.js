@@ -331,6 +331,104 @@
         });
       }
 
+
+
+      // Append one chat message transactionally against the latest
+      // server copy, so a stale portal cannot resurrect messages the
+      // owner has cleared (or drop ones just sent).
+      function appendProjectMessage(projectId, messageEntry) {
+        if (!firebaseState.db || !firebaseState.configured || !firebaseState.user) {
+          return Promise.resolve({ savedToFirestore: false });
+        }
+        var ref = firebaseState.db.collection('projects').doc(projectId);
+        return firebaseState.db.runTransaction(function (tx) {
+          return tx.get(ref).then(function (snap) {
+            if (!snap.exists) throw new Error('Project not found in Firestore.');
+            var data = snap.data() || {};
+            var messages = Array.isArray(data.messages) ? data.messages.slice() : [];
+            if (!messages.some(function (m) { return m && m.id === messageEntry.id; })) {
+              messages.push(messageEntry);
+            }
+            tx.update(ref, { messages: messages, updatedAt: new Date().toISOString() });
+          });
+        }).then(function () { return { savedToFirestore: true }; })
+          .catch(function (err) {
+            console.warn('Firestore chat append error:', err);
+            return { savedToFirestore: false, error: err };
+          });
+      }
+
+      // Owner-only: clear a project's chat. Messages live as an array on
+      // the project doc, so clearing is one transaction setting it to []
+      // (count read from the latest server copy, not a stale local one),
+      // stamping an audit trail on the project. Chat notifications for
+      // the project are then deleted in batches. Project, quotes and
+      // documents are untouched. Rules enforce owner-only: members may
+      // not shrink messages, and only owners may delete notifications.
+      function clearProjectChat(projectId) {
+        if (!firebaseState.db || !firebaseState.configured || !firebaseState.user) {
+          return Promise.resolve({ cleared: false, error: new Error('Sign in required to clear chat.') });
+        }
+        if (firebaseState.userRole !== 'owner') {
+          return Promise.resolve({ cleared: false, error: new Error('Only the owner can clear project chat.') });
+        }
+        var ref = firebaseState.db.collection('projects').doc(projectId);
+        var deletedCount = 0;
+        var clearedAt = new Date().toISOString();
+        return firebaseState.db.runTransaction(function (tx) {
+          return tx.get(ref).then(function (snap) {
+            if (!snap.exists) throw new Error('Project not found in Firestore.');
+            var data = snap.data() || {};
+            deletedCount = Array.isArray(data.messages) ? data.messages.length : 0;
+            tx.update(ref, {
+              messages: [],
+              chatClearedAt: clearedAt,
+              chatClearedBy: firebaseState.user.email || firebaseState.user.uid,
+              chatClearedCount: deletedCount,
+              updatedAt: clearedAt
+            });
+          });
+        }).then(function () {
+          if (projects[projectId]) {
+            projects[projectId].messages = [];
+            projects[projectId].chatClearedAt = clearedAt;
+            projects[projectId].chatClearedCount = deletedCount;
+          }
+          // Delete this project's chat notifications, 400 per batch,
+          // looping until none remain (pagination-safe).
+          var notificationsDeleted = 0;
+          function deleteBatch() {
+            return firebaseState.db.collection('notifications')
+              .where('projectId', '==', projectId)
+              .where('type', '==', 'chat')
+              .limit(400)
+              .get()
+              .then(function (snap) {
+                if (snap.empty) return notificationsDeleted;
+                var batch = firebaseState.db.batch();
+                snap.docs.forEach(function (doc) { batch.delete(doc.ref); });
+                return batch.commit().then(function () {
+                  notificationsDeleted += snap.size;
+                  return snap.size === 400 ? deleteBatch() : notificationsDeleted;
+                });
+              });
+          }
+          return deleteBatch().then(function (n) {
+            return { cleared: true, projectId: projectId, deletedCount: deletedCount, notificationsDeleted: n };
+          }).catch(function (err) {
+            // Chat itself is cleared; notification tidy-up failing is a
+            // warning, not a reason to report the clear as failed.
+            console.warn('Chat notification cleanup error:', err);
+            return { cleared: true, projectId: projectId, deletedCount: deletedCount,
+              notificationsDeleted: notificationsDeleted,
+              warning: 'Chat cleared, but some chat notifications could not be removed.' };
+          });
+        }).catch(function (err) {
+          console.warn('Clear chat error:', err);
+          return { cleared: false, projectId: projectId, error: err };
+        });
+      }
+
       function addProjectDocument(projectId, entry, messageEntry) {
         return mutateProjectDocuments(projectId, function (current) {
           var merged = mergeDocumentAdd(current.documents, current.deletedDocumentIds, entry);
@@ -413,6 +511,13 @@
             if (!options || !options.includeDocuments) {
               delete cleanPayload.documents;
               delete cleanPayload.deletedDocumentIds;
+            }
+            // Chat likewise: messages are only written transactionally
+            // (appendProjectMessage / clearProjectChat / document
+            // helpers) so a stale whole-project save cannot resurrect
+            // a cleared chat. Initial creation opts back in.
+            if (!options || !options.includeMessages) {
+              delete cleanPayload.messages;
             }
             delete cleanPayload._issuedDocEntries;
             cleanPayload.id = pid;
@@ -2664,6 +2769,8 @@
     mergeDocumentAdd: mergeDocumentAdd,
     mergeDocumentDelete: mergeDocumentDelete,
     deleteProjectFromFirestore: deleteProjectFromFirestore,
+    clearProjectChat: clearProjectChat,
+    appendProjectMessage: appendProjectMessage,
     loadPersistedProfiles: loadPersistedProfiles,
     savePersistedProfiles: savePersistedProfiles,
     getCurrentProject: getCurrentProject,

@@ -2316,6 +2316,136 @@
         });
       }
 
+
+      // ---- Project/quote card notifications --------------------------
+      // Owner and client project/quote cards carry a red badge with the number
+      // of unread notifications for that project/quote. The owner
+      // listener already receives every notification; here we keep
+      // them (deduped, excluding Chris's own actions) plus a per-user
+      // processed/unread set in localStorage so badges survive refresh
+      // and only clear when Chris views them. First run only counts
+      // the last 24 hours, so historic notifications don't badge.
+      var ownerCardNotificationItems = [];
+      var ownerCardNotifState = null;
+      var ownerCardNotifUid = '';
+      function ownerCardNotifStorageKey() {
+        var uid = (firebaseState.user && (firebaseState.user.uid || firebaseState.user.email)) || 'anon';
+        return 'oti_owner_card_notifications_v1:' + uid;
+      }
+      function loadOwnerCardNotifState() {
+        var key = ownerCardNotifStorageKey();
+        if (ownerCardNotifState && ownerCardNotifUid === key) return ownerCardNotifState;
+        ownerCardNotifUid = key;
+        var parsed = null;
+        try { parsed = JSON.parse(window.localStorage.getItem(key) || 'null'); } catch (e) {}
+        if (!parsed || !Array.isArray(parsed.processed) || !Array.isArray(parsed.unread)) {
+          parsed = { processed: [], unread: [], baselineMs: Date.now() - 24 * 60 * 60 * 1000 };
+        }
+        ownerCardNotifState = parsed;
+        return parsed;
+      }
+      function persistOwnerCardNotifState() {
+        if (!ownerCardNotifState) return;
+        // Cap stored ids so localStorage cannot grow without bound.
+        ownerCardNotifState.processed = ownerCardNotifState.processed.slice(-500);
+        ownerCardNotifState.unread = ownerCardNotifState.unread.slice(-500);
+        try { window.localStorage.setItem(ownerCardNotifUid, JSON.stringify(ownerCardNotifState)); } catch (e) {}
+      }
+      function notifyOwnerCardNotificationsChanged() {
+        try {
+          if (typeof window.onOtiCardNotifications === 'function') window.onOtiCardNotifications();
+          if (typeof window.onOtiOwnerNotifications === 'function') window.onOtiOwnerNotifications();
+        } catch (e) {}
+      }
+      function recordOwnerCardNotifications(snapshot) {
+        var cardRole = firebaseState.userRole || appState.role;
+        if (cardRole !== 'owner' && cardRole !== 'client') return;
+        var state = loadOwnerCardNotifState();
+        var processed = {};
+        state.processed.forEach(function (id) { processed[String(id)] = true; });
+        var unread = {};
+        state.unread.forEach(function (id) { unread[String(id)] = true; });
+        var byKey = {};
+        var items = [];
+        snapshot.forEach(function (doc) {
+          var n = doc.data() || {};
+          if (!n.projectId && !n.quoteId) return;
+          if (firebaseState.user && n.createdByUid === firebaseState.user.uid) return;
+          if (cardRole === 'owner' && /Chris \(Owner\)/.test(String(n.title || ''))) return;
+          var createdMs = Number(n.createdAtMs) || 0;
+          // Builder photo/diary updates queue the same event for the
+          // client and for Chris; count it once on the card.
+          var dedupeKey = [n.createdByUid || '', n.type || '', n.projectId || '', n.quoteId || '',
+            String(n.body || ''), Math.floor(createdMs / 15000)].join('|');
+          var existing = byKey[dedupeKey];
+          if (existing) {
+            existing.ids.push(doc.id);
+            if (n.targetRole === 'owner' && existing.targetRole !== 'owner') {
+              existing.title = n.title; existing.targetRole = n.targetRole;
+            }
+            return;
+          }
+          var item = {
+            id: doc.id, ids: [doc.id], type: n.type || 'update',
+            projectId: n.projectId || '', quoteId: n.quoteId || '',
+            projectName: n.projectName || '', targetRole: n.targetRole || '',
+            title: n.title || '', body: n.body || '', createdAtMs: createdMs
+          };
+          byKey[dedupeKey] = item;
+          items.push(item);
+        });
+        items.sort(function (a, b) { return b.createdAtMs - a.createdAtMs; });
+        items = items.slice(0, 200);
+        var presentIds = {};
+        items.forEach(function (item) {
+          item.ids.forEach(function (id) {
+            presentIds[id] = true;
+            if (!processed[id]) {
+              processed[id] = true;
+              if (item.createdAtMs >= (state.baselineMs || 0)) unread[id] = true;
+            }
+          });
+        });
+        var nextProcessed = Object.keys(processed);
+        var nextUnread = Object.keys(unread).filter(function (id) { return presentIds[id]; });
+        var changed = nextUnread.slice().sort().join(',') !== state.unread.slice().sort().join(',');
+        state.processed = nextProcessed;
+        state.unread = nextUnread;
+        persistOwnerCardNotifState();
+        ownerCardNotificationItems = items;
+        if (changed) notifyOwnerCardNotificationsChanged();
+      }
+      function getOwnerCardNotifications(projectId, quoteId) {
+        var state = loadOwnerCardNotifState();
+        var unread = {};
+        state.unread.forEach(function (id) { unread[String(id)] = true; });
+        return ownerCardNotificationItems.filter(function (item) {
+          var isUnread = item.ids.some(function (id) { return unread[id]; });
+          if (!isUnread) return false;
+          return quoteId ? item.quoteId === quoteId
+            : (item.projectId === projectId && !item.quoteId);
+        });
+      }
+      function markOwnerCardNotificationsSeen(ids) {
+        if (!ids || !ids.length) return;
+        var state = loadOwnerCardNotifState();
+        var remove = {};
+        ids.forEach(function (id) { remove[String(id)] = true; });
+        var before = state.unread.length;
+        state.unread = state.unread.filter(function (id) { return !remove[String(id)]; });
+        if (state.unread.length !== before) {
+          persistOwnerCardNotifState();
+          notifyOwnerCardNotificationsChanged();
+        }
+      }
+      function markOwnerCardNotificationsSeenFor(projectId, quoteId, types) {
+        var ids = [];
+        getOwnerCardNotifications(projectId, quoteId).forEach(function (item) {
+          if (!types || types.indexOf(item.type) !== -1) ids = ids.concat(item.ids);
+        });
+        markOwnerCardNotificationsSeen(ids);
+      }
+
       function subscribeToNotifications() {
         if (!firebaseState.db) return;
         if (firebaseState.unsubscribeNotifications) {
@@ -2332,6 +2462,7 @@
           : firebaseState.db.collection('notifications').where('targetRole', '==', notifyRole);
         firebaseState.unsubscribeNotifications = notifQuery
           .onSnapshot(function (snapshot) {
+            if (notifyRole === 'owner' || notifyRole === 'client') recordOwnerCardNotifications(snapshot);
             snapshot.docChanges().forEach(function (change) {
               if (change.type !== 'added') return;
               var n = change.doc.data();
@@ -3848,6 +3979,12 @@
     isFinancialNotification: isFinancialNotification,
     visibleMessagesForRole: visibleMessagesForRole,
     queueNotification: queueNotification,
+    getOwnerCardNotifications: getOwnerCardNotifications,
+    markOwnerCardNotificationsSeen: markOwnerCardNotificationsSeen,
+    markOwnerCardNotificationsSeenFor: markOwnerCardNotificationsSeenFor,
+    getCardNotifications: getOwnerCardNotifications,
+    markCardNotificationsSeen: markOwnerCardNotificationsSeen,
+    markCardNotificationsSeenFor: markOwnerCardNotificationsSeenFor,
     notificationDeepLink: notificationDeepLink,
     goToNotification: goToNotification,
     applyDeepLink: applyDeepLink,

@@ -2045,6 +2045,14 @@
               if (firebaseState.user && n.createdByUid === firebaseState.user.uid) return;
               var currentRole = firebaseState.userRole || appState.role;
               if (currentRole !== 'owner' && n.targetRole && n.targetRole !== currentRole) return;
+              // Project alerts only for a project this user can see
+              // (local cache is populated only by their own scoped
+              // queries): previously every client was toasted about
+              // every other client's project chat.
+              if (n.projectId && currentRole !== 'owner') {
+                var knownProjects = (typeof projects !== 'undefined' && projects) ? projects : {};
+                if (Object.keys(knownProjects).length && !knownProjects[n.projectId]) return;
+              }
               // Quote chat alerts only for a quote assigned to this
               // client (present in their local quotes cache, which is
               // only populated by their own-quote queries).

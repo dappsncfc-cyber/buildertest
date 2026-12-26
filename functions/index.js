@@ -84,10 +84,35 @@ async function queueUpdateEmails(db, event, data, project, quote) {
     (quote && quote.clientEmail) || (project && project.clientEmail) || ''
   ).trim().toLowerCase();
 
+  // A builder who self-signed up before assignment can have a stale
+  // users doc saying role=client (they cannot self-promote). Trusting
+  // that made builder chat look client-originated, so the client was
+  // never emailed. Chris's assignment is the authority: sender uid /
+  // email in the project's assigned-builder arrays (or the directory)
+  // means builder, whatever the stale role says.
+  let senderIsBuilder = senderRole === 'builder';
+  if (!senderIsBuilder && project) {
+    const uids = Array.isArray(project.assignedBuilderUids) ? project.assignedBuilderUids : [];
+    const emails = (Array.isArray(project.assignedBuilderEmails) ? project.assignedBuilderEmails : [])
+      .map((e) => String(e || '').toLowerCase());
+    senderIsBuilder = (!!createdByUid && uids.includes(createdByUid))
+      || (!!senderEmail && emails.includes(senderEmail));
+  }
+  if (!senderIsBuilder && (createdByUid || senderEmail)) {
+    const dirSnap = await db.collection('profiles').doc('directory').get().catch(() => null);
+    const builders = (dirSnap && dirSnap.exists && Array.isArray(dirSnap.data().builders))
+      ? dirSnap.data().builders : [];
+    senderIsBuilder = builders.some((b) => b
+      && ((createdByUid && b.authUid === createdByUid)
+        || (senderEmail && String(b.email || '').toLowerCase() === senderEmail)));
+  }
+
   const recipients = new Map(); // email -> portal role
-  const clientOriginated = senderRole === 'client'
-    || (clientEmail && senderEmail === clientEmail);
-  if (clientOriginated || data.targetRole === 'owner') {
+  const clientOriginated = !senderIsBuilder && (senderRole === 'client'
+    || (clientEmail && senderEmail === clientEmail));
+  // Builder chat (and any builder update) goes to BOTH the client and
+  // Chris; client activity goes to Chris; owner activity to the client.
+  if (clientOriginated || senderIsBuilder || data.targetRole === 'owner') {
     recipients.set(OWNER_EMAIL, 'owner');
   }
   if (!clientOriginated && data.targetRole !== 'owner' && validEmail(clientEmail)) {
@@ -231,10 +256,17 @@ exports.sendPortalPushNotification = onDocumentCreated('notifications/{notificat
     const projectIds = Array.isArray(userData.projectIds) ? userData.projectIds : [];
     if (projectId && (projectIds.includes(projectId) || userData.projectId === projectId)) return true;
     if (targetRole === 'client') {
-      return !!clientEmail && (userData.email || '').toLowerCase() === clientEmail;
+      return (!!clientEmail && (userData.email || '').toLowerCase() === clientEmail)
+        || (!!project && !!project.clientUid && userId === project.clientUid)
+        || (!!project && !!project.clientId && userData.profileId === project.clientId);
     }
     if (targetRole === 'builder') {
-      return !!userData.profileId && assignedBuilders.includes(userData.profileId);
+      const uids = (project && Array.isArray(project.assignedBuilderUids)) ? project.assignedBuilderUids : [];
+      const emails = ((project && Array.isArray(project.assignedBuilderEmails)) ? project.assignedBuilderEmails : [])
+        .map((e) => String(e || '').toLowerCase());
+      return (!!userData.profileId && assignedBuilders.includes(userData.profileId))
+        || uids.includes(userId)
+        || (!!userData.email && emails.includes(String(userData.email).toLowerCase()));
     }
     return false;
   }

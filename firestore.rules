@@ -85,9 +85,11 @@ service cloud.firestore {
             && projectId in u.get('projectIds', []))
         // Builder assigned to the project (profile id, as stored).
         || (u.get('role', '') == 'builder'
-            && myProfileId() != ''
-            && data.get('assignedBuilders', []) is list
-            && myProfileId() in data.get('assignedBuilders', []))
+            && ((myProfileId() != ''
+                  && data.get('assignedBuilders', []) is list
+                  && myProfileId() in data.get('assignedBuilders', []))
+                || (data.get('assignedBuilderUids', []) is list
+                    && request.auth.uid in data.get('assignedBuilderUids', []))))
       );
     }
 
@@ -165,6 +167,8 @@ service cloud.firestore {
                  == resource.data.get('clientProfileId', '')
             && request.resource.data.get('assignedBuilders', [])
                  == resource.data.get('assignedBuilders', [])
+            && request.resource.data.get('assignedBuilderUids', [])
+                 == resource.data.get('assignedBuilderUids', [])
             && request.resource.data.get('archived', false)
                  == resource.data.get('archived', false)
             // Members may add chat messages but never remove any:

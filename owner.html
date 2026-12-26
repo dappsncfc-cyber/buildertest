@@ -1414,7 +1414,7 @@
   </div>
 
 
-  <script src="./app-core.js?v=20261226k"></script>
+  <script src="./app-core.js?v=20261226l"></script>
   <script>
   (function () {
     'use strict';
@@ -1843,10 +1843,11 @@
 
         var buildersList = document.getElementById('owner-builders-list');
         if (buildersList) {
-          if (!profiles.builders.length) {
+          var allBuilders = getSelectableBuilders();
+          if (!allBuilders.length) {
             buildersList.innerHTML = '<p class="text-xs text-slate-500">No builder profiles added yet.</p>';
           } else {
-            buildersList.innerHTML = profiles.builders.map(function (b) {
+            buildersList.innerHTML = allBuilders.map(function (b) {
               var badgeCls = b.status === 'Active'
                 ? 'bg-emerald-100 text-emerald-800'
                 : 'bg-slate-100 text-slate-600';
@@ -1862,6 +1863,7 @@
                       '<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">' + escapeHtml(b.title) + '</span>' +
                       '<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full ' + badgeCls + '">' + escapeHtml(b.status || 'Active') + '</span>' +
                       '<span class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-slate-100 text-slate-700">' + assignedCount + ' project' + (assignedCount === 1 ? '' : 's') + '</span>' +
+                      (b.fromUserAccount ? '<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-sky-100 text-sky-800">Login account — edit to save profile</span>' : '') +
                     '</div>' +
                     '<p class="text-xs text-slate-600 mt-1">' + escapeHtml(b.email) + (b.phone ? ' • ' + escapeHtml(b.phone) : '') + '</p>' +
                     (b.trade ? '<p class="text-[11px] text-slate-500 mt-0.5">Specialism: ' + escapeHtml(b.trade) + '</p>' : '') +
@@ -2454,8 +2456,24 @@
       // Turn a selected user-account builder into a real directory
       // profile (once) and link the user doc's profileId to it, so
       // assignedBuilders + rules + builder portal all line up.
+      function syncBuilderUserDoc(bld) {
+        if (bld && bld.authUid && firebaseState.db) {
+          firebaseState.db.collection('users').doc(bld.authUid)
+            .set({ role: 'builder', profileId: bld.id, displayName: bld.name || '', email: bld.email || '' }, { merge: true }).catch(function () {});
+        }
+      }
+      function syncAssignedBuilderUids(proj) {
+        if (!proj) return;
+        var uids = [];
+        (Array.isArray(proj.assignedBuilders) ? proj.assignedBuilders : []).forEach(function (bid) {
+          var b = findSelectableBuilder(bid);
+          if (b && b.authUid && uids.indexOf(b.authUid) === -1) uids.push(b.authUid);
+        });
+        proj.assignedBuilderUids = uids;
+      }
       function ensureDirectoryBuilder(bld) {
-        if (!bld || !bld.fromUserAccount) return bld;
+        if (!bld) return bld;
+        if (!bld.fromUserAccount) { syncBuilderUserDoc(bld); return bld; }
         var profiles = OTI.getProfiles();
         var created = {
           id: bld.profileId || ('bld-' + bld.authUid),
@@ -2470,8 +2488,7 @@
         profiles.builders.unshift(created);
         savePersistedProfiles();
         if (firebaseState.db) {
-          firebaseState.db.collection('users').doc(bld.authUid)
-            .set({ profileId: created.id }, { merge: true }).catch(function () {});
+          syncBuilderUserDoc(created);
         }
         return created;
       }
@@ -2792,6 +2809,8 @@
             e.preventDefault();
             var idVal = document.getElementById('owner-builder-id').value;
             var existingB = profiles.builders.find(function (b) { return b.id === idVal; });
+            var accountB = (!existingB && idVal.indexOf('user:') === 0) ? findSelectableBuilder(idVal) : null;
+            if (accountB) idVal = accountB.profileId || ('bld-' + accountB.authUid);
             var bData = {
               id: idVal || ('bld-' + Date.now()),
               name: document.getElementById('owner-builder-name').value.trim(),
@@ -2800,7 +2819,7 @@
               phone: document.getElementById('owner-builder-phone').value.trim(),
               trade: document.getElementById('owner-builder-trade').value.trim(),
               status: document.getElementById('owner-builder-status').value || 'Active',
-              authUid: existingB && existingB.authUid ? existingB.authUid : ''
+              authUid: (existingB && existingB.authUid) ? existingB.authUid : (accountB ? accountB.authUid : '')
             };
             if (!bData.name || !bData.email) return;
 
@@ -2820,6 +2839,13 @@
             document.getElementById('owner-builder-create-auth').checked = true;
             document.getElementById('owner-builder-submit-btn').textContent = 'Save Builder Profile';
             savePersistedProfiles();
+            if (firebaseState.db && bData.authUid) {
+              firebaseState.db.collection('users').doc(bData.authUid).set({ role: 'builder', profileId: bData.id, displayName: bData.name, email: bData.email, phone: bData.phone || '' }, { merge: true }).catch(function () {});
+            } else if (firebaseState.db && bData.email) {
+              firebaseState.db.collection('users').where('email', '==', bData.email).get().then(function (snap) {
+                snap.forEach(function (d) { bData.authUid = d.id; savePersistedProfiles(); d.ref.set({ role: 'builder', profileId: bData.id, displayName: bData.name, phone: bData.phone || '' }, { merge: true }).catch(function () {}); });
+              }).catch(function () {});
+            }
             renderOwnerConsole();
 
             if (bCreateAuth && bPassword && bPassword.length >= 6) {
@@ -3371,6 +3397,7 @@
               existing.activeStage = activeStage;
               existing.buildStages = customStagesList;
               existing.assignedBuilders = checkedBuilders;
+              syncAssignedBuilderUids(existing);
               existing.progress = progress;
               existing.weather = weather;
               existing.tradesOnSite = tradesOnSite;
@@ -3435,6 +3462,7 @@
               activeStage: activeStage,
               buildStages: customStagesList,
               assignedBuilders: checkedBuilders,
+              assignedBuilderUids: checkedBuilders.map(function (bid) { var bb = findSelectableBuilder(bid); return bb && bb.authUid ? bb.authUid : ''; }).filter(Boolean),
               progress: progress,
               weather: weather,
               tradesOnSite: tradesOnSite,
@@ -3543,7 +3571,7 @@
               document.getElementById('owner-builder-id').value = '';
               document.getElementById('owner-builder-submit-btn').textContent = 'Save Builder Profile';
             } else if (action === 'edit-builder') {
-              var bEdit = profiles.builders.find(function (b) { return b.id === trigger.dataset.builderId; });
+              var bEdit = findSelectableBuilder(trigger.dataset.builderId) || profiles.builders.find(function (b) { return b.id === trigger.dataset.builderId; });
               if (bEdit) {
                 document.getElementById('owner-builder-id').value = bEdit.id;
                 document.getElementById('owner-builder-name').value = bEdit.name || '';
@@ -3555,6 +3583,7 @@
                 document.getElementById('owner-builder-submit-btn').textContent = 'Update Builder Profile';
               }
             } else if (action === 'delete-builder') {
+              if (String(trigger.dataset.builderId).indexOf('user:') === 0) { showToast('This is a login account with no saved profile yet — remove it in Registered Users below, or Edit to save its profile first.', 'info'); return; }
               var removedBuilderObj = profiles.builders.find(function (b) { return b.id === trigger.dataset.builderId; });
               profiles.builders = profiles.builders.filter(function (b) { return b.id !== trigger.dataset.builderId; });
               savePersistedProfiles();
@@ -3633,6 +3662,7 @@
                 return;
               }
               qProj.assignedBuilders.push(qResolvedId);
+              syncAssignedBuilderUids(qProj);
               savePersistedState(qPid);
               renderOwnerConsole();
               renderAll();
@@ -3650,6 +3680,7 @@
                 var assignedId = assignedBuilder ? assignedBuilder.id : selEl.value;
                 if (targetProj.assignedBuilders.indexOf(assignedId) === -1) {
                   targetProj.assignedBuilders.push(assignedId);
+              syncAssignedBuilderUids(targetProj);
                   savePersistedState(assignPid);
                   renderOwnerConsole();
                   renderAll();
@@ -3665,6 +3696,7 @@
               var remProj = projects[remPid];
               if (remProj && Array.isArray(remProj.assignedBuilders)) {
                 remProj.assignedBuilders = remProj.assignedBuilders.filter(function (id) { return id !== remBid; });
+              syncAssignedBuilderUids(remProj);
                 var removedBuilder = findSelectableBuilder(remBid);
                 savePersistedState(remPid);
                 renderOwnerConsole();

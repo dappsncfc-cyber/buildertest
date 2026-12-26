@@ -82,6 +82,7 @@
       }
 
       var profiles = getDefaultProfiles();
+      var profilesDirectoryLoaded = false;
 
       // Project progress may be stored as a number, a numeric string
       // ("37") or with a percent sign ("37%") depending on which
@@ -225,7 +226,7 @@
           window.localStorage.setItem(PROFILES_STORAGE_KEY, JSON.stringify(profiles));
         } catch (err) {}
 
-        if (firebaseState.db && firebaseState.configured && firebaseState.userRole === 'owner') {
+        if (firebaseState.db && firebaseState.configured && firebaseState.userRole === 'owner' && profilesDirectoryLoaded) {
           var cleanProfiles = JSON.parse(JSON.stringify(profiles));
           firebaseState.db.collection('profiles').doc('directory').set(cleanProfiles, { merge: true }).catch(function (err) {
             console.warn('Firestore profiles write error:', err);
@@ -854,11 +855,12 @@
           var matchedBuilderIds = (profiles.builders || []).filter(function (b) {
             return (b.email && b.email.toLowerCase() === bEmailLower) || (b.authUid && b.authUid === bUid);
           }).map(function (b) { return b.id; });
-          if (!matchedBuilderIds.length) return [];
+          if (firebaseState.profileId && matchedBuilderIds.indexOf(firebaseState.profileId) === -1) matchedBuilderIds.push(firebaseState.profileId);
           return activeKeys.filter(function (k) {
             var p = projects[k];
             var assigned = p && Array.isArray(p.assignedBuilders) ? p.assignedBuilders : [];
-            return matchedBuilderIds.some(function (bid) { return assigned.indexOf(bid) !== -1; });
+            var assignedUids = p && Array.isArray(p.assignedBuilderUids) ? p.assignedBuilderUids : [];
+            return assignedUids.indexOf(bUid) !== -1 || matchedBuilderIds.some(function (bid) { return assigned.indexOf(bid) !== -1; });
           });
         }
         return activeKeys;
@@ -1058,9 +1060,15 @@
 
         var queries = [];
         if (role === 'builder') {
-          if (firebaseState.profileId) {
-            queries.push(col.where('assignedBuilders', 'array-contains', firebaseState.profileId));
-          }
+          var builderIds = {};
+          if (firebaseState.profileId) builderIds[firebaseState.profileId] = true;
+          (profiles.builders || []).forEach(function (b) {
+            if ((b.email && b.email.toLowerCase() === email) || (b.authUid && firebaseState.user && b.authUid === firebaseState.user.uid)) builderIds[b.id] = true;
+          });
+          Object.keys(builderIds).forEach(function (bid) {
+            queries.push(col.where('assignedBuilders', 'array-contains', bid));
+          });
+          if (firebaseState.user) queries.push(col.where('assignedBuilderUids', 'array-contains', firebaseState.user.uid));
         } else {
           // Client: projects linked by email, plus any project ids
           // linked on the user account document OR the directory
@@ -1126,6 +1134,7 @@
         }
         firebaseState.unsubscribeProfiles = firebaseState.db.collection('profiles').doc('directory').onSnapshot(function (doc) {
           if (doc.exists) {
+            profilesDirectoryLoaded = true;
             var data = doc.data();
             if (data && typeof data === 'object') {
               profiles = normaliseProfiles(data);
@@ -1134,6 +1143,10 @@
                 var isListedBuilder = profiles.builders.some(function (b) {
                   return (b.email && b.email.toLowerCase() === uEmail) || (b.authUid && b.authUid === firebaseState.user.uid);
                 });
+                if (isListedBuilder && firebaseState.userRole === 'builder') {
+                  var mb2 = profiles.builders.find(function (b) { return (b.email && b.email.toLowerCase() === uEmail) || (b.authUid && b.authUid === firebaseState.user.uid); });
+                  if (mb2 && firebaseState.profileId !== mb2.id) { firebaseState.profileId = mb2.id; subscribeToProjects(); }
+                }
                 if (isListedBuilder && firebaseState.userRole !== 'builder') {
                   firebaseState.userRole = 'builder';
                   subscribeToNotifications();
@@ -1171,6 +1184,7 @@
               renderOwnerConsole();
             }
           } else if (firebaseState.userRole === 'owner') {
+            profilesDirectoryLoaded = true;
             firebaseState.db.collection('profiles').doc('directory').set(profiles, { merge: true }).catch(function () {});
           }
         }, function (err) {

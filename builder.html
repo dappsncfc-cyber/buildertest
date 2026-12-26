@@ -615,7 +615,7 @@
   </div>
 
 
-  <script src="./app-core.js?v=20261226k"></script>
+  <script src="./app-core.js?v=20261226l"></script>
   <script>
   (function () {
     'use strict';
@@ -924,6 +924,7 @@
       OTI.appendProjectMessage(proj.id, builderMsg);
       renderAll();
       queueNotification('chat', 'client', 'Message from ' + siteLead.name, text || 'Sent a photo');
+      queueNotification('chat', 'owner', 'Builder message — ' + proj.address, siteLead.name + ': ' + (text || 'Sent a photo'));
       showToast('Reply sent to ' + proj.clientName, 'success');
     }
 
@@ -1204,6 +1205,7 @@
         savePersistedState();
         renderAll();
         queueNotification('diary', 'client', 'Site Diary Updated — ' + projSave.address, projSave.diaryNote);
+        queueNotification('diary', 'owner', 'Builder update — ' + projSave.address, projSave.progress + '% • ' + projSave.diaryNote);
         showToast('Site progress & diary published to Client Portal', 'success');
       } else if (action === 'refresh-weather') {
         var projWx = getCurrentProject();

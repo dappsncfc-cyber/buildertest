@@ -615,7 +615,7 @@
   </div>
 
 
-  <script src="./app-core.js?v=20261226z5"></script>
+  <script src="./app-core.js?v=20261226z6"></script>
   <script>
   (function () {
     'use strict';
@@ -634,6 +634,7 @@
     var grossFromNet = OTI.grossFromNet;
     var vatSuffix = OTI.vatSuffix;
     var vatLabel = OTI.vatLabel;
+    var builderProgressDragging = false;
 
     function updateBuilderVariationVatPreview() {
       var proj = getCurrentProject();
@@ -751,7 +752,10 @@
       var stageSelectEl = document.getElementById('admin-stage-select');
       var stageLabelEl = document.getElementById('admin-stage-label-input');
       var projectStages = OTI.getProjectStages(proj);
-      if (stageSelectEl) {
+      // Do not rebuild/reset the stage dropdown while the builder
+      // is dragging the slider or has the dropdown open: snapshot
+      // renders mid-drag used to yank it back to the stored stage.
+      if (stageSelectEl && !builderProgressDragging && document.activeElement !== stageSelectEl) {
         stageSelectEl.innerHTML = projectStages.map(function (st) {
           return '<option value="' + st.num + '">' + st.num + '. ' + escapeHtml(st.label) + '</option>';
         }).join('');
@@ -775,14 +779,15 @@
           adminPhotoPhaseEl.innerHTML = '<option value="Site">Site</option>';
         }
       }
-      if (stageLabelEl) {
-        var curSt = projectStages.find(function (s) { return s.num === proj.activeStage; }) || projectStages[0];
+      if (stageLabelEl && !builderProgressDragging && document.activeElement !== stageLabelEl) {
+        var curSt = projectStages.find(function (s) { return Number(s.num) === Number(proj.activeStage); }) || projectStages[0];
         stageLabelEl.value = curSt ? curSt.label : '';
       }
       var progressSliderEl = document.getElementById('admin-progress-slider');
-      if (document.activeElement !== progressSliderEl) {
-        progressSliderEl.value = String(OTI.normaliseProgress(proj.progress));
-        document.getElementById('admin-progress-display').textContent = OTI.normaliseProgress(proj.progress) + '%';
+      if (!builderProgressDragging && document.activeElement !== progressSliderEl) {
+        var snappedBuilderProgress = OTI.snapProgressToStage(proj, proj.progress);
+        progressSliderEl.value = String(snappedBuilderProgress);
+        document.getElementById('admin-progress-display').textContent = snappedBuilderProgress + '%';
       }
       document.getElementById('admin-weather-input').value = proj.weather;
       document.getElementById('admin-trades-input').value = proj.tradesOnSite;
@@ -976,7 +981,8 @@
             var curProj = getCurrentProject();
             if (!curProj) return;
             var sliderEl = document.getElementById('admin-progress-slider');
-            var value = OTI.normaliseProgress(sliderEl.value);
+            var value = OTI.snapProgressToStage(curProj, sliderEl.value);
+            sliderEl.value = String(value);
             var stageNum = typeof OTI.getStageForProgress === 'function'
               ? OTI.getStageForProgress(curProj, value)
               : (Number(curProj.activeStage) || 1);
@@ -993,12 +999,17 @@
             });
           }
           document.getElementById('admin-progress-slider').addEventListener('pointerdown', function (e) {
+            builderProgressDragging = true;
             builderProgressStartValue = OTI.normaliseProgress(e.target.value);
+          });
+          document.addEventListener('pointerup', function () {
+            builderProgressDragging = false;
           });
           document.getElementById('admin-progress-slider').addEventListener('focus', function (e) {
             if (builderProgressStartValue === null) builderProgressStartValue = OTI.normaliseProgress(e.target.value);
           });
           document.getElementById('admin-progress-slider').addEventListener('change', function (e) {
+            builderProgressDragging = false;
             if (builderProgressSaveTimer) { clearTimeout(builderProgressSaveTimer); builderProgressSaveTimer = null; }
             var changed = builderProgressStartValue === null || OTI.normaliseProgress(e.target.value) !== builderProgressStartValue;
             builderProgressStartValue = null;
@@ -1010,15 +1021,17 @@
               builderProgressSaveTimer = null;
               saveBuilderProgressLive(false);
             }, 700);
-            document.getElementById('admin-progress-display').textContent = OTI.normaliseProgress(e.target.value) + '%';
             var curProj = getCurrentProject();
+            var snappedValue = curProj ? OTI.snapProgressToStage(curProj, e.target.value) : OTI.normaliseProgress(e.target.value);
+            e.target.value = String(snappedValue);
+            document.getElementById('admin-progress-display').textContent = snappedValue + '%';
             if (curProj && typeof OTI.getStageForProgress === 'function') {
-              var nextStageNum = OTI.getStageForProgress(curProj, e.target.value);
+              var nextStageNum = OTI.getStageForProgress(curProj, snappedValue);
               var stageSel = document.getElementById('admin-stage-select');
               var stageLbl = document.getElementById('admin-stage-label-input');
               if (stageSel) stageSel.value = String(nextStageNum);
               if (stageLbl) {
-                var stObj = OTI.getProjectStages(curProj).find(function (s) { return s.num === nextStageNum; });
+                var stObj = OTI.getProjectStages(curProj).find(function (s) { return Number(s.num) === Number(nextStageNum); });
                 if (stObj) stageLbl.value = stObj.label;
               }
             }
@@ -1277,13 +1290,13 @@
         var customStageLabel = stageLabelInput ? stageLabelInput.value.trim() : '';
         if (customStageLabel) {
           var stagesCopy = OTI.getProjectStages(projSave);
-          var targetStage = stagesCopy.find(function (s) { return s.num === selStageNum; });
+          var targetStage = stagesCopy.find(function (s) { return Number(s.num) === Number(selStageNum); });
           if (targetStage) {
             targetStage.label = customStageLabel;
             projSave.buildStages = stagesCopy;
           }
         }
-        projSave.progress = OTI.normaliseProgress(document.getElementById('admin-progress-slider').value);
+        projSave.progress = OTI.snapProgressToStage(projSave, document.getElementById('admin-progress-slider').value);
         var leadVal = document.getElementById('admin-site-lead-input').value.trim();
         var wVal = document.getElementById('admin-weather-input').value.trim();
         var tVal = document.getElementById('admin-trades-input').value.trim();
@@ -1342,11 +1355,19 @@
     if (adminStageSelEl) {
       adminStageSelEl.addEventListener('change', function () {
         var proj = getCurrentProject();
+        if (!proj) return;
         var stages = OTI.getProjectStages(proj);
         var selNum = parseInt(adminStageSelEl.value, 10) || 1;
-        var st = stages.find(function (s) { return s.num === selNum; });
+        var st = stages.find(function (s) { return Number(s.num) === Number(selNum); });
         var labelEl = document.getElementById('admin-stage-label-input');
         if (labelEl && st) labelEl.value = st.label;
+        // Stage dropdown moves the slider to that stage's point
+        // and publishes live, mirroring a slider drag.
+        var point = OTI.getProgressForStage(proj, selNum);
+        var sliderEl = document.getElementById('admin-progress-slider');
+        if (sliderEl) sliderEl.value = String(point);
+        document.getElementById('admin-progress-display').textContent = point + '%';
+        saveBuilderProgressLive(true);
       });
     }
 

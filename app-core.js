@@ -3889,13 +3889,103 @@
     });
   }
 
-  function getStageForProgress(projOrStages, pct) {
+  // Stage snap points: the only percentages a progress slider may
+  // rest on, derived from the stages assigned to the project.
+  // Equal stages split 0-100 evenly (10 stages: 0,10,...,100).
+  // When the project has one stage payment per build stage and
+  // their amounts differ, points are weighted by cumulative
+  // payment amount (20/30/30/20 -> 0,20,50,80,100), so marking a
+  // stage invoice Paid lands exactly on its stage point.
+  function paymentAmountValue(pay) {
+    if (!pay) return 0;
+    var v = Number(pay.netAmount);
+    if (!isFinite(v) || v <= 0) v = Number(pay.grossAmount);
+    if (!isFinite(v) || v <= 0) v = Number(pay.amount);
+    return isFinite(v) && v > 0 ? v : 0;
+  }
+
+  function getStageSnapPoints(projOrStages, paymentsOverride) {
+    var stages = Array.isArray(projOrStages) ? projOrStages : getProjectStages(projOrStages);
+    var n = stages.length || 1;
+    var payments = Array.isArray(paymentsOverride)
+      ? paymentsOverride
+      : (projOrStages && !Array.isArray(projOrStages) && Array.isArray(projOrStages.payments)
+        ? projOrStages.payments : null);
+    var points = [0];
+    var amounts = payments && payments.length === n
+      ? payments.map(paymentAmountValue) : null;
+    var total = amounts ? amounts.reduce(function (a, b) { return a + b; }, 0) : 0;
+    if (amounts && total > 0 && amounts.every(function (a) { return a > 0; })) {
+      var cumulative = 0;
+      amounts.forEach(function (a) {
+        cumulative += a;
+        points.push(Math.round((cumulative / total) * 100));
+      });
+    } else {
+      for (var i = 1; i <= n; i++) points.push(Math.round((i / n) * 100));
+    }
+    points[points.length - 1] = 100;
+    // Keep points strictly increasing even after rounding.
+    return points.filter(function (p, idx) {
+      return idx === 0 || p > points[idx - 1];
+    });
+  }
+
+  function snapProgressToStage(projOrStages, pct, paymentsOverride) {
+    var points = getStageSnapPoints(projOrStages, paymentsOverride);
+    var p = normaliseProgress(pct);
+    var best = points[0];
+    points.forEach(function (point) {
+      if (Math.abs(point - p) < Math.abs(best - p) ||
+          (Math.abs(point - p) === Math.abs(best - p) && point > best)) {
+        best = point;
+      }
+    });
+    return best;
+  }
+
+  function getStageForProgress(projOrStages, pct, paymentsOverride) {
     var stages = Array.isArray(projOrStages) ? projOrStages : getProjectStages(projOrStages);
     if (!stages.length) return 1;
     var p = normaliseProgress(pct);
     if (p >= 100) return stages[stages.length - 1].num;
-    var idx = Math.min(stages.length - 1, Math.floor((p / 100) * stages.length));
-    return stages[idx].num;
+    var points = getStageSnapPoints(projOrStages, paymentsOverride);
+    var idx = 0;
+    points.forEach(function (point, pointIdx) {
+      if (p >= point) idx = pointIdx;
+    });
+    return stages[Math.min(idx, stages.length - 1)].num;
+  }
+
+  // Slider percentage at the start of a stage (stage 1 -> 0,
+  // stage 2 of 10 -> 10): the inverse of getStageForProgress.
+  function getProgressForStage(projOrStages, stageNum, paymentsOverride) {
+    var stages = Array.isArray(projOrStages) ? projOrStages : getProjectStages(projOrStages);
+    if (!stages.length) return 0;
+    var idx = stages.findIndex(function (s) { return Number(s.num) === Number(stageNum); });
+    if (idx < 0) idx = Math.max(0, Math.min(stages.length - 1, (Number(stageNum) || 1) - 1));
+    var points = getStageSnapPoints(projOrStages, paymentsOverride);
+    return points[Math.min(idx, points.length - 1)];
+  }
+
+  // Percentage represented by Paid stage invoices, amount-weighted
+  // (count-weighted when amounts are missing). Null when the
+  // project has no stage payments to calculate from.
+  function getPaidProgress(payments) {
+    if (!Array.isArray(payments) || !payments.length) return null;
+    var totalAmount = 0;
+    var paidAmount = 0;
+    var paidCount = 0;
+    payments.forEach(function (pay) {
+      var amount = paymentAmountValue(pay);
+      totalAmount += amount;
+      if (pay && pay.status === 'Paid') {
+        paidAmount += amount;
+        paidCount++;
+      }
+    });
+    if (totalAmount > 0) return Math.round((paidAmount / totalAmount) * 100);
+    return Math.round((paidCount / payments.length) * 100);
   }
 
   function getStageForPayment(projOrStages, payItem, payIdx, totalPayments) {
@@ -3964,6 +4054,10 @@
     normaliseProgress: normaliseProgress,
     getStageForProgress: getStageForProgress,
     getStageForPayment: getStageForPayment,
+    getStageSnapPoints: getStageSnapPoints,
+    snapProgressToStage: snapProgressToStage,
+    getProgressForStage: getProgressForStage,
+    getPaidProgress: getPaidProgress,
     getSiteLead: getSiteLead,
     getContractTotals: getContractTotals,
     normaliseVatRate: normaliseVatRate,

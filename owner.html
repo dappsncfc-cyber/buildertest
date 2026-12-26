@@ -1414,7 +1414,7 @@
   </div>
 
 
-  <script src="./app-core.js?v=20261226z2"></script>
+  <script src="./app-core.js?v=20261226z3"></script>
   <script>
   (function () {
     'use strict';
@@ -1632,12 +1632,8 @@
         '</div>';
       modal.classList.remove('hidden');
       modal.style.display = 'flex';
-      // Viewing the summary clears this card's badge.
-      if (items.length && OTI.markOwnerCardNotificationsSeen) {
-        var seenIds = [];
-        items.forEach(function (item) { seenIds = seenIds.concat(item.ids); });
-        OTI.markOwnerCardNotificationsSeen(seenIds);
-      }
+      // Opening the summary does not clear the badge: each
+      // notification clears one by one when it is clicked.
     }
     function goOwnerCardSummaryTarget(target, item) {
       var ctx = ownerCardSummaryContext;
@@ -5573,7 +5569,12 @@
         closeOwnerCardSummary();
       } else if (act === 'owner-card-summary-link') {
         var summaryItem = ownerCardSummaryContext && ownerCardSummaryContext.items[Number(trig.dataset.summaryIdx)];
-        if (summaryItem) goOwnerCardSummaryTarget(ownerCardSummaryTarget(summaryItem, ownerCardSummaryContext.kind), summaryItem);
+        if (summaryItem) {
+          // Clear only this notification; the badge decrements by one
+          // and the rest stay until each is clicked/viewed.
+          if (OTI.markOwnerCardNotificationsSeen) OTI.markOwnerCardNotificationsSeen(summaryItem.ids);
+          goOwnerCardSummaryTarget(ownerCardSummaryTarget(summaryItem, ownerCardSummaryContext.kind), summaryItem);
+        }
       } else if (act === 'owner-card-summary-go') {
         goOwnerCardSummaryTarget(trig.dataset.summaryTarget, null);
       } else if (act === 'owner-switch-tab') {

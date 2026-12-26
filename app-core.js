@@ -2426,8 +2426,13 @@
             : (item.projectId === projectId && !item.quoteId);
         });
       }
+      var cardNotifBulkSuppressUntil = 0;
       function markOwnerCardNotificationsSeen(ids) {
         if (!ids || !ids.length) return;
+        // A single clicked notification must decrement the badge by
+        // exactly one: stop the section-view handlers triggered by
+        // navigating to it from clearing further notifications.
+        cardNotifBulkSuppressUntil = Date.now() + 3000;
         var state = loadOwnerCardNotifState();
         var remove = {};
         ids.forEach(function (id) { remove[String(id)] = true; });
@@ -2439,11 +2444,17 @@
         }
       }
       function markOwnerCardNotificationsSeenFor(projectId, quoteId, types) {
-        var ids = [];
-        getOwnerCardNotifications(projectId, quoteId).forEach(function (item) {
-          if (!types || types.indexOf(item.type) !== -1) ids = ids.concat(item.ids);
-        });
-        markOwnerCardNotificationsSeen(ids);
+        // Viewing a section clears notifications one by one, never
+        // the whole badge at once: only the most recent matching
+        // notification is marked seen per view.
+        if (Date.now() < cardNotifBulkSuppressUntil) return;
+        var items = getOwnerCardNotifications(projectId, quoteId);
+        for (var i = 0; i < items.length; i++) {
+          if (!types || types.indexOf(items[i].type) !== -1) {
+            markOwnerCardNotificationsSeen(items[i].ids);
+            return;
+          }
+        }
       }
 
       function subscribeToNotifications() {

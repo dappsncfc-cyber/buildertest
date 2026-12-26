@@ -976,7 +976,7 @@
   </div>
 
 
-  <script src="./app-core.js?v=20261226z2"></script>
+  <script src="./app-core.js?v=20261226z3"></script>
   <script>
   (function () {
     'use strict';
@@ -1173,12 +1173,8 @@
         '</div>';
       modal.classList.remove('hidden');
       modal.style.display = 'flex';
-      // Viewing the summary clears this tile's badge.
-      if (items.length && OTI.markCardNotificationsSeen) {
-        var seenIds = [];
-        items.forEach(function (item) { seenIds = seenIds.concat(item.ids); });
-        OTI.markCardNotificationsSeen(seenIds);
-      }
+      // Opening the summary does not clear the badge: each
+      // notification clears one by one when it is clicked.
     }
     function goClientCardSummaryTarget(target, item) {
       var ctx = clientCardSummaryContext;
@@ -2670,7 +2666,12 @@
         closeClientCardSummary();
       } else if (act === 'client-card-summary-link') {
         var summaryItem = clientCardSummaryContext && clientCardSummaryContext.items[Number(trig.dataset.summaryIdx)];
-        if (summaryItem) goClientCardSummaryTarget(clientCardSummaryTarget(summaryItem, clientCardSummaryContext.kind), summaryItem);
+        if (summaryItem) {
+          // Clear only this notification; the badge decrements by one
+          // and the rest stay until each is clicked/viewed.
+          if (OTI.markCardNotificationsSeen) OTI.markCardNotificationsSeen(summaryItem.ids);
+          goClientCardSummaryTarget(clientCardSummaryTarget(summaryItem, clientCardSummaryContext.kind), summaryItem);
+        }
       } else if (act === 'client-card-summary-go') {
         goClientCardSummaryTarget(trig.dataset.summaryTarget, null);
       } else if (act === 'open-quote-chat') {

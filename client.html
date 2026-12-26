@@ -976,7 +976,7 @@
   </div>
 
 
-  <script src="./app-core.js?v=20261226z3"></script>
+  <script src="./app-core.js?v=20261226z4"></script>
   <script>
   (function () {
     'use strict';
@@ -1090,7 +1090,10 @@
     var clientCardSummaryContext = null;
     function closeClientCardSummary() {
       var modal = document.getElementById('client-card-summary-modal');
-      if (modal) modal.classList.add('hidden');
+      // Opening sets inline display:flex, which overrides the
+      // Tailwind .hidden class — clear it or the tile never closes
+      // and every button appears dead (navigation happens behind it).
+      if (modal) { modal.classList.add('hidden'); modal.style.display = 'none'; }
       clientCardSummaryContext = null;
     }
     function clientCardSummaryTarget(item, kind) {
@@ -1157,6 +1160,10 @@
           footerBtn('chat', '💬 Site Chat')
         : footerBtn('quote-chat', '💬 Message about this quote', true) +
           footerBtn('quote-preview', 'Quotes');
+      if (items.length) {
+        footerHtml += '<button type="button" data-action="clear-client-card-summary" ' +
+          'class="ml-auto px-3 py-1.5 rounded-xl border border-red-200 bg-red-50/80 hover:bg-red-100 text-xs font-semibold text-red-700">Clear all</button>';
+      }
       modal.innerHTML =
         '<div role="dialog" aria-modal="true" aria-label="' + escapeHtml(heading) + '" ' +
           'class="w-full max-w-lg rounded-3xl border border-white/70 bg-white/70 backdrop-blur-2xl shadow-2xl p-5 space-y-4 my-auto">' +
@@ -2664,6 +2671,19 @@
         openClientCardSummary('project', trig.dataset.projId);
       } else if (act === 'close-client-card-summary') {
         closeClientCardSummary();
+      } else if (act === 'clear-client-card-summary') {
+        if (clientCardSummaryContext) {
+          var clearKind = clientCardSummaryContext.kind;
+          var clearId = clientCardSummaryContext.id;
+          var clearIds = [];
+          clientCardSummaryContext.items.forEach(function (item) {
+            (item.ids || []).forEach(function (nid) { clearIds.push(nid); });
+          });
+          if (OTI.markCardNotificationsSeen) OTI.markCardNotificationsSeen(clearIds);
+          // Re-open in place so the tile shows the cleared state and
+          // the card badge behind it has gone.
+          openClientCardSummary(clearKind, clearId);
+        }
       } else if (act === 'client-card-summary-link') {
         var summaryItem = clientCardSummaryContext && clientCardSummaryContext.items[Number(trig.dataset.summaryIdx)];
         if (summaryItem) {

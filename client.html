@@ -974,7 +974,7 @@
   </div>
 
 
-  <script src="./app-core.js?v=20261226s"></script>
+  <script src="./app-core.js?v=20261226u"></script>
   <script>
   (function () {
     'use strict';
@@ -1012,16 +1012,16 @@
 
     function applyClientGuard(role) {
       if (firebaseState.authResolved && !firebaseState.user) {
-        window.location.href = "./login.html";
+        window.location.href = OTI.portalUrl("login.html");
         return;
       }
       if (firebaseState.user && role) {
         if (role === "owner") {
-          window.location.href = "./owner.html";
+          window.location.href = OTI.portalUrl("owner.html");
           return;
         }
         if (role === "builder") {
-          window.location.href = "./builder.html";
+          window.location.href = OTI.portalUrl("builder.html");
           return;
         }
       }
@@ -2046,7 +2046,7 @@
 
     function loadLocalClientQuotes() {
       try {
-        var raw = window.localStorage.getItem(CLIENT_QUOTES_KEY);
+        var raw = OTI.scopedCacheGet(CLIENT_QUOTES_KEY);
         if (raw) {
           var parsed = JSON.parse(raw);
           if (parsed && typeof parsed === 'object') clientQuotes = parsed;
@@ -2056,7 +2056,7 @@
 
     function persistLocalClientQuotes() {
       try {
-        window.localStorage.setItem(CLIENT_QUOTES_KEY, JSON.stringify(clientQuotes));
+        OTI.scopedCacheSet(CLIENT_QUOTES_KEY, JSON.stringify(clientQuotes));
       } catch (e) {}
     }
 

@@ -1414,7 +1414,7 @@
   </div>
 
 
-  <script src="./app-core.js?v=20261226z5"></script>
+  <script src="./app-core.js?v=20261226z6"></script>
   <script>
   (function () {
     'use strict';
@@ -1434,6 +1434,38 @@
     var grossFromNet = OTI.grossFromNet;
     var vatSuffix = OTI.vatSuffix;
     var vatLabel = OTI.vatLabel;
+
+    // Stage snap source for the editor slider: the project being
+    // edited, or the stage/payment drafts for a new project. The
+    // slider may only rest on stage points (see app-core).
+    var ownerProgressDragging = false;
+    function ownerEditorStageSource() {
+      var editId = (document.getElementById('owner-proj-edit-id') ? document.getElementById('owner-proj-edit-id').value.trim() : '');
+      var projects = OTI.getProjects();
+      if (editId && projects[editId]) {
+        return {
+          editId: editId,
+          project: projects[editId],
+          source: projects[editId],
+          payments: (typeof builderPaymentDrafts !== 'undefined' && builderPaymentDrafts.length)
+            ? builderPaymentDrafts : projects[editId].payments
+        };
+      }
+      var draftStages = (typeof builderStageDrafts !== 'undefined' && builderStageDrafts.length)
+        ? builderStageDrafts.map(function (s, i) { return { num: i + 1, label: String(s.label || '').trim() }; })
+        : null;
+      return {
+        editId: '',
+        project: null,
+        source: draftStages,
+        payments: (typeof builderPaymentDrafts !== 'undefined' && builderPaymentDrafts.length)
+          ? builderPaymentDrafts : null
+      };
+    }
+    function ownerSnapEditorProgress(value) {
+      var ctx = ownerEditorStageSource();
+      return OTI.snapProgressToStage(ctx.source, value, ctx.payments);
+    }
 
     // VAT rate currently chosen in the project editor (default 20%).
     function editorVatRate() {
@@ -1987,8 +2019,13 @@
       // slider immediately (unless Chris is moving it right now).
       var editorProgressId = (document.getElementById('owner-proj-edit-id') ? document.getElementById('owner-proj-edit-id').value.trim() : '');
       var editorProgressSlider = document.getElementById('owner-proj-progress');
-      if (editorProgressId && projects[editorProgressId] && editorProgressSlider && document.activeElement !== editorProgressSlider) {
-        var editorProgressValue = OTI.normaliseProgress(projects[editorProgressId].progress);
+      // Never re-sync while Chris is dragging the slider: a snapshot
+      // render mid-drag used to yank the stage dropdown (and, where
+      // the range input does not take focus, the slider itself) back
+      // to the stored stage, so the slider appeared not to update
+      // the stage at all.
+      if (editorProgressId && projects[editorProgressId] && editorProgressSlider && !ownerProgressDragging && document.activeElement !== editorProgressSlider) {
+        var editorProgressValue = OTI.snapProgressToStage(projects[editorProgressId], projects[editorProgressId].progress);
         editorProgressSlider.value = String(editorProgressValue);
         var editorProgressDisplay = document.getElementById('owner-proj-progress-display');
         if (editorProgressDisplay) editorProgressDisplay.textContent = editorProgressValue + '%';
@@ -2125,7 +2162,7 @@
             overviewGrid.innerHTML = ovKeys.map(function (pid) {
               var p = projects[pid];
               var projStages = OTI.getProjectStages(p);
-              var stageObj = projStages.find(function (s) { return s.num === p.activeStage; }) || projStages[0];
+              var stageObj = projStages.find(function (s) { return Number(s.num) === Number(p.activeStage); }) || projStages[0];
               var isEditing = currentEditId === pid;
               var builderCount = Array.isArray(p.assignedBuilders) ? p.assignedBuilders.length : 0;
               var cardBorder = isEditing
@@ -2145,7 +2182,7 @@
                   '</div>' +
                   '<div class="flex items-center justify-between gap-2 text-[11px] text-slate-600 w-full pt-1.5 border-t border-slate-200/70">' +
                     '<span class="truncate">Client: <strong class="text-slate-800">' + escapeHtml(p.clientName) + '</strong></span>' +
-                    '<span class="shrink-0 font-semibold text-amber-800">Stage ' + stageObj.num + ' • ' + OTI.normaliseProgress(p.progress) + '%</span>' +
+                    '<span class="shrink-0 font-semibold text-amber-800">Stage ' + stageObj.num + ' • ' + OTI.snapProgressToStage(p, p.progress) + '%</span>' +
                   '</div>' +
                   '<div class="flex items-center justify-between gap-2 text-[10px] text-slate-500 w-full">' +
                     '<span>' + builderCount + ' builder' + (builderCount === 1 ? '' : 's') + ' assigned</span>' +
@@ -2170,7 +2207,7 @@
             var assignmentsHtml = projKeys.map(function (pid) {
             var p = projects[pid];
             var projStages = OTI.getProjectStages(p);
-            var stageObj = projStages.find(function (s) { return s.num === p.activeStage; }) || projStages[0];
+            var stageObj = projStages.find(function (s) { return Number(s.num) === Number(p.activeStage); }) || projStages[0];
             var assignedIds = Array.isArray(p.assignedBuilders) ? p.assignedBuilders : [];
             var assignedCards = assignedIds.map(function (bid) {
               var b = getSelectableBuilders().find(function (item) { return item.id === bid; });
@@ -2223,7 +2260,7 @@
                     '<div class="flex flex-wrap items-center sm:justify-end gap-1.5 sm:shrink-0">' +
                       (p.archived ? '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-200 text-slate-700 uppercase">Archived</span>' : '') +
                       '<span class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-200">' +
-                        'Stage ' + stageObj.num + ' (' + OTI.normaliseProgress(p.progress) + '%)' +
+                        'Stage ' + stageObj.num + ' (' + OTI.snapProgressToStage(p, p.progress) + '%)' +
                       '</span>' +
                       '<button type="button" data-action="edit-project" data-proj-id="' + escapeHtml(pid) + '" class="px-2.5 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-[11px] font-semibold text-slate-700 transition-colors">Edit</button>' +
                       '<button type="button" data-action="toggle-archive-project" data-proj-id="' + escapeHtml(pid) + '" class="px-2.5 py-1 rounded-lg border border-amber-300 bg-amber-50 hover:bg-amber-100 text-[11px] font-semibold text-amber-800 transition-colors">' + (p.archived ? 'Restore' : 'Archive') + '</button>' +
@@ -2291,14 +2328,14 @@
         listEl.innerHTML = archKeys.map(function (pid) {
           var p = projects[pid];
           var projStages = OTI.getProjectStages(p);
-          var stageObj = projStages.find(function (s) { return s.num === p.activeStage; }) || projStages[0];
+          var stageObj = projStages.find(function (s) { return Number(s.num) === Number(p.activeStage); }) || projStages[0];
           return (
             '<div class="border border-slate-200 rounded-2xl p-4 bg-slate-50/70 space-y-3 flex flex-col justify-between">' +
               '<div class="flex flex-col sm:flex-row sm:items-start justify-between gap-2">' +
                 '<div class="min-w-0">' +
                   '<div class="flex items-center gap-2 flex-wrap">' +
                     '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-200 text-slate-700 uppercase">Archived / Completed</span>' +
-                    '<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200">Stage ' + stageObj.num + ' (' + OTI.normaliseProgress(p.progress) + '%)</span>' +
+                    '<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200">Stage ' + stageObj.num + ' (' + OTI.snapProgressToStage(p, p.progress) + '%)</span>' +
                   '</div>' +
                   '<h4 class="font-bold text-sm text-slate-900 break-words mt-1.5">' + escapeHtml(p.address + ', ' + p.postcode) + '</h4>' +
                   '<p class="text-xs text-slate-500 break-words">' + escapeHtml(p.title) + (p.clientName ? ' • Client: ' + escapeHtml(p.clientName) : '') + '</p>' +
@@ -2990,8 +3027,8 @@
         resetBuilderStages(OTI.getProjectStages(ep));
         renderBuilderStagesList();
         syncOwnerStageDropdown(ep.activeStage || 1);
-        document.getElementById('owner-proj-progress').value = String(OTI.normaliseProgress(ep.progress));
-        document.getElementById('owner-proj-progress-display').textContent = OTI.normaliseProgress(ep.progress) + '%';
+        document.getElementById('owner-proj-progress').value = String(OTI.snapProgressToStage(ep, ep.progress));
+        document.getElementById('owner-proj-progress-display').textContent = OTI.snapProgressToStage(ep, ep.progress) + '%';
         document.getElementById('owner-proj-weather').value = ep.weather || '';
         document.getElementById('owner-proj-trades').value = ep.tradesOnSite || '';
         document.getElementById('owner-proj-diary').value = ep.diaryNote || '';
@@ -3369,29 +3406,57 @@
             renderBuilderPaymentsList();
           });
 
+          // Slider rests only on stage points for this project and
+          // the stage dropdown follows it live, both ways.
+          document.getElementById('owner-proj-progress').addEventListener('pointerdown', function () {
+            ownerProgressDragging = true;
+          });
+          document.addEventListener('pointerup', function () {
+            ownerProgressDragging = false;
+          });
           document.getElementById('owner-proj-progress').addEventListener('input', function (e) {
-            document.getElementById('owner-proj-progress-display').textContent = OTI.normaliseProgress(e.target.value) + '%';
-            var editId = (document.getElementById('owner-proj-edit-id') ? document.getElementById('owner-proj-edit-id').value.trim() : '');
-            var projects = OTI.getProjects();
-            var stageSource = (editId && projects[editId]) ? projects[editId] : (Array.isArray(builderStageDrafts) && builderStageDrafts.some(function (s) { return s && s.label && s.label.trim(); }) ? builderStageDrafts.map(function (s, i) { return { num: i + 1, label: s.label.trim() }; }) : null);
-            var nextStage = OTI.getStageForProgress(stageSource, e.target.value);
+            var ctx = ownerEditorStageSource();
+            var snapped = OTI.snapProgressToStage(ctx.source, e.target.value, ctx.payments);
+            e.target.value = String(snapped);
+            document.getElementById('owner-proj-progress-display').textContent = snapped + '%';
+            var nextStage = OTI.getStageForProgress(ctx.source, snapped, ctx.payments);
             var stageSel = document.getElementById('owner-proj-stage');
             if (stageSel) stageSel.value = String(nextStage);
           });
           document.getElementById('owner-proj-progress').addEventListener('change', function (e) {
-            var editId = (document.getElementById('owner-proj-edit-id') ? document.getElementById('owner-proj-edit-id').value.trim() : '');
-            var projects = OTI.getProjects();
-            if (editId && projects[editId]) {
-              projects[editId].progress = OTI.normaliseProgress(e.target.value);
-              projects[editId].activeStage = OTI.getStageForProgress(projects[editId], projects[editId].progress);
+            ownerProgressDragging = false;
+            var ctx = ownerEditorStageSource();
+            var snapped = OTI.snapProgressToStage(ctx.source, e.target.value, ctx.payments);
+            e.target.value = String(snapped);
+            document.getElementById('owner-proj-progress-display').textContent = snapped + '%';
+            if (ctx.editId && ctx.project) {
+              ctx.project.progress = snapped;
+              ctx.project.activeStage = OTI.getStageForProgress(ctx.project, snapped, ctx.payments);
               var stageSel = document.getElementById('owner-proj-stage');
-              if (stageSel) stageSel.value = String(projects[editId].activeStage);
-              projects[editId].lastUpdated = 'Today, ' + getNowTime24();
-              savePersistedState(editId);
-              queueNotification('progress', 'client', 'Progress Update — ' + projects[editId].address, 'Progress is now ' + projects[editId].progress + '% (Stage ' + projects[editId].activeStage + ').', projects[editId]);
+              if (stageSel) stageSel.value = String(ctx.project.activeStage);
+              ctx.project.lastUpdated = 'Today, ' + getNowTime24();
+              savePersistedState(ctx.editId);
+              queueNotification('progress', 'client', 'Progress Update — ' + ctx.project.address, 'Progress is now ' + ctx.project.progress + '% (Stage ' + ctx.project.activeStage + ').', ctx.project);
               renderOwnerConsole();
               renderOwnerHeader();
-              showToast('Updated project progress to ' + projects[editId].progress + '% (Stage ' + projects[editId].activeStage + ')', 'success');
+              showToast('Updated project progress to ' + ctx.project.progress + '% (Stage ' + ctx.project.activeStage + ')', 'success');
+            }
+          });
+          document.getElementById('owner-proj-stage').addEventListener('change', function (e) {
+            var ctx = ownerEditorStageSource();
+            var stageNum = parseInt(e.target.value, 10) || 1;
+            var point = OTI.getProgressForStage(ctx.source, stageNum, ctx.payments);
+            var slider = document.getElementById('owner-proj-progress');
+            if (slider) slider.value = String(point);
+            document.getElementById('owner-proj-progress-display').textContent = point + '%';
+            if (ctx.editId && ctx.project) {
+              ctx.project.progress = point;
+              ctx.project.activeStage = stageNum;
+              ctx.project.lastUpdated = 'Today, ' + getNowTime24();
+              savePersistedState(ctx.editId);
+              queueNotification('progress', 'client', 'Progress Update — ' + ctx.project.address, 'Progress is now ' + point + '% (Stage ' + stageNum + ').', ctx.project);
+              renderOwnerConsole();
+              renderOwnerHeader();
             }
           });
 
@@ -3500,6 +3565,9 @@
           document.getElementById('owner-proj-payments-builder').addEventListener('input', function (e) {
             var idx = parseInt(e.target.dataset.payIdx, 10);
             var field = e.target.dataset.payField;
+            // Status is handled on change only, so the previous
+            // status is still known when Paid is marked/unmarked.
+            if (field === 'status') return;
             if (!isNaN(idx) && field && builderPaymentDrafts[idx]) {
               builderPaymentDrafts[idx][field] = field === 'netAmount' ? (parseFloat(e.target.value) || 0) : e.target.value;
             }
@@ -3509,34 +3577,66 @@
             var idx = parseInt(e.target.dataset.payIdx, 10);
             var field = e.target.dataset.payField;
             if (!isNaN(idx) && field && builderPaymentDrafts[idx]) {
+              var prevStatus = builderPaymentDrafts[idx].status;
               builderPaymentDrafts[idx][field] = field === 'netAmount' ? (parseFloat(e.target.value) || 0) : e.target.value;
-              if (field === 'status' && e.target.value === 'Paid' && typeof OTI.getStageForPayment === 'function') {
-                var editId = (document.getElementById('owner-proj-edit-id') ? document.getElementById('owner-proj-edit-id').value.trim() : '');
-                var projects = OTI.getProjects();
-                var stageSource = (editId && projects[editId])
-                  ? projects[editId]
-                  : (Array.isArray(builderStageDrafts) && builderStageDrafts.some(function (s) { return s && s.label && s.label.trim(); })
-                    ? builderStageDrafts.map(function (s, i) { return { num: i + 1, label: s.label.trim() }; })
-                    : null);
-                var targetStageNum = OTI.getStageForPayment(stageSource, builderPaymentDrafts[idx], idx, builderPaymentDrafts.length);
+              if (field === 'status' && (e.target.value === 'Paid' || prevStatus === 'Paid')) {
+                var ctx = ownerEditorStageSource();
+                var markedPaid = e.target.value === 'Paid';
+                if (markedPaid) builderPaymentDrafts[idx].paidAt = 'Confirmed by owner';
+                // Auto-calculate the slider percentage from Paid
+                // stage invoices (amount-weighted), snapped to the
+                // project's stage points. Marking Paid never moves
+                // the slider backwards past builder-reported
+                // progress; unmarking Paid recalculates downwards.
+                var paidPct = OTI.getPaidProgress(builderPaymentDrafts);
+                var paidPoint = paidPct === null ? null
+                  : OTI.snapProgressToStage(ctx.source, paidPct, builderPaymentDrafts);
+                var targetStageNum = OTI.getStageForPayment(ctx.source, builderPaymentDrafts[idx], idx, builderPaymentDrafts.length);
                 var stageSel = document.getElementById('owner-proj-stage');
-                var nextStage = Math.max(parseInt(stageSel ? stageSel.value : '1', 10) || 1, targetStageNum);
-                if (stageSel) stageSel.value = String(nextStage);
-                if (editId && projects[editId]) {
-                  projects[editId].activeStage = Math.max(Number(projects[editId].activeStage) || 1, nextStage);
-                  if (builderPaymentDrafts.every(function (r) { return r.status === 'Paid'; })) {
-                    projects[editId].progress = 100;
-                    var progEl = document.getElementById('owner-proj-progress');
-                    var progDisp = document.getElementById('owner-proj-progress-display');
-                    if (progEl) progEl.value = '100';
-                    if (progDisp) progDisp.textContent = '100%';
-                  }
-                  savePersistedState(editId);
+                var progEl = document.getElementById('owner-proj-progress');
+                var progDisp = document.getElementById('owner-proj-progress-display');
+                if (ctx.editId && ctx.project) {
+                  var currentPoint = OTI.snapProgressToStage(ctx.project, ctx.project.progress, builderPaymentDrafts);
+                  var nextProgress = paidPoint === null ? currentPoint
+                    : (markedPaid ? Math.max(currentPoint, paidPoint) : paidPoint);
+                  ctx.project.progress = nextProgress;
+                  ctx.project.activeStage = markedPaid
+                    ? Math.max(Number(ctx.project.activeStage) || 1, targetStageNum,
+                        OTI.getStageForProgress(ctx.project, nextProgress, builderPaymentDrafts))
+                    : OTI.getStageForProgress(ctx.project, nextProgress, builderPaymentDrafts);
+                  // Persist the payment status itself with the
+                  // progress/stage in the same save, so builder and
+                  // client portals update realtime instead of only
+                  // when the whole editor form is later saved.
+                  var prevPays = Array.isArray(ctx.project.payments) ? ctx.project.payments : [];
+                  ctx.project.payments = builderPaymentDrafts.map(function (row, payIdx) {
+                    var net = Math.round(Number(row.netAmount || 0) * 100) / 100;
+                    var vat = vatFromNet(net, editorVatRate());
+                    var prev = prevPays[payIdx] || {};
+                    return Object.assign({}, prev, row, {
+                      id: row.id || prev.id || ('pay-' + Date.now() + '-' + payIdx),
+                      ref: row.ref || prev.ref || '',
+                      netAmount: net,
+                      vatAmount: vat,
+                      grossAmount: Math.round((net + vat) * 100) / 100
+                    });
+                  });
+                  ctx.project.lastUpdated = 'Today, ' + getNowTime24();
+                  if (stageSel) stageSel.value = String(ctx.project.activeStage);
+                  if (progEl) progEl.value = String(nextProgress);
+                  if (progDisp) progDisp.textContent = nextProgress + '%';
+                  savePersistedState(ctx.editId);
                   renderOwnerConsole();
                   renderOwnerHeader();
-                  builderPaymentDrafts[idx].paidAt = 'Confirmed by owner';
-                  queueNotification('payment', 'client', 'Payment Confirmed — ' + projects[editId].address, 'Your payment for ' + (builderPaymentDrafts[idx].stage || ('Stage ' + (idx + 1))) + ' has been confirmed. Thank you.', projects[editId]);
-                  showToast('Payment confirmed Paid — project updated to Stage ' + projects[editId].activeStage, 'success');
+                  if (markedPaid) {
+                    queueNotification('payment', 'client', 'Payment Confirmed — ' + ctx.project.address, 'Your payment for ' + (builderPaymentDrafts[idx].stage || ('Stage ' + (idx + 1))) + ' has been confirmed. Thank you.', ctx.project);
+                    showToast('Payment confirmed Paid — project updated to Stage ' + ctx.project.activeStage + ' (' + nextProgress + '%)', 'success');
+                  }
+                } else if (paidPoint !== null) {
+                  // New project: move the editor slider/stage only.
+                  if (progEl) progEl.value = String(paidPoint);
+                  if (progDisp) progDisp.textContent = paidPoint + '%';
+                  if (stageSel) stageSel.value = String(OTI.getStageForProgress(ctx.source, paidPoint, builderPaymentDrafts));
                 }
               }
               renderBuilderPaymentsList();
@@ -3559,7 +3659,7 @@
             var baseNet = Math.round((isNaN(rawBaseNet) ? 50000 : rawBaseNet) * 100) / 100;
             var targetHandover = document.getElementById('owner-proj-handover').value.trim();
             var activeStage = parseInt(document.getElementById('owner-proj-stage').value, 10) || 1;
-            var progress = OTI.normaliseProgress(document.getElementById('owner-proj-progress').value);
+            var progress = ownerSnapEditorProgress(document.getElementById('owner-proj-progress').value);
             var weather = document.getElementById('owner-proj-weather').value.trim() || 'Dry, Clear • 10°C';
             var tradesOnSite = document.getElementById('owner-proj-trades').value.trim() || 'Site Setup & Setting Out';
             var diaryNote = document.getElementById('owner-proj-diary').value.trim() || 'Project created by Chris (Owner).';

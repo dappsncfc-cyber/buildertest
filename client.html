@@ -976,7 +976,7 @@
   </div>
 
 
-  <script src="./app-core.js?v=20261226z5"></script>
+  <script src="./app-core.js?v=20261226z6"></script>
   <script>
   (function () {
     'use strict';
@@ -1070,7 +1070,7 @@
       wrap.innerHTML = keys.map(function (pid) {
         var p = projects[pid];
         var stages = OTI.getProjectStages(p);
-        var stageObj = stages.find(function (s) { return s.num === p.activeStage; }) || stages[0];
+        var stageObj = stages.find(function (s) { return Number(s.num) === Number(p.activeStage); }) || stages[0];
         var isCurrent = appState.projectId === pid;
         return '<button type="button" data-action="open-client-card-summary" data-proj-id="' + escapeHtml(pid) + '" ' +
           'class="relative text-left rounded-2xl border p-3.5 transition-all flex flex-col justify-between gap-2.5 ' +
@@ -1082,7 +1082,7 @@
           '</span>' +
           '<span class="flex items-center justify-between gap-2 text-[11px] text-slate-600 w-full pt-1.5 border-t border-slate-200/70">' +
             '<span class="truncate">Ref: <strong class="text-slate-800">' + escapeHtml(p.ref || '') + '</strong></span>' +
-            '<span class="shrink-0 font-semibold text-amber-800">Stage ' + stageObj.num + ' • ' + OTI.normaliseProgress(p.progress) + '%</span>' +
+            '<span class="shrink-0 font-semibold text-amber-800">Stage ' + stageObj.num + ' • ' + OTI.snapProgressToStage(p, p.progress) + '%</span>' +
           '</span>' +
         '</button>';
       }).join('');
@@ -1335,10 +1335,10 @@
       var profiles = OTI.getProfiles();
       var totals = getContractTotals(proj);
       var projectStages = OTI.getProjectStages(proj);
-      var heroPct = OTI.normaliseProgress(proj.progress);
+      var heroPct = OTI.snapProgressToStage(proj, proj.progress);
       var progressStageNum = typeof OTI.getStageForProgress === 'function' ? OTI.getStageForProgress(proj, heroPct) : (Number(proj.activeStage) || 1);
-      var effectiveStageNum = Math.max(Number(proj.activeStage) || 1, progressStageNum);
-      var activeStageObj = projectStages.find(function (s) { return s.num === effectiveStageNum; }) || projectStages[0];
+      var effectiveStageNum = Number(proj.activeStage) || progressStageNum;
+      var activeStageObj = projectStages.find(function (s) { return Number(s.num) === Number(effectiveStageNum); }) || projectStages[0];
       var siteLead = getSiteLead(proj);
 
       var headerContext = document.getElementById('header-context-label');
@@ -1412,13 +1412,13 @@
       function renderRoadmap(proj) {
         var container = document.getElementById('build-roadmap-stepper');
         var projectStages = OTI.getProjectStages(proj);
-        var pctVal = OTI.normaliseProgress(proj.progress);
+        var pctVal = OTI.snapProgressToStage(proj, proj.progress);
         var progressStageNum = typeof OTI.getStageForProgress === 'function' ? OTI.getStageForProgress(proj, pctVal) : (Number(proj.activeStage) || 1);
-        var effectiveStage = Math.max(Number(proj.activeStage) || 1, progressStageNum);
+        var effectiveStage = Number(proj.activeStage) || progressStageNum;
         var isAllComplete = pctVal >= 100;
         container.innerHTML = projectStages.map(function (stage) {
-          var isDone = isAllComplete || stage.num < effectiveStage;
-          var isCurrent = !isAllComplete && stage.num === effectiveStage;
+          var isDone = isAllComplete || Number(stage.num) < Number(effectiveStage);
+          var isCurrent = !isAllComplete && Number(stage.num) === Number(effectiveStage);
           var cardClass = 'min-w-[142px] sm:min-w-0 shrink-0 snap-start rounded-xl p-2.5 sm:p-3 border text-xs transition-all ';
           var badgeHtml = '';
 

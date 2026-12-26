@@ -1414,7 +1414,7 @@
   </div>
 
 
-  <script src="./app-core.js?v=20261226z6"></script>
+  <script src="./app-core.js?v=20261226z7"></script>
   <script>
   (function () {
     'use strict';
@@ -2014,6 +2014,9 @@
       // Heal pre-existing builder assignments (missing uid/email
       // arrays) as soon as projects + users + directory are in.
       if (typeof syncBuilderAssignments === 'function') syncBuilderAssignments();
+      // Renumber legacy invoice refs (INV-2499 etc.) to
+      // <project>-INV001... on owner load.
+      Object.keys(projects).forEach(function (pid) { OTI.renumberProjectInvoices(pid); });
       // Realtime: if the project editor is open, reflect progress
       // changes made in the builder/client portals on the editor
       // slider immediately (unless Chris is moving it right now).
@@ -3740,7 +3743,7 @@
               return { num: idx + 1, label: String(st.label).trim() };
             });
 
-            // Stage invoices: INV-<job>-001, 002... counting up per
+            // Stage invoices: <project>-INV001, INV002... counting up per
             // job, due the day issued. Existing projects issue
             // transactionally (counter + document atomic, idempotent
             // per stage); a brand-new project allocates locally and

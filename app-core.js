@@ -1018,7 +1018,11 @@
           console.warn('Firestore listener error:', err);
           firebaseState.connected = false;
           if (err && err.code === 'permission-denied') {
-            updateDbStatusUI('auth-required', 'Sign In to Sync');
+            // Signed in but denied is NOT a sign-in problem: say so,
+            // with the account, instead of misleading Sign In to Sync.
+            updateDbStatusUI('auth-required', firebaseState.user
+              ? 'Access Denied: ' + (firebaseState.user.email || 'wrong account')
+              : 'Sign In to Sync');
           } else {
             updateDbStatusUI('local', 'Offline');
           }
@@ -1156,6 +1160,11 @@
                 }
                 if (isListedBuilder && firebaseState.userRole !== 'builder') {
                   firebaseState.userRole = 'builder';
+                  var mb3 = profiles.builders.find(function (b) { return (b.email && b.email.toLowerCase() === uEmail) || (b.authUid && b.authUid === firebaseState.user.uid); });
+                  if (mb3) firebaseState.profileId = mb3.id;
+                  // Role flipped after project listeners started as
+                  // client: re-subscribe or builder queries never run.
+                  subscribeToProjects();
                   subscribeToNotifications();
                   updateAuthUI();
                   if (typeof global.onOtiRoleGuard === 'function') {
@@ -1259,11 +1268,19 @@
             }
             firebaseState.assignedProjectIds = Object.keys(unionIds);
             firebaseState.profileId = docData.profileId
-              || (docData.role === 'builder' && matchedBuilder ? matchedBuilder.id : '')
+              || (matchedBuilder ? matchedBuilder.id : '')
               || (docData.role === 'client' && matchedClient ? matchedClient.id : '');
+            // A builder added to the directory by the owner may still
+            // have a stale self-signup users doc saying role=client
+            // (created before assignment, and rules rightly stop them
+            // self-promoting it). Directory listing by the owner is
+            // the authority: treat them as builder so uid/email
+            // project queries run; firestore.rules grants membership
+            // from the owner-written assignment arrays, not this doc.
+            if (docData.role === 'client' && matchedBuilder) return 'builder';
             return docData.role;
           }
-          firebaseState.profileId = matchedClient ? matchedClient.id : '';
+          firebaseState.profileId = matchedBuilder ? matchedBuilder.id : (matchedClient ? matchedClient.id : '');
           firebaseState.assignedProjectId = matchedClient ? (matchedClient.projectId || '') : '';
           firebaseState.assignedProjectIds = matchedClient
             ? (Array.isArray(matchedClient.projectIds) ? matchedClient.projectIds.slice() : (matchedClient.projectId ? [matchedClient.projectId] : []))
@@ -1271,7 +1288,7 @@
           return userRef.set({
             email: emailLower,
             displayName: user.displayName || '',
-            role: 'client',
+            role: matchedBuilder ? 'builder' : 'client',
             createdAt: new Date().toISOString()
           }, { merge: true }).then(function () {
             return 'client';
@@ -1300,35 +1317,21 @@
           firebaseState.storage = typeof window.firebase.storage === 'function' ? window.firebase.storage() : null;
           firebaseState.configured = true;
 
-          var keepSignedInOnDevice = false;
-          var hasActiveTabSession = false;
-          try {
-            keepSignedInOnDevice = window.localStorage.getItem('oti_keep_signed_in_v1') === '1';
-            hasActiveTabSession = window.sessionStorage.getItem('oti_active_tab_session_v1') === '1';
-          } catch (e) {}
-
+          // Persist sign-in on the device (LOCAL) and only start
+          // listening once persistence is applied. Previously the
+          // listener raced setPersistence and a restored session in
+          // a new tab/browser restart was auto-signed-out unless a
+          // keep-signed-in flag + tab flag both survived — builders
+          // reopening the app landed signed out / Sign In to Sync.
+          var persistenceReady = Promise.resolve();
           if (firebaseState.auth && typeof firebaseState.auth.setPersistence === 'function' && window.firebase.auth && window.firebase.auth.Auth && window.firebase.auth.Auth.Persistence) {
-            var targetPersistence = keepSignedInOnDevice
-              ? window.firebase.auth.Auth.Persistence.LOCAL
-              : window.firebase.auth.Auth.Persistence.SESSION;
-            firebaseState.auth.setPersistence(targetPersistence).catch(function () {});
+            persistenceReady = firebaseState.auth.setPersistence(
+              window.firebase.auth.Auth.Persistence.LOCAL
+            ).catch(function () {});
           }
 
+          persistenceReady.then(function () {
           firebaseState.auth.onAuthStateChanged(function (user) {
-            var keepNow = false;
-            var tabNow = false;
-            try {
-              keepNow = window.localStorage.getItem('oti_keep_signed_in_v1') === '1';
-              tabNow = window.sessionStorage.getItem('oti_active_tab_session_v1') === '1';
-            } catch (e) {}
-
-            if (user && !keepNow && !tabNow && hasActiveTabSession === false) {
-              firebaseState.auth.signOut().catch(function () {});
-              return;
-            }
-            if (user) {
-              try { window.sessionStorage.setItem('oti_active_tab_session_v1', '1'); } catch (e) {}
-            }
 
             firebaseState.authResolved = true;
             firebaseState.user = user;
@@ -1367,6 +1370,7 @@
               subscribeToProjects();
               subscribeToNotifications();
             }
+          });
           });
 
           registerServiceWorkerAndFcm(cfg);

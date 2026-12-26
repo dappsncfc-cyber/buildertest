@@ -615,7 +615,7 @@
   </div>
 
 
-  <script src="./app-core.js?v=20261226n"></script>
+  <script src="./app-core.js?v=20261226o"></script>
   <script>
   (function () {
     'use strict';
@@ -711,7 +711,7 @@
         var abt = document.getElementById('admin-banner-title');
         if (abt) abt.textContent = 'No Jobs Assigned Yet';
         var abs = document.getElementById('admin-banner-subtitle');
-        if (abs) abs.textContent = 'Ask Chris to assign you to a project in the Owner Console (owner.html).';
+        if (abs) abs.textContent = 'Signed in as ' + ((firebaseState.user && firebaseState.user.email) || 'unknown') + ' (' + (firebaseState.userRole || 'no role') + '). If that is not the email Chris assigned, sign out and use the assigned account. Otherwise ask Chris to assign this email in the Owner Console.';
         return;
       }
       var profiles = OTI.getProfiles();

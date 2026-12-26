@@ -1413,7 +1413,7 @@
   </div>
 
 
-  <script src="./app-core.js?v=20261226h"></script>
+  <script src="./app-core.js?v=20261226i"></script>
   <script>
   (function () {
     'use strict';
@@ -2983,6 +2983,7 @@
               if (stageSel) stageSel.value = String(projects[editId].activeStage);
               projects[editId].lastUpdated = 'Today, ' + getNowTime24();
               savePersistedState(editId);
+              queueNotification('progress', 'client', 'Progress Update — ' + projects[editId].address, 'Progress is now ' + projects[editId].progress + '% (Stage ' + projects[editId].activeStage + ').', projects[editId]);
               renderOwnerConsole();
               renderOwnerHeader();
               showToast('Updated project progress to ' + projects[editId].progress + '% (Stage ' + projects[editId].activeStage + ')', 'success');
@@ -3128,7 +3129,9 @@
                   savePersistedState(editId);
                   renderOwnerConsole();
                   renderOwnerHeader();
-                  builderPaymentDrafts[idx].paidAt = 'Confirmed by owner'; showToast('Payment confirmed Paid — project updated to Stage ' + projects[editId].activeStage, 'success');
+                  builderPaymentDrafts[idx].paidAt = 'Confirmed by owner';
+                  queueNotification('payment', 'client', 'Payment Confirmed — ' + projects[editId].address, 'Your payment for ' + (builderPaymentDrafts[idx].stage || ('Stage ' + (idx + 1))) + ' has been confirmed. Thank you.', projects[editId]);
+                  showToast('Payment confirmed Paid — project updated to Stage ' + projects[editId].activeStage, 'success');
                 }
               }
               renderBuilderPaymentsList();
@@ -4936,6 +4939,11 @@
         if (dirCli) syncClientUserDoc(dirCli);
       }
       quoteObj._localOnly = !(firebaseState.db && firebaseState.configured);
+      var prevQuoteAssign = ownerQuotes[quoteObj.id] || null;
+      var quoteNewlyAssigned = !quiet && !!quoteObj.clientEmail
+        && (!prevQuoteAssign
+          || String(prevQuoteAssign.clientEmail || '').toLowerCase() !== quoteObj.clientEmail
+          || String(prevQuoteAssign.clientId || '') !== String(quoteObj.clientId || ''));
       ownerQuotes[quoteObj.id] = quoteObj;
       persistLocalQuotes();
       renderQuotesList();
@@ -4985,6 +4993,12 @@
         }).then(function () {
           if (ownerQuotes[quoteObj.id]) delete ownerQuotes[quoteObj.id]._localOnly;
           persistLocalQuotes();
+          if (quoteNewlyAssigned) {
+            queueNotification('quote', 'client',
+              'Your Quote Is Ready — ' + (quoteObj.ref || ''),
+              'A quote has been assigned to your account. Please log in to view it.',
+              null, { quoteId: quoteObj.id, quoteName: [quoteObj.ref, quoteObj.address].filter(Boolean).join(' — ') });
+          }
           if (!quiet) showToast('Quote ' + quoteObj.ref + ' saved to Quotes screen & Firebase', 'success');
           return true;
         }).catch(function (err) {

@@ -11,6 +11,143 @@ admin.initializeApp();
  */
 const PORTAL_BASE_URL = 'https://dappsncfc-cyber.github.io/buildertest/';
 const ROLE_PAGES = { client: 'client.html', builder: 'builder.html', owner: 'owner.html' };
+const OWNER_EMAIL = 'enquiries@otinteriors.co.uk';
+
+// Generic labels only. Dan's rule: the email tells the recipient there
+// is an update and to log in to view it — it must NOT carry the actual
+// content (no message text, amounts, addresses or document names).
+const EMAIL_TYPE_LABELS = {
+  chat: 'a new message',
+  'quote-chat': 'a new message about a quote',
+  document: 'a new document or upload',
+  photo: 'new site photos',
+  invoice: 'an invoice / payment update',
+  payment: 'a payment update',
+  variation: 'a sign-off / variation update',
+  diary: 'a site diary update',
+  team: 'a team update',
+  progress: 'a progress update',
+  quote: 'a quote update',
+  update: 'an update'
+};
+
+function validEmail(v) {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(v || '').trim());
+}
+
+/**
+ * Queue generic update emails in the Firestore `mail` collection for
+ * the Firebase "Trigger Email from Firestore" extension
+ * (firebase/firestore-send-email). No mail credentials in code: the
+ * extension is configured once in the Firebase Console with the SMTP
+ * provider — see EMAIL_NOTIFICATIONS.md.
+ *
+ * Recipients: the assigned client (project/quote clientEmail) for
+ * owner/builder-originated updates; Chris at OWNER_EMAIL for
+ * client-originated updates and anything targeted at the owner.
+ * Deduped per notification+recipient via deterministic doc IDs, and
+ * chat emails throttled to one per 15 minutes per recipient+thread.
+ */
+async function queueUpdateEmails(db, event, data, project, quote) {
+  const type = String(data.type || 'update');
+  const label = EMAIL_TYPE_LABELS[type] || EMAIL_TYPE_LABELS.update;
+  const createdByUid = data.createdByUid || '';
+
+  let senderRole = '';
+  let senderEmail = '';
+  if (createdByUid && createdByUid !== 'anonymous') {
+    const senderSnap = await db.collection('users').doc(createdByUid).get().catch(() => null);
+    if (senderSnap && senderSnap.exists) {
+      senderRole = senderSnap.data().role || '';
+      senderEmail = String(senderSnap.data().email || '').toLowerCase();
+    }
+  }
+
+  const clientEmail = String(
+    (quote && quote.clientEmail) || (project && project.clientEmail) || ''
+  ).trim().toLowerCase();
+
+  const recipients = new Map(); // email -> portal page
+  const clientOriginated = senderRole === 'client'
+    || (clientEmail && senderEmail === clientEmail);
+  if (clientOriginated || data.targetRole === 'owner') {
+    recipients.set(OWNER_EMAIL, ROLE_PAGES.owner);
+  }
+  if (!clientOriginated && data.targetRole !== 'owner' && validEmail(clientEmail)) {
+    recipients.set(clientEmail, ROLE_PAGES.client);
+  }
+  // Never email the sender about their own action.
+  if (senderEmail) recipients.delete(senderEmail);
+  if (!recipients.size) return { queued: 0, skipped: 'no_recipients' };
+
+  // Respect an explicit opt-out on the user doc if present
+  // (users/{uid}.emailNotifications === false). The in-app Alerts
+  // toggle is per-device push only and does not silence email.
+  const optedOut = new Set();
+  if (clientEmail && recipients.has(clientEmail)) {
+    const q = await db.collection('users').where('email', '==', clientEmail).limit(5).get()
+      .catch(() => null);
+    if (q) q.forEach((d) => { if (d.data().emailNotifications === false) optedOut.add(clientEmail); });
+  }
+
+  const threadKey = String(data.quoteId || data.projectId || 'portal');
+  const isChat = type === 'chat' || type === 'quote-chat';
+  let queued = 0;
+
+  for (const [email, page] of recipients.entries()) {
+    if (optedOut.has(email)) continue;
+    if (isChat) {
+      const since = Date.now() - 15 * 60 * 1000;
+      const recent = await db.collection('mail')
+        .where('to', '==', email)
+        .where('meta.threadKey', '==', threadKey)
+        .where('meta.createdAtMs', '>', since)
+        .limit(1).get().catch(() => null);
+      if (recent && !recent.empty) continue; // throttled
+    }
+    const loginUrl = PORTAL_BASE_URL + page;
+    const subject = 'You have an update — Olive Tree Interiors portal';
+    const text = [
+      'Hello,',
+      '',
+      'There is ' + label + ' waiting for you in your Olive Tree Interiors portal account.',
+      '',
+      'Please log in to your account to view it:',
+      loginUrl,
+      '',
+      'For your security, the details are only shown inside your account, not in this email.',
+      '',
+      'Olive Tree Interiors'
+    ].join('\n');
+    const html = '<p>Hello,</p>'
+      + '<p>There is <strong>' + label + '</strong> waiting for you in your '
+      + 'Olive Tree Interiors portal account.</p>'
+      + '<p>Please log in to your account to view it:</p>'
+      + '<p><a href="' + loginUrl + '" style="display:inline-block;padding:12px 24px;'
+      + 'background:#92400e;color:#ffffff;text-decoration:none;border-radius:8px;'
+      + 'font-weight:bold;">Log in to view your update</a></p>'
+      + '<p>Or copy this link into your browser:<br>' + loginUrl + '</p>'
+      + '<p>For your security, the details are only shown inside your account, '
+      + 'not in this email.</p><p>Olive Tree Interiors</p>';
+    // Deterministic ID = dedupe if this trigger ever retries.
+    const mailId = 'notif_' + event.params.notificationId + '_'
+      + Buffer.from(email).toString('hex').slice(0, 24);
+    try {
+      await db.collection('mail').doc(mailId).create({
+        to: email,
+        message: { subject, text, html },
+        meta: {
+          notificationId: event.params.notificationId,
+          type, threadKey, createdAtMs: Date.now()
+        }
+      });
+      queued += 1;
+    } catch (e) {
+      if (!e || e.code !== 6) throw e; // 6 = ALREADY_EXISTS (dedupe)
+    }
+  }
+  return { queued };
+}
 
 exports.sendPortalPushNotification = onDocumentCreated('notifications/{notificationId}', async (event) => {
   const snap = event.data;
@@ -56,6 +193,16 @@ exports.sendPortalPushNotification = onDocumentCreated('notifications/{notificat
   const quoteClientEmail = ((quote && quote.clientEmail) || '').toLowerCase();
   const quoteClientId = (quote && quote.clientId) || '';
   const quoteClientUid = (quote && quote.clientUid) || '';
+
+  // Email first, independent of push tokens: a client with no phone
+  // alerts still gets the generic "log in to view" email.
+  let emailResult = { queued: 0 };
+  try {
+    emailResult = await queueUpdateEmails(db, event, data, project, quote);
+  } catch (e) {
+    console.error('queueUpdateEmails failed', e);
+    emailResult = { queued: 0, error: String(e && e.message || e) };
+  }
 
   function isProjectRecipient(userData, userId) {
     if (quoteId) {
@@ -138,7 +285,10 @@ exports.sendPortalPushNotification = onDocumentCreated('notifications/{notificat
 
   const totalTokens = [...tokensByRole.values()].reduce((n, arr) => n + arr.length, 0);
   if (!totalTokens) {
-    await snap.ref.update({ sent: false, status: 'no_tokens_found' });
+    await snap.ref.update({
+      sent: false, status: 'no_tokens_found',
+      emailQueued: emailResult.queued || 0
+    });
     return;
   }
 
@@ -205,6 +355,7 @@ exports.sendPortalPushNotification = onDocumentCreated('notifications/{notificat
     tokenCount: totalTokens,
     recipientCount: recipientDocs.size,
     errorCodes: [...new Set(errorCodes)],
+    emailQueued: emailResult.queued || 0,
     sentAt: admin.firestore.FieldValue.serverTimestamp()
   });
 });

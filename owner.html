@@ -1414,7 +1414,7 @@
   </div>
 
 
-  <script src="./app-core.js?v=20261226z"></script>
+  <script src="./app-core.js?v=20261226z2"></script>
   <script>
   (function () {
     'use strict';
@@ -1533,6 +1533,160 @@
     }
 
     
+
+    // ---- Project/quote card notification badges + glass summary ----
+    function ownerCardBadgeHtml(count) {
+      if (!count) return '';
+      return '<span aria-label="' + count + ' new notification' + (count === 1 ? '' : 's') + '" ' +
+        'class="absolute -top-2 -right-2 z-10 inline-flex items-center justify-center min-w-[22px] h-[22px] px-1.5 ' +
+        'rounded-full bg-red-600 text-white text-[11px] font-extrabold leading-none shadow-lg ring-2 ring-white">' +
+        (count > 99 ? '99+' : count) + '</span>';
+    }
+    function ownerProjectCardUnread(pid) {
+      return OTI.getOwnerCardNotifications ? OTI.getOwnerCardNotifications(pid, '').length : 0;
+    }
+    function ownerQuoteCardUnread(qid) {
+      return OTI.getOwnerCardNotifications ? OTI.getOwnerCardNotifications('', qid).length : 0;
+    }
+    var ownerCardSummaryContext = null;
+    function closeOwnerCardSummary() {
+      var modal = document.getElementById('owner-card-summary-modal');
+      if (modal) modal.classList.add('hidden');
+      ownerCardSummaryContext = null;
+    }
+    function ownerCardSummaryTarget(item, kind) {
+      if (kind === 'quote') {
+        if (item.type === 'quote-chat') return 'quote-chat';
+        return 'quote-preview';
+      }
+      var byType = {
+        chat: 'chat', document: 'documents', invoice: 'documents',
+        payment: 'payments', photo: 'photos', diary: 'project',
+        progress: 'project', variation: 'variations', team: 'assignments',
+        quote: 'quotes', 'quote-chat': 'quote-chat'
+      };
+      return byType[item.type] || 'project';
+    }
+    function openOwnerCardSummary(kind, id) {
+      var items = OTI.getOwnerCardNotifications
+        ? OTI.getOwnerCardNotifications(kind === 'project' ? id : '', kind === 'quote' ? id : '')
+        : [];
+      var heading = '';
+      var subheading = '';
+      if (kind === 'project') {
+        var proj = OTI.getProjects()[id];
+        if (!proj) return;
+        heading = proj.address + ', ' + proj.postcode;
+        subheading = proj.title + ' • Client: ' + proj.clientName;
+      } else {
+        var quote = ownerQuotes[id];
+        if (!quote) return;
+        heading = (quote.ref || id) + ' — ' + (quote.title || 'Quotation');
+        subheading = (quote.clientName || '') + (quote.address ? ' • ' + quote.address : '');
+      }
+      ownerCardSummaryContext = { kind: kind, id: id, items: items };
+      var modal = document.getElementById('owner-card-summary-modal');
+      if (!modal) {
+        modal = document.createElement('div');
+        modal.id = 'owner-card-summary-modal';
+        modal.className = 'fixed inset-0 z-[60] hidden items-start sm:items-center justify-center p-3 sm:p-6 bg-slate-950/40 backdrop-blur-sm overflow-y-auto';
+        document.body.appendChild(modal);
+        modal.addEventListener('click', function (e) {
+          if (e.target === modal) closeOwnerCardSummary();
+        });
+      }
+      var itemsHtml = items.length ? items.map(function (item, idx) {
+        var when = item.createdAtMs
+          ? new Date(item.createdAtMs).toLocaleString('en-GB', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })
+          : '';
+        return '<button type="button" data-action="owner-card-summary-link" data-summary-idx="' + idx + '" ' +
+          'class="w-full text-left rounded-2xl border border-white/70 bg-white/60 hover:bg-white/90 backdrop-blur-md shadow-sm px-4 py-3 transition-colors">' +
+          '<span class="flex items-start justify-between gap-3">' +
+            '<span class="font-bold text-sm text-slate-900">' + escapeHtml(item.title || 'Update') + '</span>' +
+            (when ? '<span class="shrink-0 text-[11px] font-semibold text-slate-500">' + escapeHtml(when) + '</span>' : '') +
+          '</span>' +
+          (item.body ? '<span class="block text-xs text-slate-700 mt-1 break-words">' + escapeHtml(item.body) + '</span>' : '') +
+        '</button>';
+      }).join('') : '<p class="text-xs text-slate-700 rounded-2xl border border-white/70 bg-white/50 backdrop-blur-md px-4 py-3">No new notifications.</p>';
+      var footerHtml = kind === 'project'
+        ? '<button type="button" data-action="owner-card-summary-go" data-summary-target="project" class="px-3 py-1.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 text-white text-xs font-semibold">Edit</button>' +
+          '<button type="button" data-action="owner-card-summary-go" data-summary-target="chat" class="px-3 py-1.5 rounded-xl border border-white/70 bg-white/60 hover:bg-white/90 text-xs font-semibold text-slate-800">💬 Message</button>' +
+          '<button type="button" data-action="owner-card-summary-go" data-summary-target="documents" class="px-3 py-1.5 rounded-xl border border-white/70 bg-white/60 hover:bg-white/90 text-xs font-semibold text-slate-800">Documents</button>' +
+          '<button type="button" data-action="owner-card-summary-go" data-summary-target="photos" class="px-3 py-1.5 rounded-xl border border-white/70 bg-white/60 hover:bg-white/90 text-xs font-semibold text-slate-800">Photos</button>'
+        : '<button type="button" data-action="owner-card-summary-go" data-summary-target="quote-chat" class="px-3 py-1.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 text-white text-xs font-semibold">💬 Message</button>' +
+          '<button type="button" data-action="owner-card-summary-go" data-summary-target="quote-preview" class="px-3 py-1.5 rounded-xl border border-white/70 bg-white/60 hover:bg-white/90 text-xs font-semibold text-slate-800">Branded Quote</button>' +
+          '<button type="button" data-action="owner-card-summary-go" data-summary-target="quote-edit" class="px-3 py-1.5 rounded-xl border border-white/70 bg-white/60 hover:bg-white/90 text-xs font-semibold text-slate-800">Edit</button>';
+      modal.innerHTML =
+        '<div role="dialog" aria-modal="true" aria-label="' + escapeHtml(heading) + '" ' +
+          'class="w-full max-w-lg rounded-3xl border border-white/70 bg-white/70 backdrop-blur-2xl shadow-2xl p-5 space-y-4 my-auto">' +
+          '<div class="flex items-start justify-between gap-3">' +
+            '<div class="min-w-0">' +
+              '<h4 class="font-extrabold text-base text-slate-900 break-words">' + escapeHtml(heading) + '</h4>' +
+              '<p class="text-xs text-slate-600 mt-0.5 break-words">' + escapeHtml(subheading) + '</p>' +
+            '</div>' +
+            '<button type="button" data-action="close-owner-card-summary" aria-label="Close" ' +
+              'class="shrink-0 w-8 h-8 rounded-full border border-white/70 bg-white/60 hover:bg-white/90 text-slate-800 font-bold">&times;</button>' +
+          '</div>' +
+          '<div class="space-y-2 max-h-[55vh] overflow-y-auto pr-0.5">' + itemsHtml + '</div>' +
+          '<div class="flex flex-wrap items-center gap-2 pt-1 border-t border-white/60">' + footerHtml + '</div>' +
+        '</div>';
+      modal.classList.remove('hidden');
+      modal.style.display = 'flex';
+      // Viewing the summary clears this card's badge.
+      if (items.length && OTI.markOwnerCardNotificationsSeen) {
+        var seenIds = [];
+        items.forEach(function (item) { seenIds = seenIds.concat(item.ids); });
+        OTI.markOwnerCardNotificationsSeen(seenIds);
+      }
+    }
+    function goOwnerCardSummaryTarget(target, item) {
+      var ctx = ownerCardSummaryContext;
+      if (!ctx) return;
+      var kind = ctx.kind;
+      var id = ctx.id;
+      closeOwnerCardSummary();
+      if (kind === 'quote' || target === 'quote-chat' || target === 'quote-preview' || target === 'quote-edit' || target === 'quotes') {
+        switchOwnerTab('quotes');
+        if (target === 'quote-chat') { openOwnerQuoteChat(id); return; }
+        if (target === 'quote-edit') { loadQuoteIntoForm(id); return; }
+        if (target === 'quote-preview') {
+          var qObj = ownerQuotes[id];
+          if (qObj) openBrandedQuoteModal(qObj);
+          return;
+        }
+        var quotesList = document.getElementById('owner-quotes-list');
+        if (quotesList) quotesList.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        return;
+      }
+      var proj = OTI.getProjects()[id];
+      if (!proj) return;
+      appState.projectId = id;
+      OTI.refreshProjectSelector();
+      switchOwnerTab('console');
+      OTI.renderAll();
+      if (target === 'project' || target === 'payments') {
+        loadProjectIntoEditor(id, true);
+        return;
+      }
+      var anchor = {
+        chat: 'owner-chat-section', documents: 'owner-docs-section',
+        photos: 'owner-photos-section', variations: 'owner-signoff-section',
+        assignments: 'owner-assignments-section'
+      }[target] || 'owner-live-projects-overview';
+      var el = document.getElementById(anchor);
+      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      // Invoice/document notifications open the document itself when
+      // it can be matched by reference in the title/body.
+      if (target === 'documents' && item && Array.isArray(proj.documents)) {
+        var haystack = String(item.title || '') + ' ' + String(item.body || '');
+        var doc = proj.documents.find(function (d) {
+          return (d.ref && haystack.indexOf(d.ref) !== -1) ||
+            (d.title && haystack.indexOf(d.title) !== -1);
+        });
+        if (doc) OTI.openDocumentPreview(doc, proj);
+      }
+    }
+
     function ownerChatUnreadCount(proj) {
       if (!proj) return 0;
       var uid = (firebaseState.user && (firebaseState.user.uid || firebaseState.user.email)) || 'anon';
@@ -1589,6 +1743,7 @@
       if (seenNow) {
         var uid2 = (firebaseState.user && (firebaseState.user.uid || firebaseState.user.email)) || 'anon';
         try { window.localStorage.setItem('oti_owner_chat_seen_v1:' + uid2 + ':' + proj.id, JSON.stringify(msgs.map(function (m) { return String(m.id); }))); } catch (e) {}
+        if (OTI.markOwnerCardNotificationsSeenFor) OTI.markOwnerCardNotificationsSeenFor(proj.id, '', ['chat']);
       }
       var unreadEl = document.getElementById('owner-chat-unread');
       if (unreadEl) {
@@ -1948,7 +2103,8 @@
                 ? 'border-amber-500 bg-amber-50/70 ring-2 ring-amber-400/50'
                 : 'border-slate-200 bg-slate-50/60 hover:border-amber-400 hover:bg-white';
               return (
-                '<button type="button" data-action="select-overview-project" data-proj-id="' + escapeHtml(pid) + '" class="text-left rounded-2xl border p-3.5 transition-all flex flex-col justify-between gap-2.5 ' + cardBorder + '">' +
+                '<button type="button" data-action="open-owner-card-summary" data-proj-id="' + escapeHtml(pid) + '" class="relative text-left rounded-2xl border p-3.5 transition-all flex flex-col justify-between gap-2.5 ' + cardBorder + '">' +
+                  ownerCardBadgeHtml(ownerProjectCardUnread(pid)) +
                   '<div class="flex items-start justify-between gap-2 w-full">' +
                     '<div class="min-w-0">' +
                       '<h4 class="font-bold text-xs sm:text-sm text-slate-900 truncate">' + escapeHtml(p.address + ', ' + p.postcode) + '</h4>' +
@@ -4819,6 +4975,7 @@
       if (!modal || modal.classList.contains('hidden') || activeOwnerQuoteChatId !== q.id) return;
       var ids = (Array.isArray(q.messages) ? q.messages : []).map(function (m) { return String(m.id); });
       try { window.localStorage.setItem(ownerQuoteChatSeenKey(q.id), JSON.stringify(ids)); } catch (e) {}
+      if (OTI.markOwnerCardNotificationsSeenFor) OTI.markOwnerCardNotificationsSeenFor('', q.id, ['quote-chat']);
     }
     function renderOwnerQuoteChat() {
       var q = ownerQuotes[activeOwnerQuoteChatId];
@@ -4911,7 +5068,8 @@
           : (q.status === 'Sent' ? 'bg-amber-100 text-amber-800' : 'bg-slate-200 text-slate-700');
         var photoCount = Array.isArray(q.photos) ? q.photos.length : 0;
         return (
-          '<div class="border border-slate-200 rounded-2xl p-4 bg-slate-50/70 flex flex-col justify-between gap-3">' +
+          '<div data-owner-card-summary="quote" data-quote-id="' + escapeHtml(qid) + '" tabindex="0" role="button" aria-label="' + escapeHtml((q.ref || qid) + ' — ' + (q.title || 'Quotation')) + '" class="relative cursor-pointer border border-slate-200 rounded-2xl p-4 bg-slate-50/70 flex flex-col justify-between gap-3">' +
+            ownerCardBadgeHtml(ownerQuoteCardUnread(qid)) +
             '<div class="space-y-1.5">' +
               '<div class="flex items-center justify-between gap-2">' +
                 '<span class="text-[11px] font-bold font-mono text-amber-800">' + escapeHtml(q.ref || qid) + '</span>' +
@@ -4965,6 +5123,7 @@
       var body = document.getElementById('branded-quote-body');
       if (!modal || !body || !q) return;
       activeModalQuote = q;
+      if (OTI.markOwnerCardNotificationsSeenFor) OTI.markOwnerCardNotificationsSeenFor('', q.id, ['quote', 'variation']);
       try {
         body.innerHTML = OTI.renderBrandedQuoteHtml(q);
       } catch (err) {
@@ -5402,9 +5561,22 @@
 
     document.addEventListener('click', function (e) {
       var trig = e.target.closest('[data-action]');
-      if (!trig) return;
+      if (!trig) {
+        var quoteCard = e.target.closest ? e.target.closest('[data-owner-card-summary="quote"]') : null;
+        if (quoteCard) openOwnerCardSummary('quote', quoteCard.dataset.quoteId);
+        return;
+      }
       var act = trig.dataset.action;
-      if (act === 'owner-switch-tab') {
+      if (act === 'open-owner-card-summary') {
+        openOwnerCardSummary('project', trig.dataset.projId);
+      } else if (act === 'close-owner-card-summary') {
+        closeOwnerCardSummary();
+      } else if (act === 'owner-card-summary-link') {
+        var summaryItem = ownerCardSummaryContext && ownerCardSummaryContext.items[Number(trig.dataset.summaryIdx)];
+        if (summaryItem) goOwnerCardSummaryTarget(ownerCardSummaryTarget(summaryItem, ownerCardSummaryContext.kind), summaryItem);
+      } else if (act === 'owner-card-summary-go') {
+        goOwnerCardSummaryTarget(trig.dataset.summaryTarget, null);
+      } else if (act === 'owner-switch-tab') {
         switchOwnerTab(trig.dataset.ownerTab || 'console');
       } else if (act === 'delete-owner-doc') {
         var delDocProj = getCurrentProject();
@@ -5577,6 +5749,15 @@
     });
 
 
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') { closeOwnerCardSummary(); return; }
+      if ((e.key === 'Enter' || e.key === ' ') && e.target && e.target.dataset &&
+          e.target.dataset.ownerCardSummary === 'quote') {
+        e.preventDefault();
+        openOwnerCardSummary('quote', e.target.dataset.quoteId);
+      }
+    });
+
     document.getElementById('owner-quote-chat-form').addEventListener('submit', function (e) {
       e.preventDefault();
       var input = document.getElementById('owner-quote-chat-input');
@@ -5636,6 +5817,7 @@
         switchOwnerTab('quotes');
         if (!ownerQuotes[dl.quote]) return false;
         if (dl.open === 'quote-chat') openOwnerQuoteChat(dl.quote);
+        else if (OTI.markOwnerCardNotificationsSeenFor) OTI.markOwnerCardNotificationsSeenFor('', dl.quote, ['quote', 'variation']);
         return true;
       }
       if (dl.project) {
@@ -5652,7 +5834,17 @@
       var el = anchor && document.getElementById(anchor);
       if (!el) el = document.querySelector('[id*="' + dl.open + '"]');
       if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      if (dl.project && OTI.markOwnerCardNotificationsSeenFor) {
+        var viewTypes = { chat: ['chat'], documents: ['document', 'invoice'],
+          payments: ['payment', 'invoice'], photos: ['photo', 'diary', 'progress', 'update'],
+          variations: ['variation'] }[dl.open];
+        OTI.markOwnerCardNotificationsSeenFor(dl.project, '', viewTypes || null);
+      }
       return true;
+    };
+    window.onOtiOwnerNotifications = function () {
+      renderOwnerConsole();
+      renderQuotesList();
     };
     window.onOtiRoleGuard = applyOwnerGuard;
     window.onOtiRender = renderOwnerHeader;

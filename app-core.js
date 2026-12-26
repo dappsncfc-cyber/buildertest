@@ -132,7 +132,7 @@
               var fresh = newAuthSlot();
               try { window.sessionStorage.setItem(AUTH_SLOT_KEY, fresh); } catch (err) {}
               var url = new URL(window.location.href);
-              url.searchParams.set('as', fresh);
+              url.searchParams.delete('as');
               window.location.replace(url.toString());
             }
           };
@@ -140,9 +140,9 @@
         } catch (e) {}
       })();
       function withAuthSlot(url) {
-        if (!AUTH_SLOT || !url) return url;
-        if (/[?&]as=/.test(url)) return url;
-        return url + (url.indexOf('?') === -1 ? '?' : '&') + 'as=' + encodeURIComponent(AUTH_SLOT);
+        // Slot is kept in sessionStorage only; URLs stay exactly as
+        // they were before per-tab isolation (no ?as= in the bar).
+        return url;
       }
       function portalUrl(page) { return withAuthSlot('./' + page); }
       // Apply the right persistence for this tab's auth instance.
@@ -172,17 +172,11 @@
         } catch (e) {}
       }
       function rewritePortalLinks() {
-        if (!AUTH_SLOT) return;
-        var links = document.querySelectorAll('a[href]');
-        for (var i = 0; i < links.length; i++) {
-          var href = links[i].getAttribute('href') || '';
-          if (/^\.\/(owner|builder|client|login|index)\.html($|\?)/.test(href)) {
-            links[i].setAttribute('href', withAuthSlot(href));
-          }
-        }
         try {
-          if (document.title.indexOf('[' + AUTH_SLOT + ']') === -1) {
-            document.title = '[' + AUTH_SLOT + '] ' + document.title;
+          var url = new URL(window.location.href);
+          if (url.searchParams.has('as')) {
+            url.searchParams.delete('as');
+            window.history.replaceState(null, '', url.pathname + url.search + url.hash);
           }
         } catch (e) {}
       }
@@ -975,7 +969,6 @@
             '<span class="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-medium bg-slate-900 border border-slate-700 text-slate-200">' +
               '<span class="px-1.5 py-0.5 rounded-md text-[10px] font-bold uppercase border ' + roleColor + '">' + roleBadge + '</span>' +
               '<span class="max-w-[130px] truncate">' + escapeHtml(displayLabel) + '</span>' +
-              (AUTH_SLOT ? '<span class="px-1.5 py-0.5 rounded-md text-[10px] font-bold uppercase border bg-violet-500/20 text-violet-300 border-violet-500/40" title="Isolated test tab (?as=' + escapeHtml(AUTH_SLOT) + ') — other tabs keep their own sign-in">Tab: ' + escapeHtml(AUTH_SLOT) + '</span>' : '') +
             '</span>' +
             '<button type="button" data-action="sign-out" class="px-3 py-2 rounded-xl text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-white border border-slate-700 transition-colors shrink-0">Sign Out</button>';
         } else {
@@ -2065,10 +2058,7 @@
       }
 
       function togglePhoneNotifications() {
-        if (AUTH_SLOT) {
-          showToast('Phone alerts are disabled in this isolated test tab (?as=' + AUTH_SLOT + ') so it cannot steal the real account\'s push token. In-app alerts still show here; use a normal tab (no ?as=) for phone alerts.', 'info', 10000);
-          return;
-        }
+        if (AUTH_SLOT) return; // never claim the shared device push token from an isolated tab
         var status = notificationStatus();
         if (status === 'busy') status = 'off';
         if (status === 'on') { disablePhoneNotifications(); return; }

@@ -86,20 +86,21 @@ service cloud.firestore {
         || u.get('projectId', '') == projectId
         || (u.get('projectIds', []) is list
             && projectId in u.get('projectIds', []))
-        // Builder assigned to the project (profile id, as stored).
+        // Builder assigned to the project. The uid/email arrays are
+        // written only by the owner (assignment/backfill), so they
+        // are the authority and must NOT also require
+        // users/{uid}.role == 'builder': a builder who self-signed
+        // up before being added has a stale role=client doc they
+        // cannot self-promote, which denied every assigned job.
+        || (data.get('assignedBuilderUids', []) is list
+            && request.auth.uid in data.get('assignedBuilderUids', []))
+        || (data.get('assignedBuilderEmails', []) is list
+            && authEmail() != ''
+            && authEmail() in data.get('assignedBuilderEmails', []))
         || (u.get('role', '') == 'builder'
-            && ((myProfileId() != ''
-                  && data.get('assignedBuilders', []) is list
-                  && myProfileId() in data.get('assignedBuilders', []))
-                || (data.get('assignedBuilderUids', []) is list
-                    && request.auth.uid in data.get('assignedBuilderUids', []))
-                // Email branch: provable from the auth token, so
-                // where('assignedBuilderEmails','array-contains',email)
-                // queries are allowed. assignedBuilders/profileId
-                // alone can never prove a list query.
-                || (data.get('assignedBuilderEmails', []) is list
-                    && authEmail() != ''
-                    && authEmail() in data.get('assignedBuilderEmails', []))))
+            && myProfileId() != ''
+            && data.get('assignedBuilders', []) is list
+            && myProfileId() in data.get('assignedBuilders', []))
       );
     }
 

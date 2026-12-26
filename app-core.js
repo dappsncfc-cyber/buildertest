@@ -2540,7 +2540,7 @@
         return new Blob([u8arr], { type: mime });
       }
 
-      function uploadFileToFirebase(fileOrDataUrl, folder, filename, projectId) {
+      function uploadFileToFirebase(fileOrDataUrl, folder, filename, projectId, onProgress) {
         var isDataUrl = typeof fileOrDataUrl === 'string' && fileOrDataUrl.indexOf('data:') === 0;
         if (!firebaseState.storage || !firebaseState.configured || !firebaseState.user) {
           return Promise.resolve({
@@ -2555,7 +2555,15 @@
         var blob = isDataUrl ? dataUrlToBlob(fileOrDataUrl) : fileOrDataUrl;
         var ref = firebaseState.storage.ref().child(refPath);
         var metadata = blob && blob.type ? { contentType: blob.type } : undefined;
-        return ref.put(blob, metadata).then(function (snapshot) {
+        var uploadTask = ref.put(blob, metadata);
+        if (typeof onProgress === 'function' && uploadTask && typeof uploadTask.on === 'function') {
+          uploadTask.on('state_changed', function (snapshot) {
+            var pct = snapshot && snapshot.totalBytes
+              ? Math.round((snapshot.bytesTransferred / snapshot.totalBytes) * 100) : 0;
+            try { onProgress(pct); } catch (e) {}
+          }, function () {}, function () {});
+        }
+        return uploadTask.then(function (snapshot) {
           return snapshot.ref.getDownloadURL().then(function (downloadUrl) {
             return {
               url: downloadUrl,

@@ -486,7 +486,7 @@
                 </div>
                 <label class="cursor-pointer inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-xl bg-amber-700 hover:bg-amber-800 text-white text-xs font-semibold shadow-xs transition-colors shrink-0">
                   <span>+ Upload Client File</span>
-                  <input id="client-doc-upload-input" type="file" class="hidden" />
+                  <input id="client-doc-upload-input" type="file" accept=".pdf,application/pdf,image/*" class="hidden" />
                 </label>
               </div>
 
@@ -976,7 +976,7 @@
   </div>
 
 
-  <script src="./app-core.js?v=20261226z7"></script>
+  <script src="./app-core.js?v=20261226z8"></script>
   <script>
   (function () {
     'use strict';
@@ -2060,6 +2060,8 @@
             var proj = getCurrentProject();
             if (!proj) return;
             e.target.value = '';
+            var docCheck = OTI.validateChatAttachment(file);
+            if (!docCheck.ok) { showToast(docCheck.error, 'error'); return; }
             showToast('Uploading "' + file.name + '" to Firebase...', 'info');
             OTI.uploadFileToFirebase(file, 'documents', file.name, proj.id).then(function (res) {
               if (!res.storedInStorage || !res.url) {

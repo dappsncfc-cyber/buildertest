@@ -36,6 +36,8 @@
         fcmToken: null,
         fcmTokenSaved: false,
         notifBusy: false,
+        notifBusySince: 0,
+        notifToggleSeq: 0,
         user: null,
         userRole: null,
         assignedProjectId: '',
@@ -1313,15 +1315,28 @@
         if (!('serviceWorker' in navigator) || !('PushManager' in window)) return 'unsupported';
         return 'ok';
       }
-      // 'on' only when permission granted AND this device's token is saved
-      // to the signed-in account; permission alone hid broken registrations.
+      // Label/toggle direction come from the device preference +
+      // browser permission, NOT from the in-memory FCM token. On mobile
+      // the token fetch after a reload is slow and can fail (SW still
+      // installing, getToken timeout), so requiring fcmTokenSaved here
+      // left phones showing "Off" while permission was granted and a
+      // subscription existed -- and tapping then re-ran enable instead
+      // of turning alerts off, so the toggle appeared broken. Token
+      // sync still runs in the background and enable still reports
+      // registration failures by toast.
       function notificationStatus() {
-        if (firebaseState.notifBusy) return 'busy';
         if (notificationSupport() !== 'ok') return 'unsupported';
         if (Notification.permission === 'denied') return 'blocked';
         if (!notificationsEnabledOnDevice()) return 'off';
-        if (Notification.permission === 'granted' && firebaseState.fcmToken && firebaseState.fcmTokenSaved) return 'on';
+        if (Notification.permission === 'granted') return 'on';
+        // Permission not yet asked: busy only while that prompt /
+        // first registration is genuinely in flight (never stuck).
+        if (firebaseState.notifBusy && Date.now() - firebaseState.notifBusySince < 20000) return 'busy';
         return 'off';
+      }
+      function setNotifBusy(busy) {
+        firebaseState.notifBusy = !!busy;
+        firebaseState.notifBusySince = busy ? Date.now() : 0;
       }
 
       function updateNotificationBtnUI() {
@@ -1342,7 +1357,15 @@
           mobileBtn.textContent = '\uD83D\uDD14 ' + labels[status].replace('Alerts ', '');
           mobileBtn.title = titles[status];
           mobileBtn.setAttribute('aria-pressed', status === 'on' ? 'true' : 'false');
-          mobileBtn.disabled = status === 'busy';
+          mobileBtn.setAttribute('aria-busy', firebaseState.notifBusy ? 'true' : 'false');
+          // Never disable: a slow mobile teardown/registration used to
+          // leave the only mobile tap target disabled and stuck.
+          mobileBtn.disabled = false;
+          mobileBtn.className = 'px-2.5 py-1.5 min-h-[36px] rounded-xl text-xs font-semibold border transition-colors whitespace-nowrap shrink-0 ' + (status === 'on'
+            ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40'
+            : status === 'blocked' || status === 'unsupported'
+              ? 'bg-red-500/15 text-red-300 border-red-500/40'
+              : 'bg-slate-900 hover:bg-slate-800 text-slate-200 border-slate-700');
         }
         var btn = document.getElementById('btn-enable-notifications');
         var label = document.getElementById('notif-btn-label');
@@ -1350,7 +1373,8 @@
         label.textContent = labels[status];
         btn.title = titles[status];
         btn.setAttribute('aria-pressed', status === 'on' ? 'true' : 'false');
-        btn.disabled = status === 'busy';
+        btn.disabled = false;
+        btn.setAttribute('aria-busy', firebaseState.notifBusy ? 'true' : 'false');
         var base = 'hidden lg:inline-flex px-3 py-2 rounded-xl text-xs font-semibold border transition-colors shrink-0 items-center gap-1.5 whitespace-nowrap ';
         btn.className = base + (status === 'on'
           ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40'
@@ -1603,10 +1627,11 @@
       }
 
       function disablePhoneNotifications() {
+        var seq = ++firebaseState.notifToggleSeq;
         // Persist OFF first so no auto-registration path can race us and
         // re-save a token while teardown is in flight.
         setNotificationsEnabledOnDevice(false);
-        firebaseState.notifBusy = true;
+        setNotifBusy(true);
         updateNotificationBtnUI();
         var token = firebaseState.fcmToken;
         var jobs = [];
@@ -1639,15 +1664,17 @@
           }
           return Promise.all(teardown);
         }).then(function () { return Promise.all(jobs); }).then(function () {
+          if (seq !== firebaseState.notifToggleSeq) return;
           firebaseState.fcmToken = null;
           firebaseState.fcmTokenSaved = false;
-          firebaseState.notifBusy = false;
+          setNotifBusy(false);
           updateNotificationBtnUI();
           showToast('Phone alerts are OFF for this device. In-app alerts will still show while the portal is open. Tap Alerts Off to turn them back on.', 'success', 8000);
         }).catch(function (err) {
+          if (seq !== firebaseState.notifToggleSeq) return;
           firebaseState.fcmToken = null;
           firebaseState.fcmTokenSaved = false;
-          firebaseState.notifBusy = false;
+          setNotifBusy(false);
           updateNotificationBtnUI();
           showToast('Phone alerts turned off on this device (cleanup warning: ' + ((err && (err.code || err.message)) || err) + ').', 'info', 8000);
         });
@@ -1655,7 +1682,7 @@
 
       function togglePhoneNotifications() {
         var status = notificationStatus();
-        if (status === 'busy') return;
+        if (status === 'busy') status = 'off';
         if (status === 'on') { disablePhoneNotifications(); return; }
         if (status === 'blocked') {
           showToast('Notifications are blocked for this site in your browser/phone settings. Allow them there, then tap Alerts Blocked again. In-app alerts still show while the portal is open.', 'info', 10000);
@@ -1671,19 +1698,22 @@
       }
 
       function enablePhoneNotifications() {
+        var seq = ++firebaseState.notifToggleSeq;
         setNotificationsEnabledOnDevice(true);
-        firebaseState.notifBusy = true;
+        setNotifBusy(true);
         updateNotificationBtnUI();
         showToast('Turning phone alerts on\u2026', 'info', 8000);
         Notification.requestPermission().then(function (permission) {
+          if (seq !== firebaseState.notifToggleSeq) return;
           if (permission !== 'granted') {
-            firebaseState.notifBusy = false;
+            setNotifBusy(false);
             updateNotificationBtnUI();
             showToast('Permission = ' + permission + '. Enable notifications for this site in browser/phone settings, then tap Alerts again.', 'info', 10000);
             return;
           }
-          return fetchAndSaveFcmToken(true).then(function (res) {
-            firebaseState.notifBusy = false;
+          return fetchAndSaveFcmToken(false).then(function (res) {
+            if (seq !== firebaseState.notifToggleSeq) return;
+            setNotifBusy(false);
             if (res.ok && res.saved) {
               showToast('Phone alerts are ON for this device. A test notification should appear now.', 'success', 10000);
               showLocalDeviceNotification('Olive Tree Interiors Portal', 'Notifications are now active on this device.').then(function (shown) {
@@ -1697,10 +1727,59 @@
             updateNotificationBtnUI();
           });
         }).catch(function (err) {
-          firebaseState.notifBusy = false;
+          if (seq !== firebaseState.notifToggleSeq) return;
+          setNotifBusy(false);
           updateNotificationBtnUI();
           showToast('Could not turn phone alerts on: ' + ((err && (err.code || err.message)) || err), 'info', 10000);
         });
+      }
+
+      // Bind the Alerts buttons directly as well as via the delegated
+      // [data-action] handler: on mobile the delegated click was the
+      // only path, so anything swallowing/reordering that click left
+      // the button dead. stopPropagation prevents a double toggle.
+      function bindNotificationButtons() {
+        ['btn-enable-notifications-mobile', 'btn-enable-notifications'].forEach(function (id) {
+          var el = document.getElementById(id);
+          if (!el || el.dataset.notifBound === '1') return;
+          el.dataset.notifBound = '1';
+          el.addEventListener('click', function (e) {
+            e.preventDefault();
+            e.stopPropagation();
+            togglePhoneNotifications();
+          });
+        });
+      }
+      var notifResumeHooksBound = false;
+      function bindNotificationResumeHooks() {
+        if (notifResumeHooksBound) return;
+        notifResumeHooksBound = true;
+        // PWA resume / return from phone settings: permission and
+        // subscription may have changed while backgrounded, and the
+        // SW may have an update waiting. Refresh label + check SW.
+        var refresh = function () {
+          updateNotificationBtnUI();
+          if (firebaseState.swRegistration && firebaseState.swRegistration.update) {
+            firebaseState.swRegistration.update().catch(function () {});
+          }
+          if (notificationsEnabledOnDevice() && typeof Notification !== 'undefined' &&
+              Notification.permission === 'granted' && firebaseState.user &&
+              (!firebaseState.fcmToken || !firebaseState.fcmTokenSaved)) {
+            fetchAndSaveFcmToken(false).then(function () { updateNotificationBtnUI(); });
+          }
+        };
+        window.addEventListener('pageshow', refresh);
+        window.addEventListener('focus', refresh);
+        document.addEventListener('visibilitychange', function () {
+          if (document.visibilityState === 'visible') refresh();
+        });
+        try {
+          if (navigator.permissions && navigator.permissions.query) {
+            navigator.permissions.query({ name: 'notifications' }).then(function (st) {
+              st.onchange = refresh;
+            }).catch(function () {});
+          }
+        } catch (e) {}
       }
 
       function queueNotification(type, targetRole, title, body, projectOverride) {
@@ -2632,6 +2711,8 @@
 
     initUniversalImageLightbox();
     updateThemeUI();
+    bindNotificationButtons();
+    bindNotificationResumeHooks();
     updateNotificationBtnUI();
     initFirebaseIfConfigured();
     initMobileInstallPrompt();

@@ -626,7 +626,7 @@
   </div>
 
 
-  <script src="./app-core.js?v=20261226z9"></script>
+  <script src="./app-core.js?v=20261227a1"></script>
   <script>
   (function () {
     'use strict';
@@ -976,7 +976,7 @@
       // the client and Chris, and the owner portal shows all
       // notifications in-app. A second owner-targeted doc (the old
       // behaviour) double-pushed and double-toasted Chris.
-      queueNotification('chat', 'client', 'Message from ' + siteLead.name, text || 'Sent a photo');
+      queueNotification('chat', 'client', 'Message from ' + siteLead.name, text || 'Sent a photo', proj);
       showToast('Reply sent to ' + proj.clientName, 'success');
     }
 

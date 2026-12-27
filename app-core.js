@@ -2589,14 +2589,16 @@
         var notifQuery = notifyRole === 'owner'
           ? firebaseState.db.collection('notifications')
           : firebaseState.db.collection('notifications').where('targetRole', '==', notifyRole);
-        firebaseState.unsubscribeNotifications = notifQuery
-          .onSnapshot(function (snapshot) {
-            if (notifyRole === 'owner' || notifyRole === 'client') recordOwnerCardNotifications(snapshot);
-            snapshot.docChanges().forEach(function (change) {
-              if (change.type !== 'added') return;
-              var n = change.doc.data();
+        // Baseline = the first snapshot after subscribing. The old
+        // gate (createdAtMs > sessionStartedAt, comparing the
+        // sender's clock to this tab's load time) silently dropped
+        // genuinely new alerts whenever the sender's clock ran
+        // behind, and any alert created while this tab was still
+        // signing in. Doc-changes after the baseline are new by
+        // definition, whatever their timestamp says.
+        var notifBaselineDone = false;
+        function handleNotificationAlert(n, attempt) {
               if (!n) return;
-              if (!(n.createdAtMs > firebaseState.sessionStartedAt)) return;
               // Don't notify the same user/tab that triggered the event
               if (firebaseState.user && n.createdByUid === firebaseState.user.uid) return;
               var currentRole = firebaseState.userRole || appState.role;
@@ -2610,7 +2612,17 @@
               // every other client's project chat.
               if (n.projectId && currentRole !== 'owner') {
                 var knownProjects = (typeof projects !== 'undefined' && projects) ? projects : {};
-                if (!knownProjects[n.projectId] || getVisibleProjectKeys().indexOf(n.projectId) === -1) return;
+                if (!knownProjects[n.projectId] || getVisibleProjectKeys().indexOf(n.projectId) === -1) {
+                  // The project snapshot may not have landed yet
+                  // (notification beat it here): retry briefly
+                  // instead of dropping the alert for good. A
+                  // project that never becomes visible stays
+                  // suppressed, so other clients' chat never toasts.
+                  if (attempt < 3) {
+                    window.setTimeout(function () { handleNotificationAlert(n, attempt + 1); }, 2000 * (attempt + 1));
+                  }
+                  return;
+                }
               }
               // Quote chat alerts only for a quote assigned to this
               // client (present in their local quotes cache, which is
@@ -2625,6 +2637,21 @@
               });
               showLocalDeviceNotification(n.title, n.body,
                 notificationDeepLink(currentRole, n.type, n.projectId, n.quoteId));
+        }
+        firebaseState.unsubscribeNotifications = notifQuery
+          .onSnapshot(function (snapshot) {
+            // Card-badge recording must never block the alerts
+            // themselves: it re-renders tiles, and a render error
+            // here used to kill the toast/device alert loop below.
+            try {
+              if (notifyRole === 'owner' || notifyRole === 'client') recordOwnerCardNotifications(snapshot);
+            } catch (e) { console.warn('Card notification recording error:', e); }
+            var isBaseline = !notifBaselineDone;
+            notifBaselineDone = true;
+            if (isBaseline) return;
+            snapshot.docChanges().forEach(function (change) {
+              if (change.type !== 'added') return;
+              handleNotificationAlert(change.doc.data(), 0);
             });
           }, function (err) {
             console.warn('Notifications listener error:', err);

@@ -977,7 +977,7 @@
   </div>
 
 
-  <script src="./app-core.js?v=20261226z9"></script>
+  <script src="./app-core.js?v=20261227a1"></script>
   <script>
   (function () {
     'use strict';
@@ -2018,7 +2018,8 @@
           'chat',
           senderRole === 'builder' ? 'client' : (hasAssignedBuilder ? 'builder' : 'owner'),
           (senderRole === 'builder' ? siteLead.name : proj.clientName) + ' — ' + proj.address,
-          text
+          text,
+          proj
         );
       }
 

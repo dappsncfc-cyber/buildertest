@@ -9,7 +9,7 @@ admin.initializeApp();
  * 'builder' or 'owner') scoped to the notification's project, plus the
  * owner, and dispatches a push notification to those phones/browsers.
  */
-const PORTAL_BASE_URL = 'https://dappsncfc-cyber.github.io/buildertest/';
+const PORTAL_BASE_URL = 'https://otinteriors.co.uk/';
 const ROLE_PAGES = { client: 'client.html', builder: 'builder.html', owner: 'owner.html' };
 const OWNER_EMAIL = 'enquiries@otinteriors.co.uk';
 // Notification deep links: clicking push/email lands on the relevant

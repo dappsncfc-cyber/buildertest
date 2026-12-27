@@ -2289,10 +2289,10 @@
         chat: 'chat', 'quote-chat': 'quote-chat', document: 'documents',
         photo: 'photos', payment: 'payments', invoice: 'payments',
         variation: 'variations', quote: 'quotes', diary: 'photos',
-        progress: 'photos', team: 'chat', update: 'photos'
+        progress: 'photos', team: 'chat', update: 'photos', enquiry: 'quotes'
       };
       function deepLinkView(type, quoteId) {
-        if (quoteId && type !== 'quote') return 'quote-chat';
+        if (quoteId && type !== 'quote' && type !== 'enquiry') return 'quote-chat';
         return DEEP_LINK_VIEWS[type] || 'photos';
       }
       function notificationDeepLink(role, type, projectId, quoteId) {

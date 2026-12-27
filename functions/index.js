@@ -18,11 +18,11 @@ const DEEP_LINK_VIEWS = {
   chat: 'chat', 'quote-chat': 'quote-chat', document: 'documents',
   photo: 'photos', payment: 'payments', invoice: 'payments',
   variation: 'variations', quote: 'quotes', diary: 'photos',
-  progress: 'photos', team: 'chat', update: 'photos'
+  progress: 'photos', team: 'chat', update: 'photos', enquiry: 'quotes'
 };
 function deepLinkUrl(role, type, projectId, quoteId) {
   const page = ROLE_PAGES[role] || 'index.html';
-  const view = (quoteId && type !== 'quote') ? 'quote-chat' : (DEEP_LINK_VIEWS[type] || 'photos');
+  const view = (quoteId && type !== 'quote' && type !== 'enquiry') ? 'quote-chat' : (DEEP_LINK_VIEWS[type] || 'photos');
   const q = ['open=' + encodeURIComponent(view)];
   if (projectId) q.push('project=' + encodeURIComponent(projectId));
   if (quoteId) q.push('quote=' + encodeURIComponent(quoteId));
@@ -44,6 +44,7 @@ const EMAIL_TYPE_LABELS = {
   diary: 'a site diary update',
   team: 'a team update',
   progress: 'a progress update',
+  enquiry: 'a new project enquiry',
   quote: 'a quote update',
   update: 'an update'
 };
@@ -190,6 +191,46 @@ async function queueUpdateEmails(db, event, data, project, quote) {
   }
   return { queued };
 }
+
+/**
+ * A new landing-page enquiry must alert Chris on the owner portal.
+ * The public form writes /quoteEnquiries/{id} anonymously and cannot
+ * queue a notification itself (rules require a signed-in creator), so
+ * this trigger writes the owner-targeted notification server-side.
+ * That single doc drives everything Chris sees: the owner-portal
+ * toast/device alert and quote-card badge (owner listener reads all
+ * notifications, badge keyed by quoteId = enquiry id, which the owner
+ * quotes list already merges in), plus push and the generic email via
+ * sendPortalPushNotification above. Deterministic ID dedupes retries;
+ * the signed-in copy written to /quotes does not retrigger this.
+ */
+exports.notifyOwnerOfNewEnquiry = onDocumentCreated('quoteEnquiries/{enquiryId}', async (event) => {
+  const snap = event.data;
+  if (!snap) return;
+  const enquiry = snap.data() || {};
+  const enquiryId = event.params.enquiryId;
+  const ref = String(enquiry.ref || enquiryId).slice(0, 60);
+  const who = String(enquiry.clientName || 'A new customer').slice(0, 120);
+  const what = [enquiry.projectType, enquiry.address]
+    .map((v) => String(v || '').trim()).filter(Boolean).join(' — ').slice(0, 200);
+  const db = admin.firestore();
+  try {
+    await db.collection('notifications').doc('enquiry_' + enquiryId).create({
+      projectId: '',
+      quoteId: enquiryId,
+      projectName: String(enquiry.title || what || ref).slice(0, 300),
+      type: 'enquiry',
+      targetRole: 'owner',
+      title: ('New Enquiry — ' + ref).slice(0, 300),
+      body: (who + (what ? ' — ' + what : '')).slice(0, 2000),
+      createdAtMs: Date.now(),
+      createdByUid: 'anonymous',
+      sent: false
+    });
+  } catch (e) {
+    if (!e || e.code !== 6) throw e; // 6 = ALREADY_EXISTS (retry dedupe)
+  }
+});
 
 exports.sendPortalPushNotification = onDocumentCreated('notifications/{notificationId}', async (event) => {
   const snap = event.data;

@@ -1055,8 +1055,23 @@
         'rounded-full bg-red-600 text-white text-[11px] font-extrabold leading-none shadow-lg ring-2 ring-white">' +
         (count > 99 ? '99+' : count) + '</span>';
     }
+    function clientChatUnreadMessages(proj) {
+      return ((proj && proj.messages) || []).filter(function (m) { return m && m.sender !== 'client'; });
+    }
+    function clientChatUnreadCount(proj) {
+      return proj ? newItemCount('chat', proj, clientChatUnreadMessages(proj)) : 0;
+    }
     function clientProjectTileUnread(pid) {
-      return OTI.getCardNotifications ? OTI.getCardNotifications(pid, '').length : 0;
+      var items = OTI.getCardNotifications ? OTI.getCardNotifications(pid, '') : [];
+      var chatNotifications = items.filter(function (item) { return item.type === 'chat'; }).length;
+      var proj = OTI.getProjects ? OTI.getProjects()[pid] : null;
+      // A chat message must dot the client's project card even if its
+      // notification document was missed, is older than the card
+      // baseline, or was already cleared from the summary: count the
+      // unread incoming messages themselves, without double-counting
+      // the matching chat notifications.
+      return (items.length - chatNotifications) +
+        Math.max(chatNotifications, clientChatUnreadCount(proj));
     }
     function clientQuoteTileUnread(qid) {
       return OTI.getCardNotifications ? OTI.getCardNotifications('', qid).length : 0;
@@ -1118,6 +1133,18 @@
         if (!proj) return;
         heading = proj.address + ', ' + proj.postcode;
         subheading = proj.title;
+        // Keep the summary consistent with the card dot when unread
+        // chat messages have no (remaining) notification item.
+        var chatNotificationCount = items.filter(function (item) { return item.type === 'chat'; }).length;
+        if (clientChatUnreadCount(proj) > chatNotificationCount) {
+          var incoming = clientChatUnreadMessages(proj);
+          var lastIncoming = incoming[incoming.length - 1] || {};
+          items = [{
+            ids: [], type: 'chat',
+            title: lastIncoming.senderName ? 'Message from ' + lastIncoming.senderName : 'New message',
+            body: lastIncoming.text || 'Sent a photo', createdAtMs: 0
+          }].concat(items);
+        }
       } else {
         var quote = clientQuotes[id];
         if (!quote) return;
@@ -1289,9 +1316,13 @@
       var chatAside = document.getElementById('client-chat-aside');
       var chatVisible = isDocVisible() &&
         isInViewport(chatAside);
-      var incoming = (proj.messages || []).filter(function (m) { return m.sender !== 'client'; });
-      var unread = chatVisible ? (markTabSeen('chat', proj), 0) : newItemCount('chat', proj, incoming);
+      var incoming = clientChatUnreadMessages(proj);
+      var unreadBefore = newItemCount('chat', proj, incoming);
+      var unread = chatVisible ? (markTabSeen('chat', proj), 0) : unreadBefore;
       if (chatVisible && OTI.markCardNotificationsSeenFor) OTI.markCardNotificationsSeenFor(proj.id, '', ['chat']);
+      // Clear the card dot straight away once the chat has been seen,
+      // even when there was no chat notification left to clear.
+      if (chatVisible && unreadBefore) renderClientProjectTiles();
       setTabBadge('badge-chat-sm', 'mob-badge-chat', unread ? String(unread) : '');
     }
 
@@ -2697,6 +2728,11 @@
             (item.ids || []).forEach(function (nid) { clearIds.push(nid); });
           });
           if (OTI.markCardNotificationsSeen) OTI.markCardNotificationsSeen(clearIds);
+          if (clearKind === 'project') {
+            var clearProj = OTI.getProjects()[clearId];
+            if (clearProj) markTabSeen('chat', clearProj);
+            renderClientProjectTiles();
+          }
           // Re-open in place so the tile shows the cleared state and
           // the card badge behind it has gone.
           openClientCardSummary(clearKind, clearId);
@@ -2707,6 +2743,11 @@
           // Clear only this notification; the badge decrements by one
           // and the rest stay until each is clicked/viewed.
           if (OTI.markCardNotificationsSeen) OTI.markCardNotificationsSeen(summaryItem.ids);
+          if (summaryItem.type === 'chat' && clientCardSummaryContext.kind === 'project' &&
+              !(summaryItem.ids && summaryItem.ids.length)) {
+            var summaryProj = OTI.getProjects()[clientCardSummaryContext.id];
+            if (summaryProj) markTabSeen('chat', summaryProj);
+          }
           goClientCardSummaryTarget(clientCardSummaryTarget(summaryItem, clientCardSummaryContext.kind), summaryItem);
         }
       } else if (act === 'client-card-summary-go') {

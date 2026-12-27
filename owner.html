@@ -1415,7 +1415,7 @@
   </div>
 
 
-  <script src="./app-core.js?v=20261226z9"></script>
+  <script src="./app-core.js?v=20261227a1"></script>
   <script>
   (function () {
     'use strict';
@@ -1833,7 +1833,7 @@
       proj.messages.push(ownerMsg);
       OTI.appendProjectMessage(proj.id, ownerMsg);
       renderOwnerChat(proj);
-      queueNotification('chat', 'client', 'Message from Chris (Owner)', text || 'Sent a photo');
+      queueNotification('chat', 'client', 'Message from Chris (Owner)', text || 'Sent a photo', proj);
       showToast('Message sent to ' + proj.clientName, 'success');
     }
 

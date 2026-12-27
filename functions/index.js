@@ -284,17 +284,52 @@ exports.sendPortalPushNotification = onDocumentCreated('notifications/{notificat
     });
   }
 
-  // Exclude the sender's own device tokens too, not just their uid: the
-  // same phone is often signed in under two accounts (owner + client
-  // test), and uid-only exclusion still pushed to that device.
-  const senderTokens = new Set();
-  if (createdByUid && createdByUid !== 'anonymous') {
-    const senderTokensSnap = await db.collection('users').doc(createdByUid)
-      .collection('fcmTokens').get().catch(() => null);
-    if (senderTokensSnap) senderTokensSnap.forEach((t) => {
-      const td = t.data(); if (td && td.token) senderTokens.add(td.token);
+  // Linkage-based recipients, regardless of a stale users-doc role:
+  // a builder who self-signed up before assignment can still say
+  // role=client (they cannot self-promote), so the role query above
+  // missed them entirely and client chat alerted nobody on the
+  // builder side. Same for a client linked by email/uid/profile and
+  // for owner accounts whose doc role lags the owner-email list.
+  const OWNER_EMAILS = ['chris@olivetreeinteriors.co.uk', 'info@whitehorsecromer.co.uk'];
+  const extraQueries = [];
+  if (targetRole === 'builder' && project) {
+    (Array.isArray(project.assignedBuilderUids) ? project.assignedBuilderUids : [])
+      .forEach((uid) => { if (uid) extraQueries.push(db.collection('users').doc(uid).get().catch(() => null)); });
+    (Array.isArray(project.assignedBuilderEmails) ? project.assignedBuilderEmails : [])
+      .forEach((email) => {
+        const e = String(email || '').trim().toLowerCase();
+        if (e) extraQueries.push(db.collection('users').where('email', '==', e).limit(5).get().catch(() => null));
+      });
+  }
+  if (targetRole === 'client') {
+    const e = (quoteClientEmail || clientEmail || '').trim().toLowerCase();
+    if (e) extraQueries.push(db.collection('users').where('email', '==', e).limit(5).get().catch(() => null));
+    const uid = quoteClientUid || (project && project.clientUid) || '';
+    if (uid) extraQueries.push(db.collection('users').doc(uid).get().catch(() => null));
+  }
+  OWNER_EMAILS.forEach((e) => {
+    extraQueries.push(db.collection('users').where('email', '==', e).limit(5).get().catch(() => null));
+  });
+  for (const snapOrQuery of await Promise.all(extraQueries)) {
+    if (!snapOrQuery) continue;
+    const docs = snapOrQuery.docs || (snapOrQuery.exists ? [snapOrQuery] : []);
+    docs.forEach((userDoc) => {
+      if (userDoc.id === createdByUid) return;
+      const ud = userDoc.data() || {};
+      const email = String(ud.email || '').toLowerCase();
+      const isOwnerAccount = OWNER_EMAILS.includes(email) || ud.role === 'owner';
+      if (!isOwnerAccount && !isProjectRecipient(ud, userDoc.id)) return;
+      if (!recipientDocs.has(userDoc.id)) recipientDocs.set(userDoc.id, userDoc);
     });
   }
+
+  // NOTE: do NOT exclude tokens that also appear under the sender.
+  // One browser/phone token is routinely registered under several
+  // accounts (per-tab sign-ins, shared device); excluding every
+  // token the sender holds meant the recipient copy on that same
+  // device was dropped and nobody was alerted. The sender's own
+  // uid is already excluded above and tokens are deduped below, so
+  // the device gets exactly one alert, for the recipient.
 
   const seenTokens = new Set();
   const staleCleanup = [];
@@ -304,7 +339,13 @@ exports.sendPortalPushNotification = onDocumentCreated('notifications/{notificat
   // client.html).
   const tokensByRole = new Map();
   for (const [uid, userDoc] of recipientDocs.entries()) {
-    const role = userDoc.data().role || targetRole;
+    const ud = userDoc.data() || {};
+    const udEmail = String(ud.email || '').toLowerCase();
+    // Effective role for the deep link: owner-email accounts land on
+    // the owner portal even if their doc role lags, and a stale-role
+    // builder/client found by project linkage lands on theirs.
+    const role = (OWNER_EMAILS.includes(udEmail) || ud.role === 'owner') ? 'owner'
+      : (ud.role === targetRole ? ud.role : targetRole);
     const tokensSnap = await userDoc.ref.collection('fcmTokens').get();
     // Token docs accumulate: every forced re-register (new VAPID key,
     // Alerts tap) wrote a NEW doc and old tokens were never deleted, so
@@ -325,7 +366,7 @@ exports.sendPortalPushNotification = onDocumentCreated('notifications/{notificat
     });
     entries.sort((a, b) => b.updatedMs - a.updatedMs);
     entries.slice(0, 5).forEach((entry) => {
-      if (seenTokens.has(entry.token) || senderTokens.has(entry.token)) return;
+      if (seenTokens.has(entry.token)) return;
       seenTokens.add(entry.token);
       if (!tokensByRole.has(role)) tokensByRole.set(role, []);
       tokensByRole.get(role).push(entry);

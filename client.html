@@ -1310,11 +1310,16 @@
       setTabBadge('badge-variations', 'mob-badge-variations', pendingVars ? pendingVars + ' Pending' : '');
       var duePayments = (proj.payments || []).filter(function (pay) { return pay.status === 'Due Now'; }).length;
       setTabBadge('badge-payments', 'mob-badge-payments', duePayments ? duePayments + ' Due' : '');
-      // Chat only counts as read when actually seen: document visible AND
-      // (mobile chat tab open, or desktop aside in the viewport). Rendering
-      // a list/badge must never auto-mark messages read.
+      // Chat only counts as read when explicitly opened: the chat tab
+      // is active and visible, or the client interacts with the chat
+      // aside (see markClientChatSeenExplicit below). The desktop
+      // aside is sticky and in the viewport on every tab, so treating
+      // mere viewport presence as "seen" marked every new builder/
+      // owner message read in the same render that should have dotted
+      // the project card — and switching back to the client tab
+      // cleared it via the visibility handler before it was ever seen.
       var chatAside = document.getElementById('client-chat-aside');
-      var chatVisible = isDocVisible() &&
+      var chatVisible = appState.activeTab === 'chat' && isDocVisible() &&
         isInViewport(chatAside);
       var incoming = clientChatUnreadMessages(proj);
       var unreadBefore = newItemCount('chat', proj, incoming);
@@ -1332,9 +1337,28 @@
       if (proj) updateClientTabBadges(proj);
       if (typeof renderClientQuotes === 'function') renderClientQuotes();
     });
-    // Scrolling the chat into view counts as reading it: re-check
-    // badges on scroll/resize, not only on snapshot renders, so the
-    // chat unread badge clears as soon as the thread is seen.
+    // Explicit interaction with the desktop chat aside (tap/click,
+    // wheel, touch) counts as reading it. Programmatic renders and
+    // feed auto-scroll must not: they fire on every snapshot.
+    function markClientChatSeenExplicit() {
+      var proj = getCurrentProject();
+      if (!proj || !isDocVisible()) return;
+      if (!clientChatUnreadCount(proj)) return;
+      markTabSeen('chat', proj);
+      if (OTI.markCardNotificationsSeenFor) OTI.markCardNotificationsSeenFor(proj.id, '', ['chat']);
+      renderClientProjectTiles();
+      setTabBadge('badge-chat-sm', 'mob-badge-chat', '');
+    }
+    var clientChatAsideEl = document.getElementById('client-chat-aside');
+    if (clientChatAsideEl) {
+      ['pointerdown', 'wheel', 'touchstart'].forEach(function (evt) {
+        clientChatAsideEl.addEventListener(evt, markClientChatSeenExplicit, { passive: true });
+      });
+    }
+    // Re-check badges on scroll/resize, not only on snapshot renders.
+    // This only clears chat unread when the chat tab is active (see
+    // updateClientTabBadges); scrolling the page no longer marks the
+    // sticky desktop aside as read.
     var clientBadgeRaf = null;
     function scheduleClientBadgeCheck() {
       if (clientBadgeRaf) return;
@@ -1746,6 +1770,9 @@
           if (tabTypes) OTI.markCardNotificationsSeenFor(currentProj.id, '', tabTypes);
         }
         if (currentProj) updateClientTabBadges(currentProj);
+        // Opening chat marks messages seen above, before badges are
+        // recomputed, so re-render the tiles or the card dot lingers.
+        if (tabName === 'chat') renderClientProjectTiles();
         var tabKeys = ['photos', 'documents', 'variations', 'payments', 'quotes', 'chat'];
         tabKeys.forEach(function (key) {
           var btn = document.getElementById('tab-btn-' + key);

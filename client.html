@@ -291,6 +291,10 @@
           <span id="notif-btn-label">Alerts Off</span>
         </button>
 
+        <button id="btn-change-password" type="button" class="px-3 py-1.5 lg:py-2 rounded-xl text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-white border border-slate-700 transition-colors shrink-0 whitespace-nowrap">
+          Change Password
+        </button>
+
         <div id="auth-user-area" class="flex items-center gap-1.5 shrink-0">
           <button id="btn-auth-open" type="button" data-action="open-auth-modal" class="px-3 py-1.5 lg:py-2 rounded-xl text-xs font-semibold bg-amber-700 hover:bg-amber-800 text-white transition-colors shrink-0 whitespace-nowrap">
             Sign In
@@ -973,6 +977,52 @@
           </button>
         </div>
       </div>
+    </div>
+  </div>
+
+
+  <!-- =====================================================================
+       MODAL: CHANGE PASSWORD (SIGNED-IN CLIENT)
+       ===================================================================== -->
+  <div id="change-password-modal" class="fixed inset-0 z-50 hidden bg-slate-950/85 backdrop-blur-xs flex items-center justify-center p-4">
+    <div role="dialog" aria-modal="true" aria-labelledby="change-password-title" class="bg-white rounded-2xl max-w-md w-full overflow-hidden shadow-2xl">
+      <div class="bg-slate-900 text-white px-5 py-4 flex items-center justify-between">
+        <div>
+          <h4 id="change-password-title" class="font-bold text-sm sm:text-base">Change Password</h4>
+          <p class="text-xs text-slate-400">Olive Tree Interiors • Client Portal</p>
+        </div>
+        <button type="button" data-change-password-close class="text-slate-300 hover:text-white text-sm font-bold px-2 py-1" aria-label="Close">
+          &times;
+        </button>
+      </div>
+
+      <form id="change-password-form" autocomplete="off" class="p-5 sm:p-6 space-y-3">
+        <div>
+          <label for="change-password-current" class="block text-xs font-semibold text-slate-700 mb-1">Current Password</label>
+          <input id="change-password-current" name="current-password" type="password" autocomplete="current-password" placeholder="••••••••" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2 text-sm text-slate-900 focus:outline-none focus:border-amber-500" required />
+        </div>
+        <div>
+          <label for="change-password-new" class="block text-xs font-semibold text-slate-700 mb-1">New Password</label>
+          <input id="change-password-new" name="new-password" type="password" autocomplete="new-password" placeholder="••••••••" minlength="6" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2 text-sm text-slate-900 focus:outline-none focus:border-amber-500" required />
+          <p class="text-[11px] text-slate-500 mt-1">At least 6 characters.</p>
+        </div>
+        <div>
+          <label for="change-password-confirm" class="block text-xs font-semibold text-slate-700 mb-1">Confirm New Password</label>
+          <input id="change-password-confirm" name="confirm-new-password" type="password" autocomplete="new-password" placeholder="••••••••" minlength="6" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2 text-sm text-slate-900 focus:outline-none focus:border-amber-500" required />
+        </div>
+
+        <p id="change-password-error" class="hidden text-xs font-medium text-rose-600 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2"></p>
+        <p id="change-password-success" class="hidden text-xs font-medium text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-2"></p>
+
+        <div class="flex gap-2 pt-1">
+          <button type="button" data-change-password-close class="px-4 py-2.5 rounded-xl border border-slate-200 text-xs sm:text-sm font-semibold text-slate-700 hover:bg-slate-50 transition-colors">
+            Cancel
+          </button>
+          <button id="change-password-submit" type="submit" class="flex-1 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-semibold transition-colors disabled:opacity-60 disabled:cursor-not-allowed">
+            Change Password
+          </button>
+        </div>
+      </form>
     </div>
   </div>
 
@@ -2902,6 +2952,167 @@
     OTI.initSharedUI();
     applyClientGuard(firebaseState.userRole);
     OTI.renderAll();
+  })();
+  </script>
+  <script>
+  (function () {
+    'use strict';
+
+    var openBtn = document.getElementById('btn-change-password');
+    var modal = document.getElementById('change-password-modal');
+    var form = document.getElementById('change-password-form');
+    if (!openBtn || !modal || !form) return;
+
+    var currentInput = document.getElementById('change-password-current');
+    var newInput = document.getElementById('change-password-new');
+    var confirmInput = document.getElementById('change-password-confirm');
+    var errorBox = document.getElementById('change-password-error');
+    var successBox = document.getElementById('change-password-success');
+    var submitBtn = document.getElementById('change-password-submit');
+    var submitting = false;
+
+    function currentUser() {
+      return (window.OTI && OTI.firebaseState && OTI.firebaseState.user) || null;
+    }
+    function hasPasswordProvider(user) {
+      return !!(user && Array.isArray(user.providerData) && user.providerData.some(function (p) {
+        return p && p.providerId === 'password';
+      }));
+    }
+    function showError(message) {
+      successBox.classList.add('hidden');
+      errorBox.textContent = message;
+      errorBox.classList.remove('hidden');
+    }
+    function showSuccess(message) {
+      errorBox.classList.add('hidden');
+      successBox.textContent = message;
+      successBox.classList.remove('hidden');
+    }
+    function clearMessages() {
+      errorBox.classList.add('hidden');
+      errorBox.textContent = '';
+      successBox.classList.add('hidden');
+      successBox.textContent = '';
+    }
+    function setSubmitting(isSubmitting) {
+      submitting = isSubmitting;
+      submitBtn.disabled = isSubmitting;
+      submitBtn.textContent = isSubmitting ? 'Changing…' : 'Change Password';
+    }
+    function closeModal() {
+      if (submitting) return;
+      modal.classList.add('hidden');
+      form.reset();
+      clearMessages();
+      setSubmitting(false);
+    }
+    function openModal() {
+      var user = currentUser();
+      if (!user) {
+        if (window.OTI && OTI.showToast) OTI.showToast('Please sign in first', 'info');
+        return;
+      }
+      form.reset();
+      clearMessages();
+      setSubmitting(false);
+      modal.classList.remove('hidden');
+      if (!hasPasswordProvider(user)) {
+        showError('This account signs in with Google, so there is no portal password to change.');
+        submitBtn.disabled = true;
+        return;
+      }
+      currentInput.focus();
+    }
+    function friendlyError(err) {
+      var code = (err && err.code) || '';
+      if (code === 'auth/wrong-password' || code === 'auth/invalid-credential' || code === 'auth/invalid-login-credentials') {
+        return 'Current password is incorrect.';
+      }
+      if (code === 'auth/weak-password') {
+        return 'New password is too weak. Use at least 6 characters.';
+      }
+      if (code === 'auth/requires-recent-login') {
+        return 'For security, please sign out, sign in again, then try changing your password.';
+      }
+      if (code === 'auth/too-many-requests') {
+        return 'Too many attempts. Please wait a moment and try again.';
+      }
+      if (code === 'auth/network-request-failed') {
+        return 'Network error. Please check your connection and try again.';
+      }
+      return (err && err.message) || 'Password change failed. Please try again.';
+    }
+
+    openBtn.addEventListener('click', openModal);
+    modal.querySelectorAll('[data-change-password-close]').forEach(function (btn) {
+      btn.addEventListener('click', closeModal);
+    });
+    modal.addEventListener('click', function (e) {
+      if (e.target === modal) closeModal();
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && !modal.classList.contains('hidden')) closeModal();
+    });
+
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      if (submitting) return;
+
+      var user = currentUser();
+      if (!user) {
+        showError('Please sign in first.');
+        return;
+      }
+      if (!hasPasswordProvider(user)) {
+        showError('This account signs in with Google, so there is no portal password to change.');
+        return;
+      }
+
+      var currentPassword = currentInput.value;
+      var newPassword = newInput.value;
+      var confirmPassword = confirmInput.value;
+
+      if (!currentPassword) {
+        showError('Please enter your current password.');
+        currentInput.focus();
+        return;
+      }
+      if (!newPassword || newPassword.length < 6) {
+        showError('New password must be at least 6 characters.');
+        newInput.focus();
+        return;
+      }
+      if (newPassword !== confirmPassword) {
+        showError('New passwords do not match.');
+        confirmInput.focus();
+        return;
+      }
+      if (newPassword === currentPassword) {
+        showError('New password must be different from your current password.');
+        newInput.focus();
+        return;
+      }
+      if (!window.firebase || !firebase.auth || !firebase.auth.EmailAuthProvider || !user.email) {
+        showError('Password change is temporarily unavailable. Please try again in a moment.');
+        return;
+      }
+
+      clearMessages();
+      setSubmitting(true);
+      var credential = firebase.auth.EmailAuthProvider.credential(user.email, currentPassword);
+      user.reauthenticateWithCredential(credential).then(function () {
+        return user.updatePassword(newPassword);
+      }).then(function () {
+        form.reset();
+        showSuccess('Password changed. Use your new password next time you sign in.');
+        if (window.OTI && OTI.showToast) OTI.showToast('Password changed', 'success');
+      }).catch(function (err) {
+        showError(friendlyError(err));
+      }).then(function () {
+        setSubmitting(false);
+      });
+    });
   })();
   </script>
 </body>

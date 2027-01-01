@@ -56,6 +56,92 @@
       };
 
 
+
+      // ---- Multiple clients on one project/quote --------------------
+      // Backwards-compatible model: the original singular fields stay
+      // as the primary client (clientProfileId/clientId, clientEmail,
+      // clientName) so existing live records and older code keep
+      // working, while parallel arrays hold every assigned client:
+      //   project: clientProfileIds[], clientEmails[], clientUids[],
+      //            clientNames[]
+      //   quote:   clientIds[], clientEmails[], clientUids[],
+      //            clientNames[]
+      // clientName is the joined display name when several clients
+      // are assigned; clientNames keeps each name separately.
+      function uniqueClientValues(values, lowerCase) {
+        var out = [];
+        (Array.isArray(values) ? values : []).forEach(function (v) {
+          var value = String(v || '').trim();
+          if (lowerCase) value = value.toLowerCase();
+          if (value && out.indexOf(value) === -1) out.push(value);
+        });
+        return out;
+      }
+      function joinClientNames(names) {
+        var list = uniqueClientValues(names, false);
+        if (!list.length) return '';
+        if (list.length === 1) return list[0];
+        return list.slice(0, -1).join(', ') + ' and ' + list[list.length - 1];
+      }
+      function assignedClientNames(record) {
+        if (!record) return [];
+        var names = uniqueClientValues(record.clientNames, false);
+        if (names.length) return names;
+        return record.clientName ? [String(record.clientName).trim()] : [];
+      }
+      function clientDisplayName(record) {
+        if (!record) return '';
+        var names = assignedClientNames(record);
+        if (names.length > 1) return joinClientNames(names);
+        return String(record.clientName || names[0] || '').trim();
+      }
+      function assignedClientIds(record, isQuote) {
+        if (!record) return [];
+        return uniqueClientValues(
+          (isQuote ? record.clientIds : record.clientProfileIds) || []
+        ).concat(uniqueClientValues([
+          isQuote ? record.clientId : record.clientProfileId
+        ])).filter(function (id, idx, arr) { return arr.indexOf(id) === idx; });
+      }
+      function assignedClientEmails(record) {
+        if (!record) return [];
+        return uniqueClientValues(
+          (Array.isArray(record.clientEmails) ? record.clientEmails : [])
+            .concat([record.clientEmail || '']), true);
+      }
+      function assignedClientUids(record) {
+        if (!record) return [];
+        return uniqueClientValues(
+          (Array.isArray(record.clientUids) ? record.clientUids : [])
+            .concat([record.clientUid || '']), false);
+      }
+      function currentClientDisplayName(fallback) {
+        var email = firebaseState.user && firebaseState.user.email
+          ? String(firebaseState.user.email).trim().toLowerCase() : '';
+        var uid = firebaseState.user ? firebaseState.user.uid : '';
+        var matched = (profiles.clients || []).find(function (c) {
+          return (uid && c.authUid === uid) ||
+            (email && String(c.email || '').trim().toLowerCase() === email) ||
+            (firebaseState.profileId && c.id === firebaseState.profileId);
+        });
+        if (matched && matched.name) return matched.name;
+        if (firebaseState.user && firebaseState.user.displayName) {
+          return firebaseState.user.displayName;
+        }
+        var names = assignedClientNames(fallback && typeof fallback === 'object' ? fallback : null);
+        if (names.length === 1) return names[0];
+        return typeof fallback === 'string' && fallback ? fallback : 'Client';
+      }
+      function isOwnClientMessage(message) {
+        if (!message || message.sender !== 'client') return false;
+        var uid = firebaseState.user ? firebaseState.user.uid : '';
+        if (message.senderUid) return !!uid && message.senderUid === uid;
+        // Legacy messages have no uid: the sender name is the only
+        // identity available, so another client's legacy message is
+        // incoming and our own is not.
+        return String(message.senderName || '').trim() === currentClientDisplayName();
+      }
+
       // ---- Per-tab auth isolation + Keep me signed in ---------------
       // Every browser tab gets its own slot automatically: its own
       // named Firebase app, so signing in/out in one tab never changes
@@ -994,17 +1080,24 @@
         }
 
         function cleanUsers() {
-          return db.collection('users').where('projectIds', 'array-contains', pid).get()
-            .then(function (snap) {
+          // Every assigned client may hold the link: array links for
+          // multi-client projects, plus any legacy singular link.
+          return Promise.all([
+            db.collection('users').where('projectIds', 'array-contains', pid).get(),
+            db.collection('users').where('projectId', '==', pid).get()
+          ]).then(function (snaps) {
               var ops = [];
-              snap.forEach(function (doc) {
+              var seenDocs = {};
+              snaps.forEach(function (snap) { snap.forEach(function (doc) {
+                if (seenDocs[doc.id]) return;
+                seenDocs[doc.id] = true;
                 var data = doc.data() || {};
                 var remaining = (Array.isArray(data.projectIds) ? data.projectIds : [])
                   .filter(function (id) { return id !== pid; });
                 var patch = { projectIds: remaining };
                 if (data.projectId === pid) patch.projectId = remaining[0] || '';
                 ops.push(doc.ref.update(patch));
-              });
+              }); });
               return Promise.all(ops);
             })
             .catch(function (err) {
@@ -1138,10 +1231,16 @@
           if (firebaseState.profileId) matchedClientIds.push(firebaseState.profileId);
           activeKeys.forEach(function (k) {
             var p = projects[k];
-            if (p && p.clientEmail && p.clientEmail.toLowerCase() === emailLower) {
+            if (!p) return;
+            if (emailLower && assignedClientEmails(p).indexOf(emailLower) !== -1) {
               allowed[k] = true;
             }
-            if (p && p.clientProfileId && matchedClientIds.indexOf(p.clientProfileId) !== -1) {
+            if (uid && assignedClientUids(p).indexOf(uid) !== -1) {
+              allowed[k] = true;
+            }
+            if (assignedClientIds(p, false).some(function (id) {
+              return matchedClientIds.indexOf(id) !== -1;
+            })) {
               allowed[k] = true;
             }
           });
@@ -1319,6 +1418,10 @@
           if (!Array.isArray(d.variations)) d.variations = [];
           if (!Array.isArray(d.payments)) d.payments = [];
           if (!Array.isArray(d.messages)) d.messages = [];
+          d.clientProfileIds = assignedClientIds(d, false);
+          d.clientEmails = assignedClientEmails(d);
+          d.clientUids = assignedClientUids(d);
+          d.clientNames = assignedClientNames(d);
           d.progress = normaliseProgress(d.progress);
           return d;
         }
@@ -1411,6 +1514,13 @@
           var rawEmail = firebaseState.user.email || '';
           if (rawEmail && rawEmail !== email) {
             queries.push(col.where('clientEmail', '==', rawEmail));
+          }
+          // Multi-client projects: every assigned client queries by
+          // the denormalised email/uid arrays (rules prove these from
+          // the auth token, like the builder arrays).
+          if (email) queries.push(col.where('clientEmails', 'array-contains', email));
+          if (firebaseState.user && firebaseState.user.uid) {
+            queries.push(col.where('clientUids', 'array-contains', firebaseState.user.uid));
           }
           var linkedIds = {};
           if (firebaseState.assignedProjectId) linkedIds[firebaseState.assignedProjectId] = true;
@@ -2416,18 +2526,34 @@
         // silently, so nobody was alerted.
         var safeTitle = String(title || 'Olive Tree Interiors Update').slice(0, 300);
         var safeBody = String(body || '').slice(0, 2000);
-        return firebaseState.db.collection('notifications').add({
-          projectId: proj ? proj.id : '',
-          quoteId: quoteId,
-          projectName: quoteId ? String((opts && opts.quoteName) || '') : [proj.address, proj.postcode].filter(Boolean).join(', '),
-          type: type,
-          targetRole: targetRole,
-          title: safeTitle,
-          body: safeBody,
-          createdAtMs: Date.now(),
-          createdByUid: firebaseState.user ? firebaseState.user.uid : 'anonymous',
-          sent: false
-        }).then(function () { return true; }).catch(function (err) {
+        // A client update targeted at the builder/owner must also
+        // badge/toast the OTHER clients assigned to the same project
+        // or quote. Queue a second client-targeted copy; the sender
+        // is excluded by createdByUid in every client surface, the
+        // owner card dedupes the pair, and push/email suppress the
+        // owner copy of this second notification (see functions).
+        var coClientCopy = firebaseState.userRole === 'client'
+          && (targetRole === 'builder' || targetRole === 'owner')
+          && ((proj && (assignedClientEmails(proj).length > 1
+                || assignedClientIds(proj, false).length > 1))
+              || (opts && opts.coClientNotify));
+        function writeNotification(role) {
+          return firebaseState.db.collection('notifications').add({
+            projectId: proj ? proj.id : '',
+            quoteId: quoteId,
+            projectName: quoteId ? String((opts && opts.quoteName) || '') : [proj.address, proj.postcode].filter(Boolean).join(', '),
+            type: type,
+            targetRole: role,
+            title: safeTitle,
+            body: safeBody,
+            createdAtMs: Date.now(),
+            createdByUid: firebaseState.user ? firebaseState.user.uid : 'anonymous',
+            sent: false
+          });
+        }
+        var writes = [writeNotification(targetRole)];
+        if (coClientCopy) writes.push(writeNotification('client'));
+        return Promise.all(writes).then(function () { return true; }).catch(function (err) {
           console.warn('Notification queue error:', err);
           showToast('Could not send notification alert (' + (err && err.code ? err.code : 'error') + '). The update itself was saved.', 'info');
           return false;
@@ -3564,7 +3690,7 @@
             '<p style="font-family:Inter,system-ui,sans-serif;font-size:9.5px;font-weight:700;letter-spacing:0.16em;text-transform:uppercase;color:#8A6D3B;margin:4px 0 0 0;">Bespoke Residential Construction &amp; Interiors</p></div>' +
           '<p style="font-size:16px;font-weight:700;color:#232D1E;margin:0 0 6px 0;">' + escapeHtml(doc.title || 'Document') + '</p>' +
           '<p style="font-size:12px;color:#475569;margin:0 0 14px 0;">' + escapeHtml([doc.category, doc.date, doc.status, doc.ref ? 'Ref: ' + doc.ref : ''].filter(Boolean).join(' \u2022 ')) + '</p>' +
-          (proj ? '<p style="margin:0 0 10px 0;">Client: <strong>' + escapeHtml(proj.clientName || '') + '</strong><br/>Site Address: ' + escapeHtml([proj.address, proj.postcode].filter(Boolean).join(', ')) + '</p>' : '') +
+          (proj ? '<p style="margin:0 0 10px 0;">Client: <strong>' + escapeHtml(clientDisplayName(proj)) + '</strong><br/>Site Address: ' + escapeHtml([proj.address, proj.postcode].filter(Boolean).join(', ')) + '</p>' : '') +
           (doc.summary ? '<p style="line-height:1.55;">' + escapeHtml(doc.summary) + '</p>' : '') +
           (doc.financials ? '<div style="margin-top:14px;padding:12px 14px;background:#FAF8F3;border:1px solid #DFD7C5;border-radius:4px;line-height:1.55;">' + escapeHtml(doc.financials) + '</div>' : '') +
           (doc.signatureImage ? '<div style="margin-top:14px;"><p style="font-weight:700;color:#232D1E;">Client Digital Sign-Off</p><img src="' + escapeHtml(doc.signatureImage) + '" alt="Client Signature" style="height:64px;max-width:260px;object-fit:contain;border:1px solid #DFD7C5;padding:4px;background:#fff;"/><p style="font-size:12px;">' + escapeHtml([doc.signedBy ? 'Signed by ' + doc.signedBy : '', doc.signedAt || ''].filter(Boolean).join(' \u2022 ')) + '</p></div>' : '') +
@@ -3730,7 +3856,7 @@
           ? 'Owner Console (Chris) • Olive Tree Interiors'
           : (page === 'builder' ? 'Site Admin Console • No Projects Yet' : 'Client Portal • No Projects Yet');
       } else if (page === 'client') {
-        headerContext.textContent = 'Client Portal • ' + proj.clientName + ' (' + proj.postcode + ')';
+        headerContext.textContent = 'Client Portal • ' + clientDisplayName(proj) + ' (' + proj.postcode + ')';
       } else if (page === 'builder') {
         headerContext.textContent = 'Site Admin Console • ' + proj.address + ', ' + proj.postcode;
       } else {
@@ -4342,6 +4468,15 @@
     savePersistedProfiles: savePersistedProfiles,
     getCurrentProject: getCurrentProject,
     getVisibleProjectKeys: getVisibleProjectKeys,
+    uniqueClientValues: uniqueClientValues,
+    joinClientNames: joinClientNames,
+    assignedClientNames: assignedClientNames,
+    clientDisplayName: clientDisplayName,
+    assignedClientIds: assignedClientIds,
+    assignedClientEmails: assignedClientEmails,
+    assignedClientUids: assignedClientUids,
+    currentClientDisplayName: currentClientDisplayName,
+    isOwnClientMessage: isOwnClientMessage,
     getProjectStages: getProjectStages,
     normaliseProgress: normaliseProgress,
     getStageForProgress: getStageForProgress,

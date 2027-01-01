@@ -1106,7 +1106,11 @@
         (count > 99 ? '99+' : count) + '</span>';
     }
     function clientChatUnreadMessages(proj) {
-      return ((proj && proj.messages) || []).filter(function (m) { return m && m.sender !== 'client'; });
+      // Incoming = owner/builder messages plus messages from OTHER
+      // clients assigned to the same project.
+      return ((proj && proj.messages) || []).filter(function (m) {
+        return m && !OTI.isOwnClientMessage(m);
+      });
     }
     function clientChatUnreadCount(proj) {
       return proj ? newItemCount('chat', proj, clientChatUnreadMessages(proj)) : 0;
@@ -1449,7 +1453,7 @@
 
       var headerContext = document.getElementById('header-context-label');
       if (headerContext) {
-        headerContext.textContent = 'Client Portal • ' + proj.clientName + ' (' + proj.postcode + ')';
+        headerContext.textContent = 'Client Portal • ' + OTI.clientDisplayName(proj) + ' (' + proj.postcode + ')';
       }
       var headerSiteLead = document.getElementById('header-site-lead');
       if (headerSiteLead) {
@@ -1472,7 +1476,7 @@
       document.getElementById('hero-meta').innerHTML =
         '<span><strong>Location:</strong> ' + escapeHtml(proj.address) + ', <strong>' + escapeHtml(proj.postcode) + '</strong></span>' +
         '<span>•</span>' +
-        '<span><strong>Client:</strong> ' + escapeHtml(proj.clientName) + '</span>' +
+        '<span><strong>Client:</strong> ' + escapeHtml(OTI.clientDisplayName(proj)) + '</span>' +
         '<span>•</span>' +
         '<span><strong>Ref:</strong> ' + escapeHtml(proj.ref) + '</span>' +
         '<span>•</span>' +
@@ -1791,7 +1795,7 @@
       if (!clientFeed) return;
       var siteLead = getSiteLead(proj);
       clientFeed.innerHTML = proj.messages.map(function (m) {
-        var isClient = m.sender === 'client';
+        var isClient = OTI.isOwnClientMessage(m);
         var imgHtml = OTI.chatAttachmentHtml(m);
         return (
           '<div class="flex flex-col ' + (isClient ? 'items-end' : 'items-start') + '">' +
@@ -1927,7 +1931,7 @@
         document.getElementById('doc-modal-status').textContent = doc.status;
         document.getElementById('doc-modal-ref').textContent = 'REF: ' + doc.ref;
         document.getElementById('doc-modal-client-grid').innerHTML =
-          '<div><span class="text-slate-400 block">Client:</span><strong class="text-slate-900">' + escapeHtml(proj.clientName) + '</strong></div>' +
+          '<div><span class="text-slate-400 block">Client:</span><strong class="text-slate-900">' + escapeHtml(OTI.clientDisplayName(proj)) + '</strong></div>' +
           '<div><span class="text-slate-400 block">Site Address:</span><strong class="text-slate-900">' + escapeHtml(proj.address) + ', ' + escapeHtml(proj.postcode) + '</strong></div>';
         document.getElementById('doc-modal-summary').textContent = doc.summary;
         document.getElementById('doc-modal-financials').textContent = doc.financials;
@@ -2037,7 +2041,7 @@
         document.getElementById('sign-modal-var-title').textContent = variation.title;
         document.getElementById('sign-modal-var-amount').textContent =
           'Additional Cost: +' + formatGBP(grossFromNet(variation.netAmount, proj, true)) + vatSuffix(proj) + ' (Net ' + formatGBP(variation.netAmount) + ' + ' + vatLabel(proj) + ' ' + formatGBP(vatFromNet(variation.netAmount, proj, true)) + ')';
-        document.getElementById('sign-modal-name-input').value = proj.clientName;
+        document.getElementById('sign-modal-name-input').value = OTI.currentClientDisplayName(proj);
         initSignaturePad();
         clearSignatureCanvas();
         document.getElementById('sign-modal').classList.remove('hidden');
@@ -2078,7 +2082,8 @@
         var chatMsg = {
           id: 'm-' + Date.now(),
           sender: senderRole,
-          senderName: senderRole === 'client' ? proj.clientName : siteLead.name,
+          senderName: senderRole === 'client' ? OTI.currentClientDisplayName(proj) : siteLead.name,
+          senderUid: senderRole === 'client' && firebaseState.user ? firebaseState.user.uid : '',
           text: text,
           imageUrl: imageUrl || '',
           attachmentUrl: attachment ? attachment.url : '',
@@ -2094,7 +2099,7 @@
         queueNotification(
           'chat',
           senderRole === 'builder' ? 'client' : (hasAssignedBuilder ? 'builder' : 'owner'),
-          (senderRole === 'builder' ? siteLead.name : proj.clientName) + ' — ' + proj.address,
+          (senderRole === 'builder' ? siteLead.name : OTI.currentClientDisplayName(proj)) + ' — ' + proj.address,
           text,
           proj
         );
@@ -2190,13 +2195,14 @@
                 ref: 'CLIENT-' + Math.floor(100 + Math.random() * 900),
                 fileUrl: res.url,
                 storagePath: res.storagePath || '',
-                summary: 'Uploaded directly by ' + proj.clientName + ' into the Olive Tree Interiors Client Portal.',
+                summary: 'Uploaded directly by ' + OTI.currentClientDisplayName(proj) + ' into the Olive Tree Interiors Client Portal.',
                 financials: 'Contract Ref: ' + proj.ref + ' • Shared immediately with ' + getSiteLead(proj).name
               };
               var docMessage = {
                 id: 'm-client-doc-' + Date.now(),
                 sender: 'client',
-                senderName: proj.clientName || 'Client',
+                senderName: OTI.currentClientDisplayName(proj),
+                senderUid: firebaseState.user ? firebaseState.user.uid : '',
                 text: 'Uploaded document "' + file.name + '" to the Documents tab for Olive Tree Interiors to review.',
                 time: getNowTime24()
               };
@@ -2207,7 +2213,7 @@
                   return;
                 }
                 renderAll();
-                queueNotification('document', 'builder', 'Document Uploaded — ' + proj.address, proj.clientName + ' uploaded "' + file.name + '"');
+                queueNotification('document', 'builder', 'Document Uploaded — ' + proj.address, OTI.currentClientDisplayName(proj) + ' uploaded "' + file.name + '"');
                 showToast('Uploaded "' + file.name + '"', 'success');
               });
             });
@@ -2260,6 +2266,7 @@
               id: 'm-' + Date.now(),
               sender: 'client',
               senderName: signerName,
+              senderUid: firebaseState.user ? firebaseState.user.uid : '',
               text: '✓ DIGITAL SIGN-OFF RECEIPT: Approved ' + variation.code + ' ("' + variation.title + '") for +' + formatGBP(variation.grossAmount) + vatSuffix(proj) + '.',
               time: timeStr
             };
@@ -2367,7 +2374,8 @@
             kind: 'financial', visibility: 'owner-client',
             id: 'm-' + Date.now(),
             sender: 'client',
-            senderName: projBacs.clientName,
+            senderName: OTI.currentClientDisplayName(projBacs),
+            senderUid: firebaseState.user ? firebaseState.user.uid : '',
             text: 'BACS PAYMENT SENT (awaiting confirmation): ' + formatGBP(payItem.grossAmount || 0) + vatSuffix(projBacs) + ' for "' + payItem.stage + '".',
             time: bacsTime
           };
@@ -2375,7 +2383,7 @@
           OTI.appendProjectMessage(projBacs.id, bacsMsg);
           savePersistedState(projBacs.id);
           renderAll();
-          queueNotification('payment', 'owner', 'Payment sent — awaiting confirmation — ' + projBacs.address, projBacs.clientName + ' reported ' + formatGBP(payItem.grossAmount || 0) + ' sent for ' + payItem.stage);
+          queueNotification('payment', 'owner', 'Payment sent — awaiting confirmation — ' + projBacs.address, OTI.currentClientDisplayName(projBacs) + ' reported ' + formatGBP(payItem.grossAmount || 0) + ' sent for ' + payItem.stage);
           showToast('Payment reported as sent — awaiting confirmation', 'success');
         }
       }
@@ -2445,7 +2453,11 @@
         });
         Object.keys(emails).forEach(function (e) {
           queries.push(col.where('clientEmail', '==', e));
+          // Multi-client quotes: second/subsequent clients match by
+          // the denormalised arrays (rules prove email/uid).
+          queries.push(col.where('clientEmails', 'array-contains', e));
         });
+        if (uid) queries.push(col.where('clientUids', 'array-contains', uid));
         Object.keys(ids).forEach(function (id) {
           queries.push(col.where('clientId', '==', id));
         });
@@ -2485,9 +2497,6 @@
       }
       var uEmail = (firebaseState.user && firebaseState.user.email ? firebaseState.user.email : '').trim().toLowerCase();
       var uUid = (firebaseState.user && firebaseState.user.uid) ? firebaseState.user.uid : '';
-      var proj = getCurrentProject();
-      var projClientEmail = (proj && proj.clientEmail ? proj.clientEmail : '').trim().toLowerCase();
-      var projClientName = (proj && proj.clientName ? proj.clientName : '').trim().toLowerCase();
       var profiles = typeof OTI.getProfiles === 'function' ? OTI.getProfiles() : { clients: [] };
       var matchedClients = (profiles.clients || []).filter(function (c) {
         var ce = String(c.email || '').trim().toLowerCase();
@@ -2497,8 +2506,6 @@
       var matchedEmails = {};
       var matchedNames = {};
       if (uEmail) matchedEmails[uEmail] = true;
-      if (projClientEmail) matchedEmails[projClientEmail] = true;
-      if (projClientName) matchedNames[projClientName] = true;
       if (firebaseState.profileId) matchedIds[firebaseState.profileId] = true;
       if (uUid) matchedIds['user:' + uUid] = true;
       matchedClients.forEach(function (c) {
@@ -2510,12 +2517,15 @@
       });
       return keys.map(function (k) { return clientQuotes[k]; }).filter(function (q) {
         if (!q || q.archived) return false;
-        var qId = String(q.clientId || '').trim();
-        var qEmail = String(q.clientEmail || '').trim().toLowerCase();
-        var qName = String(q.clientName || '').trim().toLowerCase();
-        if (qId && matchedIds[qId]) return true;
-        if (qEmail && matchedEmails[qEmail]) return true;
-        if (qName && matchedNames[qName] && (!qEmail || matchedEmails[qEmail])) return true;
+        if (uUid && OTI.assignedClientUids(q).indexOf(uUid) !== -1) return true;
+        if (OTI.assignedClientIds(q, true).some(function (id) { return matchedIds[id]; })) return true;
+        var qEmails = OTI.assignedClientEmails(q);
+        if (qEmails.some(function (em) { return matchedEmails[em]; })) return true;
+        var qNames = OTI.assignedClientNames(q).map(function (n) {
+          return String(n || '').trim().toLowerCase();
+        });
+        if (qNames.some(function (n) { return matchedNames[n]; })
+            && (!qEmails.length || qEmails.some(function (em) { return matchedEmails[em]; }))) return true;
         return false;
       });
     }
@@ -2655,7 +2665,7 @@
       }
       var signerInput = document.getElementById('quote-signer-name');
       if (signerInput && !signerInput.value) {
-        signerInput.value = q.clientName || '';
+        signerInput.value = OTI.currentClientDisplayName(q);
       }
       modal.classList.remove('hidden');
       modal.style.display = 'flex';
@@ -2674,7 +2684,9 @@
     }
     function quoteChatUnread(q) {
       if (!q) return 0;
-      var incoming = (Array.isArray(q.messages) ? q.messages : []).filter(function (m) { return m.sender !== 'client'; });
+      var incoming = (Array.isArray(q.messages) ? q.messages : []).filter(function (m) {
+        return !OTI.isOwnClientMessage(m);
+      });
       var seen = null;
       try { seen = JSON.parse(window.localStorage.getItem(quoteChatSeenKey(q.id)) || 'null'); } catch (e) {}
       // No first-sight seeding: messages from Chris stay unread until the
@@ -2700,7 +2712,7 @@
       if (title) title.textContent = (q.ref || q.id) + ' — ' + (q.title || 'Quotation');
       var msgs = Array.isArray(q.messages) ? q.messages : [];
       feed.innerHTML = msgs.length ? msgs.map(function (m) {
-        var isClient = m.sender === 'client';
+        var isClient = OTI.isOwnClientMessage(m);
         return '<div class="flex flex-col ' + (isClient ? 'items-end' : 'items-start') + '">' +
           '<span class="text-[11px] text-slate-400 mb-1 px-1">' + escapeHtml(m.senderName || '') + ' • ' + escapeHtml(m.time || '') + '</span>' +
           '<div class="max-w-[85%] rounded-2xl px-3.5 py-2.5 text-xs sm:text-sm leading-relaxed shadow-xs break-words overflow-hidden ' +
@@ -2733,7 +2745,8 @@
       var msg = {
         id: 'm-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7),
         sender: 'client',
-        senderName: q.clientName || 'Client',
+        senderName: OTI.currentClientDisplayName(q),
+        senderUid: firebaseState.user ? firebaseState.user.uid : '',
         text: text,
         imageUrl: imageUrl || '',
         attachmentUrl: attachment ? attachment.url : '',
@@ -2748,8 +2761,10 @@
       });
       renderQuoteChat();
       queueNotification('quote-chat', 'owner',
-        (q.clientName || 'Client') + ' — quote ' + (q.ref || q.id), text, null,
-        { quoteId: q.id, quoteName: [q.ref, q.address].filter(Boolean).join(' — ') });
+        OTI.currentClientDisplayName(q) + ' — quote ' + (q.ref || q.id), text, null,
+        { quoteId: q.id, quoteName: [q.ref, q.address].filter(Boolean).join(' — '),
+          coClientNotify: OTI.assignedClientEmails(q).length > 1
+            || OTI.assignedClientIds(q, true).length > 1 });
     }
 
     loadLocalClientQuotes();
@@ -2852,7 +2867,7 @@
       } else if (act === 'submit-quote-signature') {
         var q = clientQuotes[activeClientQuoteId];
         if (!q) return;
-        var signerName = (document.getElementById('quote-signer-name').value || '').trim() || q.clientName || 'Client';
+        var signerName = (document.getElementById('quote-signer-name').value || '').trim() || OTI.currentClientDisplayName(q);
         if (!quoteSignState.hasStroke) {
           showToast('Please draw your signature in the signature box first', 'info');
           return;
@@ -2886,7 +2901,9 @@
           showToast('Quotation ' + (q.ref || q.id) + ' digitally signed', 'success');
         }
         queueNotification('quote', 'builder', 'Quote Accepted & Signed — ' + (q.ref || q.id), signerName + ' digitally signed quote ' + (q.ref || q.id), null,
-          { quoteId: q.id, quoteName: [q.ref, q.address].filter(Boolean).join(' — ') });
+          { quoteId: q.id, quoteName: [q.ref, q.address].filter(Boolean).join(' — '),
+            coClientNotify: OTI.assignedClientEmails(q).length > 1
+              || OTI.assignedClientIds(q, true).length > 1 });
       }
     });
 

@@ -758,7 +758,7 @@
       if (builderChatInputEl) builderChatInputEl.placeholder = 'Reply directly as ' + siteLead.name + '...';
 
       document.getElementById('admin-banner-subtitle').textContent =
-        'Managing ' + proj.address + ', ' + proj.postcode + ' (' + proj.clientName + ')';
+        'Managing ' + proj.address + ', ' + proj.postcode + ' (' + OTI.clientDisplayName(proj) + ')';
       updateBuilderVariationVatPreview();
       var stageSelectEl = document.getElementById('admin-stage-select');
       var stageLabelEl = document.getElementById('admin-stage-label-input');
@@ -803,7 +803,7 @@
       document.getElementById('admin-weather-input').value = proj.weather;
       document.getElementById('admin-trades-input').value = proj.tradesOnSite;
       document.getElementById('admin-diary-input').value = proj.diaryNote;
-      document.getElementById('admin-chat-subtitle').textContent = 'Replying to ' + proj.clientName;
+      document.getElementById('admin-chat-subtitle').textContent = 'Replying to ' + OTI.clientDisplayName(proj);
 
       autoPopulateBuilderWeather(proj, false);
       renderBuilderChat(proj);
@@ -977,7 +977,7 @@
       // notifications in-app. A second owner-targeted doc (the old
       // behaviour) double-pushed and double-toasted Chris.
       queueNotification('chat', 'client', 'Message from ' + siteLead.name, text || 'Sent a photo', proj);
-      showToast('Reply sent to ' + proj.clientName, 'success');
+      showToast('Reply sent to ' + OTI.clientDisplayName(proj), 'success');
     }
 
           // Moving the completion slider publishes progress live:
@@ -1216,7 +1216,7 @@
                 return;
               }
               queueNotification('variation', 'client', 'New Variation ' + code + ' — ' + proj.address, title + ' (+' + formatGBP(grossAmount) + vatSuffix(proj) + ')');
-              showToast(code + ' issued to ' + proj.clientName + ' for digital sign-off', 'success');
+              showToast(code + ' issued to ' + OTI.clientDisplayName(proj) + ' for digital sign-off', 'success');
             });
           });
 

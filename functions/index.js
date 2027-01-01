@@ -53,6 +53,44 @@ function validEmail(v) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(v || '').trim());
 }
 
+// Every client assigned to a project/quote. The singular fields are
+// the primary client (backwards compatibility); the arrays hold all
+// assigned clients on multi-client records.
+function assignedClientEmails(record) {
+  if (!record) return [];
+  const out = [];
+  const values = (Array.isArray(record.clientEmails) ? record.clientEmails : [])
+    .concat([record.clientEmail || '']);
+  values.forEach((v) => {
+    const email = String(v || '').trim().toLowerCase();
+    if (email && !out.includes(email)) out.push(email);
+  });
+  return out;
+}
+function assignedClientIds(record, isQuote) {
+  if (!record) return [];
+  const out = [];
+  const values = (Array.isArray(isQuote ? record.clientIds : record.clientProfileIds)
+    ? (isQuote ? record.clientIds : record.clientProfileIds) : [])
+    .concat([isQuote ? record.clientId : record.clientProfileId]);
+  values.forEach((v) => {
+    const id = String(v || '').trim();
+    if (id && !out.includes(id)) out.push(id);
+  });
+  return out;
+}
+function assignedClientUids(record) {
+  if (!record) return [];
+  const out = [];
+  const values = (Array.isArray(record.clientUids) ? record.clientUids : [])
+    .concat([record.clientUid || '']);
+  values.forEach((v) => {
+    const uid = String(v || '').trim();
+    if (uid && !out.includes(uid)) out.push(uid);
+  });
+  return out;
+}
+
 /**
  * Queue generic update emails in the Firestore `mail` collection for
  * the Firebase "Trigger Email from Firestore" extension
@@ -60,9 +98,11 @@ function validEmail(v) {
  * extension is configured once in the Firebase Console with the SMTP
  * provider — see EMAIL_NOTIFICATIONS.md.
  *
- * Recipients: the assigned client (project/quote clientEmail) for
- * owner/builder-originated updates; Chris at OWNER_EMAIL for
- * client-originated updates and anything targeted at the owner.
+ * Recipients: every assigned client (project/quote clientEmails)
+ * for owner/builder-originated updates and for the co-client copy
+ * of a client update; Chris at OWNER_EMAIL for client-originated
+ * updates targeted at the owner/builder and anything targeted at
+ * the owner.
  * Deduped per notification+recipient via deterministic doc IDs, and
  * chat emails throttled to one per 15 minutes per recipient+thread.
  */
@@ -81,9 +121,8 @@ async function queueUpdateEmails(db, event, data, project, quote) {
     }
   }
 
-  const clientEmail = String(
-    (quote && quote.clientEmail) || (project && project.clientEmail) || ''
-  ).trim().toLowerCase();
+  const clientEmails = assignedClientEmails(quote || project);
+  const clientUids = assignedClientUids(quote || project);
 
   // A builder who self-signed up before assignment can have a stale
   // users doc saying role=client (they cannot self-promote). Trusting
@@ -110,14 +149,21 @@ async function queueUpdateEmails(db, event, data, project, quote) {
 
   const recipients = new Map(); // email -> portal role
   const clientOriginated = !senderIsBuilder && (senderRole === 'client'
-    || (clientEmail && senderEmail === clientEmail));
-  // Builder chat (and any builder update) goes to BOTH the client and
-  // Chris; client activity goes to Chris; owner activity to the client.
-  if (clientOriginated || senderIsBuilder || data.targetRole === 'owner') {
+    || (senderEmail && clientEmails.includes(senderEmail))
+    || (createdByUid && clientUids.includes(createdByUid)));
+  // Builder chat (and any builder update) goes to BOTH every assigned
+  // client and Chris; client activity targeted at owner/builder goes
+  // to Chris, and its co-client copy (targetRole client) goes to the
+  // other assigned clients; owner activity goes to every client.
+  if ((clientOriginated && data.targetRole !== 'client')
+      || senderIsBuilder || data.targetRole === 'owner') {
     recipients.set(OWNER_EMAIL, 'owner');
   }
-  if (!clientOriginated && data.targetRole !== 'owner' && validEmail(clientEmail)) {
-    recipients.set(clientEmail, 'client');
+  if ((data.targetRole === 'client'
+      || (!clientOriginated && data.targetRole !== 'owner'))) {
+    clientEmails.forEach((email) => {
+      if (validEmail(email)) recipients.set(email, 'client');
+    });
   }
   // Never email the sender about their own action.
   if (senderEmail) recipients.delete(senderEmail);
@@ -127,10 +173,11 @@ async function queueUpdateEmails(db, event, data, project, quote) {
   // (users/{uid}.emailNotifications === false). The in-app Alerts
   // toggle is per-device push only and does not silence email.
   const optedOut = new Set();
-  if (clientEmail && recipients.has(clientEmail)) {
-    const q = await db.collection('users').where('email', '==', clientEmail).limit(5).get()
+  for (const email of clientEmails) {
+    if (!recipients.has(email)) continue;
+    const q = await db.collection('users').where('email', '==', email).limit(5).get()
       .catch(() => null);
-    if (q) q.forEach((d) => { if (d.data().emailNotifications === false) optedOut.add(clientEmail); });
+    if (q) q.forEach((d) => { if (d.data().emailNotifications === false) optedOut.add(email); });
   }
 
   const threadKey = String(data.quoteId || data.projectId || 'portal');
@@ -261,7 +308,9 @@ exports.sendPortalPushNotification = onDocumentCreated('notifications/{notificat
     const projSnap = await db.collection('projects').doc(projectId).get();
     if (projSnap.exists) project = projSnap.data();
   }
-  const clientEmail = ((project && project.clientEmail) || '').toLowerCase();
+  const projectClientEmails = assignedClientEmails(project);
+  const projectClientIds = assignedClientIds(project, false);
+  const projectClientUids = assignedClientUids(project);
   const assignedBuilders = (project && Array.isArray(project.assignedBuilders))
     ? project.assignedBuilders : [];
 
@@ -273,9 +322,9 @@ exports.sendPortalPushNotification = onDocumentCreated('notifications/{notificat
     const quoteSnap = await db.collection('quotes').doc(quoteId).get();
     if (quoteSnap.exists) quote = quoteSnap.data();
   }
-  const quoteClientEmail = ((quote && quote.clientEmail) || '').toLowerCase();
-  const quoteClientId = (quote && quote.clientId) || '';
-  const quoteClientUid = (quote && quote.clientUid) || '';
+  const quoteClientEmails = assignedClientEmails(quote);
+  const quoteClientIds = assignedClientIds(quote, true);
+  const quoteClientUids = assignedClientUids(quote);
 
   // Email first, independent of push tokens: a client with no phone
   // alerts still gets the generic "log in to view" email.
@@ -290,16 +339,16 @@ exports.sendPortalPushNotification = onDocumentCreated('notifications/{notificat
   function isProjectRecipient(userData, userId) {
     if (quoteId) {
       if (targetRole !== 'client' || !quote) return false;
-      return (quoteClientUid && userId === quoteClientUid)
-        || (!!quoteClientEmail && (userData.email || '').toLowerCase() === quoteClientEmail)
-        || (!!quoteClientId && userData.profileId === quoteClientId);
+      return quoteClientUids.includes(userId)
+        || quoteClientEmails.includes((userData.email || '').toLowerCase())
+        || (!!userData.profileId && quoteClientIds.includes(userData.profileId));
     }
     const projectIds = Array.isArray(userData.projectIds) ? userData.projectIds : [];
     if (projectId && (projectIds.includes(projectId) || userData.projectId === projectId)) return true;
     if (targetRole === 'client') {
-      return (!!clientEmail && (userData.email || '').toLowerCase() === clientEmail)
-        || (!!project && !!project.clientUid && userId === project.clientUid)
-        || (!!project && !!project.clientId && userData.profileId === project.clientId);
+      return projectClientEmails.includes((userData.email || '').toLowerCase())
+        || projectClientUids.includes(userId)
+        || (!!userData.profileId && projectClientIds.includes(userData.profileId));
     }
     if (targetRole === 'builder') {
       const uids = (project && Array.isArray(project.assignedBuilderUids)) ? project.assignedBuilderUids : [];
@@ -312,9 +361,28 @@ exports.sendPortalPushNotification = onDocumentCreated('notifications/{notificat
     return false;
   }
 
+  // Is this the co-client copy of a client's own update? Then push
+  // goes to the other assigned clients only: Chris already gets the
+  // owner/builder-targeted copy, so adding him here would duplicate.
+  let senderIsClient = false;
+  if (createdByUid && createdByUid !== 'anonymous') {
+    const allClientEmails = quoteId ? quoteClientEmails : projectClientEmails;
+    const allClientUids = quoteId ? quoteClientUids : projectClientUids;
+    if (allClientUids.includes(createdByUid)) senderIsClient = true;
+    if (!senderIsClient) {
+      const senderSnap = await db.collection('users').doc(createdByUid).get().catch(() => null);
+      if (senderSnap && senderSnap.exists) {
+        const sd = senderSnap.data() || {};
+        senderIsClient = sd.role === 'client'
+          || allClientEmails.includes(String(sd.email || '').toLowerCase());
+      }
+    }
+  }
+
   // Target-role users on this project, plus the owner (so client activity
   // reaches the owner even when a builder is assigned). Never the sender.
-  const rolesWanted = targetRole === 'owner' ? ['owner'] : [targetRole, 'owner'];
+  const rolesWanted = targetRole === 'owner' ? ['owner']
+    : (targetRole === 'client' && senderIsClient ? ['client'] : [targetRole, 'owner']);
   const recipientDocs = new Map();
   for (const role of rolesWanted) {
     const usersSnap = await db.collection('users').where('role', '==', role).get();
@@ -343,14 +411,20 @@ exports.sendPortalPushNotification = onDocumentCreated('notifications/{notificat
       });
   }
   if (targetRole === 'client') {
-    const e = (quoteClientEmail || clientEmail || '').trim().toLowerCase();
-    if (e) extraQueries.push(db.collection('users').where('email', '==', e).limit(5).get().catch(() => null));
-    const uid = quoteClientUid || (project && project.clientUid) || '';
-    if (uid) extraQueries.push(db.collection('users').doc(uid).get().catch(() => null));
+    const emails = quoteId ? quoteClientEmails : projectClientEmails;
+    const uids = quoteId ? quoteClientUids : projectClientUids;
+    emails.forEach((e) => {
+      if (e) extraQueries.push(db.collection('users').where('email', '==', e).limit(5).get().catch(() => null));
+    });
+    uids.forEach((uid) => {
+      if (uid) extraQueries.push(db.collection('users').doc(uid).get().catch(() => null));
+    });
   }
-  OWNER_EMAILS.forEach((e) => {
-    extraQueries.push(db.collection('users').where('email', '==', e).limit(5).get().catch(() => null));
-  });
+  if (rolesWanted.includes('owner')) {
+    OWNER_EMAILS.forEach((e) => {
+      extraQueries.push(db.collection('users').where('email', '==', e).limit(5).get().catch(() => null));
+    });
+  }
   for (const snapOrQuery of await Promise.all(extraQueries)) {
     if (!snapOrQuery) continue;
     const docs = snapOrQuery.docs || (snapOrQuery.exists ? [snapOrQuery] : []);
